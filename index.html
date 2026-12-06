@@ -109,6 +109,18 @@ body.has-nav #toast{bottom:calc(var(--nav-h) + 14px + env(safe-area-inset-bottom
 .crop-box:active{cursor:grabbing}.crop-box img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;user-select:none;-webkit-user-drag:none;pointer-events:none}
 input[type=range]{padding:0;min-height:28px;border:0;background:none;accent-color:var(--gold)}
 .row2{display:flex;gap:10px;margin-top:14px}
+#hiBack svg{width:16px;height:16px}[dir=rtl] #hiBack svg{transform:scaleX(-1)}
+.pkg-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.pkg-row:last-child{border-bottom:0}.pkg-row b{display:block;font-size:14px}.pkg-row small{color:var(--muted);font-size:12.5px}.pkg-row .btn{width:auto;min-width:88px;margin:0}
+.hi-diag{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}.hi-h{font-size:12.5px;color:var(--muted);margin:10px 0 4px}
+.hi-imgs{display:flex;flex-wrap:wrap;gap:8px}.hi-imgs button{width:84px;height:84px;padding:0;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--field);cursor:pointer}.hi-imgs img{width:100%;height:100%;object-fit:cover;display:block}
+.lb{display:block;width:100%;max-height:72dvh;object-fit:contain;border-radius:10px;background:#000}
+.dx-wrap{max-width:560px}.dx-imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.dx-th{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--field)}.dx-th img{width:100%;height:100%;object-fit:cover;display:block}
+.dx-th button{position:absolute;top:2px;inset-inline-end:2px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.dx-th button::before{content:"";position:absolute;inset:-9px}
+.dx-add{width:84px;height:84px;border-radius:10px;border:1px dashed var(--gold);background:none;color:var(--gold);font:inherit;font-size:12px;cursor:pointer;padding:4px}
+#dxBack svg{width:16px;height:16px}[dir=rtl] #dxBack svg{transform:scaleX(-1)}
+
 .doc-list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));align-items:start}
 .doc{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
 .doc-h{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;min-height:58px;background:none;border:0;color:var(--text);font:inherit;text-align:start;cursor:pointer}
@@ -277,7 +289,9 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
     <div class="p-grid">
       <button class="btn" id="pBook" data-i18n="book_visit"></button>
       <button class="btn" id="pQueue" data-i18n="track_queue"></button>
+      <button class="btn" id="pHist" data-i18n="my_visits"></button>
     </div>
+    <div class="doc" id="pkgTile" style="margin-top:10px"></div>
     <div class="card">
       <h2 style="margin-top:0" data-i18n="inq_title"></h2>
       <label for="inqText" class="sr" data-i18n="inq_title"></label>
@@ -306,9 +320,43 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
   </div>
 </section>
 
+<section id="history" class="screen">
+  <div class="topbar"><div class="logo" role="img" data-i18n-aria="logo_alt"></div>
+    <div class="ctrls">
+      <button class="lang ib" type="button" id="hiBack" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="lang ib" type="button" data-menu data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div></div>
+  <h1 data-i18n="hist_title"></h1>
+  <div id="hiPatient"></div>
+  <h2 data-i18n="h_visits"></h2>
+  <div class="doc-list" id="hiList"></div>
+</section>
+
+<section id="diagnose" class="screen">
+  <div class="topbar"><div class="logo" role="img" data-i18n-aria="logo_alt"></div>
+    <div class="ctrls">
+      <button class="lang ib" type="button" id="dxBack" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="lang ib" type="button" data-menu data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div></div>
+  <h1 data-i18n="dx_title"></h1>
+  <div class="dx-wrap">
+    <div id="dxPatient"></div>
+    <label for="dxWeight" data-i18n="dx_weight"></label><input id="dxWeight" type="text" inputmode="decimal" dir="ltr" maxlength="20" autocomplete="off">
+    <label for="dxSys"><span data-i18n="dx_bp"></span> — <span data-i18n="dx_sys"></span>: <b id="dxSysV" dir="ltr"></b></label><input id="dxSys" type="range" min="50" max="260" step="1" value="120">
+    <label for="dxDia"><span data-i18n="dx_bp"></span> — <span data-i18n="dx_dia"></span>: <b id="dxDiaV" dir="ltr"></b></label><input id="dxDia" type="range" min="30" max="160" step="1" value="80">
+    <label for="dxSugar"><span data-i18n="dx_sugar"></span>: <b id="dxSugarV" dir="ltr"></b></label><input id="dxSugar" type="range" min="20" max="800" step="1" value="100">
+    <label for="dxDiag" data-i18n="dx_diag"></label><textarea id="dxDiag" maxlength="2000" data-i18n-ph="dx_diag_ph"></textarea>
+    <label data-i18n="dx_rx"></label><div class="dx-imgs" id="dxRx"></div>
+    <label data-i18n="dx_extra"></label><div class="dx-imgs" id="dxExtra"></div>
+    <p class="err" id="dxErr" role="alert"></p>
+    <button class="btn" type="button" id="dxSave" data-i18n="dx_save"></button>
+  </div>
+</section>
+
 <div id="scrim"></div>
 <aside id="drawer" role="dialog" aria-modal="true" aria-hidden="true"></aside>
 <input type="file" id="fileIn" accept="image/*" class="hidden">
+<input type="file" id="dxFile" accept="image/*" class="hidden">
 <div id="modal"><div class="sheet" id="modalBody"></div></div>
 <div id="loader" role="status" aria-live="polite" aria-hidden="true" data-i18n-aria="loading"><i></i></div>
 <nav id="bnav" data-i18n-aria="nav_label"><div class="bn" id="bn"></div></nav>
@@ -341,7 +389,9 @@ const I18N = {
     back:'رجوع', search:'بحث', patient_phone:'رقم موبايل المريض', not_registered:'الرقم ده غير مسجل', add_book:'إضافة وحجز', patient_name:'اسم المريض', e_pname:'اكتب اسم المريض', book_with:'حجز مع %s', patient:'المريض', crop_title:'اضبط الصورة', crop_hint:'اسحب الصورة لتحريكها، وكبّرها بالسلايدر', zoom:'تكبير', save:'حفظ', cancel:'إلغاء', menu:'القائمة', close_menu:'إغلاق القائمة', doctor_login:'دخول الطبيب', assistant_login:'مساعد الطبيب', admin_login:'دخول المدير',
     privacy:'سياسة الخصوصية', contact:'تواصل', change_photo:'تغيير الصورة', wrong_role:'الحساب ده مش حساب %s', photo_wait:'جاري رفع الصورة…', photo_ok:'تم تحديث الصورة',
     e_photo:'اختار صورة صالحة', wa_msg:'السلام عليكم، عايز أستفسر عن العيادة', wa_fail:'تعذر فتح واتساب دلوقتي', r_patient:'مريض', pulses_bal:'رصيد نبضات الليزر', points_bal:'رصيد النقاط', book_visit:'حجز كشف', priv_fail:'تعذر تحميل نص السياسة دلوقتي.', priv_open:'افتح الرابط', doc_edit:'تعديل', doc_photo:'الصورة', doc_del:'حذف', d_saved:'تم حفظ التعديل', d_del_q:'حذف الطبيب %s؟', d_del_note:'هيتم حذف حساب الطبيب كمان ومش هيقدر يدخل تاني.', d_deleted:'تم حذف الطبيب', e_doc_edit:'املأ كل الحقول بشكل صحيح', add_assistant:'إضافة Assistant', as_name:'اسم الأسيستنت', as_phone:'موبايل الأسيستنت (اسم المستخدم)', as_confirm_q:'تأكيد إضافة الأسيستنت؟', as_added:'تم إضافة الأسيستنت', e_as_form:'املأ كل الحقول بشكل صحيح (الباسورد 8 على الأقل)', add_doctor:'إضافة طبيب', d_name:'اسم الطبيب', d_phone:'موبايل الطبيب (اسم المستخدم)', d_spec:'التخصص', d_hours:'ساعات العمل', d_hours_ph:'مثال: من 4 م إلى 9 م', d_days:'أيام العمل', d_days_ph:'مثال: السبت - الأربعاء', d_fee:'سعر الكشف (جنيه)', d_save:'حفظ', d_confirm_q:'تأكيد إضافة الطبيب؟', d_confirm:'تأكيد الإضافة', d_added:'تم إضافة الطبيب', e_doc_form:'املأ كل الحقول بشكل صحيح (الباسورد 8 على الأقل)', n_inquiry:'استفسار جديد', st_new:'لم يتم الرد', ans_ph:'اكتب الرد…', send_reply:'إرسال الرد', ans_sent:'تم إرسال الرد', e_ans:'اكتب الرد', req_ok:'موافقة', req_no:'رفض', notifs:'الإشعارات', n_none:'مفيش إشعارات', n_reply:'رد على استفسارك', n_pulses:'طلب خصم نبضات', n_points:'طلب خصم نقاط', n_amount:'الكمية', n_from:'من', n_status:'الحالة', st_pending:'في انتظار ردك', st_approved:'تمت الموافقة', st_rejected:'تم الرفض', your_q:'سؤالك', the_ans:'الرد', track_queue:'متابعة الدور', q_none:'مفيش حجز قائم دلوقتي', q_pick:'اختار الطبيب', q_pos:'ترتيبك', q_ahead:'قدامك', q_next:'أنت الدور الجاي!', q_back:'رجوع', inq_title:'أرسل استفسارك', inq_ph:'اكتب سؤالك للعيادة هنا…', send:'إرسال', inq_sent:'تم إرسال استفسارك، هيتم الرد عليه قريباً', e_inq:'اكتب استفسارك', r_doctor:'طبيب', r_assistant:'مساعد طبيب', r_admin:'مدير', all_patients:'كل المرضى', p_search_ph:'ابحث بالاسم أو رقم الموبايل', p_count:'عدد المرضى', no_patients:'مفيش مرضى مطابقين', p_last:'آخر بحث', p_unclaimed:'المريض ده لسه مسجلش بحساب (أضافه الموظف)', p_edit:'تعديل', p_del:'حذف', p_edit_title:'تعديل بيانات المريض', p_del_q:'حذف المريض %s؟', p_del_note:'هيتحذف حساب المريض وإشعاراته. الحجوزات والزيارات القديمة بتفضل محفوظة في السجل.', p_deleted:'تم حذف المريض', e_p_form:'اكتب الاسم والسن (من 1 لـ 120) والعنوان', rq_pulses:'خصم نبضات', rq_points:'خصم نقاط', rq_title_pulses:'طلب خصم نبضات', rq_title_points:'طلب خصم نقاط', rq_amount:'الكمية', rq_current:'الرصيد الحالي', rq_note:'هيوصل المريض إشعار يوافق أو يرفض، ومفيش خصم إلا بعد موافقته.', rq_send:'إرسال الطلب', rq_sent:'تم إرسال الطلب للمريض', e_rq:'اكتب كمية صحيحة (رقم أكبر من صفر)', e_rq_bal:'الكمية أكبر من رصيد المريض', my_queue:'طابور المرضى', q_empty:'مفيش مرضى في الطابور دلوقتي', home_docs:'أطباء العيادة', see_all:'عرض الكل', edit_me:'تعديل بياناتي', my_name:'الاسم', me_saved:'تم حفظ بياناتك', e_name:'اكتب الاسم (حرفين على الأقل)',
-    fin_visit:'تم الكشف', cancel_res:'إلغاء الحجز', fin_q:'تأكيد إنهاء الكشف لـ %s؟', cancel_q:'إلغاء الحجز؟', res_done:'تم إنهاء الكشف', res_cancelled:'تم إلغاء الحجز', nav_label:'التنقل السفلي', nav_home:'الرئيسية', nav_portal:'بوابتي', nav_signin:'دخول', nav_doctors:'الأطباء', nav_patients:'المرضى', nav_notifs:'الإشعارات' },
+    fin_visit:'تم الكشف', cancel_res:'إلغاء الحجز', fin_q:'تأكيد إنهاء الكشف لـ %s؟', cancel_q:'إلغاء الحجز؟', res_done:'تم إنهاء الكشف', res_cancelled:'تم إلغاء الحجز', nav_label:'التنقل السفلي', nav_home:'الرئيسية', nav_portal:'بوابتي', nav_signin:'دخول', nav_doctors:'الأطباء', nav_patients:'المرضى', nav_notifs:'الإشعارات', add_visit:'إضافة كشف', dx_title:'إضافة كشف', dx_weight:'الوزن (كجم)', dx_bp:'ضغط الدم', dx_sys:'الانقباضي (الكبير)', dx_dia:'الانبساطي (الصغير)', dx_sugar:'سكر الدم (mg/dL)', dx_diag:'التشخيص', dx_diag_ph:'اكتب التشخيص…', dx_rx:'صورة الروشتة', dx_extra:'صور أخرى (حد أقصى 3)', dx_add_img:'إضافة صورة', dx_remove:'حذف', dx_save:'حفظ الكشف', dx_saved:'تم حفظ الكشف (+%s نقاط للمريض)', pkg_title:'باقة نبضات الليزر', pkg_basic:'الباقة الأساسية', pkg_shaab:'باقة الشعب', pkg_cream:'باقة الكريمة', pkg_pulses:'%s نبضة', pkg_choose:'اختيار', pkg_code:'كود التفعيل (6 أرقام)', pkg_get_code:'احصل على الكود', pkg_activate:'تفعيل', pkg_wa:'السلام عليكم، عايز كود تفعيل %s. رقم موبايلي: %s', pkg_added:'تمت إضافة %s نبضة لرصيدك', e_pkg_code:'اكتب الكود (6 أرقام)', pkg_none:'الباقات غير متاحة حالياً',
+ my_visits:'زياراتي السابقة', p_history:'سجل الزيارات', hist_title:'سجل المريض', no_visits:'لسه مفيش زيارات مسجلة', h_visits:'الزيارات', h_weight:'الوزن', h_bp:'ضغط الدم', h_sugar:'السكر', h_diag:'التشخيص', h_rx:'الروشتة', h_imgs:'صور مرفقة', h_doctor:'الطبيب', h_view:'عرض الصورة',
+ dx_img_wait:'جاري تجهيز الصورة…', e_dx_bp:'ضغط الدم غير صحيح', e_dx_diag:'اكتب التشخيص (حرفين على الأقل)', e_dx_weight:'الوزن غير صحيح', e_dx_max:'الحد الأقصى 3 صور إضافية', dx_patient:'المريض' },
   en: { title:'Dr. Alyaa Beauty Clinic', logo_alt:'Dr. Alyaa Beauty Clinic', lang_toggle:'Change language', theme_toggle:'Toggle dark and light mode',
     login_title:'Sign in', phone:'Phone number', password:'Password', login_btn:'Sign in', create_account:'Create a new account',
     welcome:'Welcome', signed_in:'You are signed in.', enter_portal:'Open my portal', qa_title:'Patients’ questions', doctors:'Doctors',
@@ -355,9 +405,13 @@ const I18N = {
     back:'Back', search:'Search', patient_phone:'Patient phone number', not_registered:'This number is not registered', add_book:'Add and book', patient_name:'Patient name', e_pname:'Enter the patient name', book_with:'Book with %s', patient:'Patient', crop_title:'Adjust photo', crop_hint:'Drag to move the photo, use the slider to zoom', zoom:'Zoom', save:'Save', cancel:'Cancel', menu:'Menu', close_menu:'Close menu', doctor_login:'Doctor sign in', assistant_login:'Doctor’s assistant', admin_login:'Admin sign in',
     privacy:'Privacy policy', contact:'Contact us', change_photo:'Change photo', wrong_role:'This account does not have %s access', photo_wait:'Uploading photo…', photo_ok:'Photo updated',
     e_photo:'Choose a valid image', wa_msg:'Hello, I would like to ask about the clinic', wa_fail:'Could not open WhatsApp right now', r_patient:'Patient', pulses_bal:'Laser pulses balance', points_bal:'Points balance', book_visit:'Book a visit', priv_fail:'Could not load the policy text right now.', priv_open:'Open the link', doc_edit:'Edit', doc_photo:'Photo', doc_del:'Delete', d_saved:'Changes saved', d_del_q:'Delete doctor %s?', d_del_note:'The doctor account will be deleted too and he will no longer be able to sign in.', d_deleted:'Doctor deleted', e_doc_edit:'Fill all fields correctly', add_assistant:'Add assistant', as_name:'Assistant name', as_phone:'Assistant mobile (username)', as_confirm_q:'Confirm adding this assistant?', as_added:'Assistant added', e_as_form:'Fill all fields correctly (password at least 8)', add_doctor:'Add doctor', d_name:'Doctor name', d_phone:'Doctor mobile (username)', d_spec:'Specialty', d_hours:'Working hours', d_hours_ph:'e.g. 4 PM to 9 PM', d_days:'Working days', d_days_ph:'e.g. Saturday - Wednesday', d_fee:'Consultation fee (EGP)', d_save:'Save', d_confirm_q:'Confirm adding this doctor?', d_confirm:'Confirm', d_added:'Doctor added', e_doc_form:'Fill all fields correctly (password at least 8)', n_inquiry:'New question', st_new:'Not answered', ans_ph:'Write the reply…', send_reply:'Send reply', ans_sent:'Reply sent', e_ans:'Write the reply', req_ok:'Approve', req_no:'Reject', notifs:'Notifications', n_none:'No notifications', n_reply:'Reply to your question', n_pulses:'Pulses deduction request', n_points:'Points deduction request', n_amount:'Amount', n_from:'From', n_status:'Status', st_pending:'Waiting for your reply', st_approved:'Approved', st_rejected:'Rejected', your_q:'Your question', the_ans:'Reply', track_queue:'Track my turn', q_none:'You have no active booking', q_pick:'Choose a doctor', q_pos:'Your position', q_ahead:'Ahead of you', q_next:'You are next!', q_back:'Back', inq_title:'Send your question', inq_ph:'Write your question to the clinic here…', send:'Send', inq_sent:'Your question was sent, we will reply soon', e_inq:'Write your question', r_doctor:'Doctor', r_assistant:'Assistant', r_admin:'Admin', all_patients:'All patients', p_search_ph:'Search by name or phone', p_count:'Patients', no_patients:'No matching patients', p_last:'Last search', p_unclaimed:'This patient has not signed up yet (added by staff)', p_edit:'Edit', p_del:'Delete', p_edit_title:'Edit patient details', p_del_q:'Delete patient %s?', p_del_note:'The patient account and notifications will be deleted. Past reservations and visits stay in the records.', p_deleted:'Patient deleted', e_p_form:'Enter the name, age (1–120) and address', rq_pulses:'Deduct pulses', rq_points:'Deduct points', rq_title_pulses:'Pulses deduction request', rq_title_points:'Points deduction request', rq_amount:'Amount', rq_current:'Current balance', rq_note:'The patient gets a notification to approve or reject. Nothing is deducted until he approves.', rq_send:'Send request', rq_sent:'Request sent to the patient', e_rq:'Enter a valid amount (a number above zero)', e_rq_bal:'Amount is more than the patient balance', my_queue:'Patient queue', q_empty:'No patients in the queue right now', home_docs:'Our doctors', see_all:'View all', edit_me:'Edit my details', my_name:'Name', me_saved:'Your details were saved', e_name:'Enter the name (at least 2 characters)',
-    fin_visit:'Visit done', cancel_res:'Cancel booking', fin_q:'Confirm the visit of %s is done?', cancel_q:'Cancel the booking?', res_done:'Visit marked as done', res_cancelled:'Booking cancelled', nav_label:'Bottom navigation', nav_home:'Home', nav_portal:'My portal', nav_signin:'Sign in', nav_doctors:'Doctors', nav_patients:'Patients', nav_notifs:'Notifications' }
+    fin_visit:'Visit done', cancel_res:'Cancel booking', fin_q:'Confirm the visit of %s is done?', cancel_q:'Cancel the booking?', res_done:'Visit marked as done', res_cancelled:'Booking cancelled', nav_label:'Bottom navigation', nav_home:'Home', nav_portal:'My portal', nav_signin:'Sign in', nav_doctors:'Doctors', nav_patients:'Patients', nav_notifs:'Notifications', add_visit:'Add visit', dx_title:'Add visit', dx_weight:'Weight (kg)', dx_bp:'Blood pressure', dx_sys:'Systolic (high)', dx_dia:'Diastolic (low)', dx_sugar:'Blood sugar (mg/dL)', dx_diag:'Diagnosis', dx_diag_ph:'Write the diagnosis…', dx_rx:'Prescription photo', dx_extra:'Other photos (max 3)', dx_add_img:'Add photo', dx_remove:'Remove', dx_save:'Save visit', dx_saved:'Visit saved (+%s points for the patient)', pkg_title:'Laser pulses packages', pkg_basic:'Basic package', pkg_shaab:'Hair package', pkg_cream:'Cream package', pkg_pulses:'%s pulses', pkg_choose:'Choose', pkg_code:'Activation code (6 digits)', pkg_get_code:'Get the code', pkg_activate:'Activate', pkg_wa:'Hello, I would like an activation code for %s. My phone: %s', pkg_added:'%s pulses were added to your balance', e_pkg_code:'Enter the 6-digit code', pkg_none:'Packages are not available right now',
+ my_visits:'My previous visits', p_history:'Visit history', hist_title:'Patient history', no_visits:'No visits recorded yet', h_visits:'Visits', h_weight:'Weight', h_bp:'Blood pressure', h_sugar:'Sugar', h_diag:'Diagnosis', h_rx:'Prescription', h_imgs:'Attached photos', h_doctor:'Doctor', h_view:'View photo',
+ dx_img_wait:'Preparing photo…', e_dx_bp:'Invalid blood pressure', e_dx_diag:'Write the diagnosis (at least 2 characters)', e_dx_weight:'Invalid weight', e_dx_max:'Maximum 3 extra photos', dx_patient:'Patient' }
 };
 const SERVER_ERR_EN = {
+  'الباقة غير صحيحة': 'Invalid package', 'الكود لازم يكون 6 أرقام': 'The code must be 6 digits', 'الباقة غير متاحة حالياً': 'This package is not available right now', 'محاولات غلط كتير، جرّب بعد 15 دقيقة': 'Too many wrong attempts, try again in 15 minutes', 'الكود غير صحيح أو مستخدم من قبل': 'The code is incorrect or already used',
+  'ضغط الدم غير صحيح': 'Invalid blood pressure', 'السكر غير صحيح': 'Invalid blood sugar', 'اكتب التشخيص': 'Write the diagnosis', 'التشخيص طويل جداً': 'Diagnosis is too long', 'الوزن غير صحيح': 'Invalid weight', 'الحد الأقصى 3 صور إضافية': 'Maximum 3 extra photos', 'Invalid image type': 'Invalid image type', 'Image too large': 'Image too large',
   'في طلب خصم معلّق للمريض ده لسه ماتردش عليه': 'This patient already has a pending deduction request that has not been answered yet',
   'الحجز غير موجود': 'Reservation not found', 'الحجز مش منتظر': 'This reservation is no longer waiting',
   'السجل غير موجود': 'Record not found', 'اسم الطبيب مطلوب': 'Doctor name is required', 'فيه حجوزات منتظرة مع الطبيب ده': 'This doctor still has waiting reservations', 'اسم الأسيستنت مطلوب': 'Assistant name is required', 'املأ كل الحقول': 'Fill all fields', 'سعر الكشف غير صحيح': 'Invalid fee', 'أحد الحقول طويل جداً': 'A field is too long', 'اكتب الرد': 'Write the reply', 'الرد طويل (الحد الأقصى 1000 حرف)': 'Reply is too long (max 1000 characters)', 'الاستفسار تم الرد عليه بالفعل': 'This question was already answered', 'الرصيد غير كافي': 'Insufficient balance', 'الطلب تم الرد عليه بالفعل': 'This request was already answered',
@@ -382,6 +436,9 @@ function applyLang() {
   document.querySelectorAll('.eye').forEach(b => b.setAttribute('aria-label', t(b.classList.contains('on') ? 'hide_pw' : 'show_pw')));
   if ($('drawer').classList.contains('open')) renderDrawer();
   if (homeDocs && homeDocs.length) renderHomeDoctors(homeDocs);
+  if ($('pkgTile').firstChild) renderPkgTile();
+  if (histData && $('history').classList.contains('active')) renderHistory(histData);
+  if (dxPatient && $('diagnose').classList.contains('active')) { renderDxPatient(); renderDxImgs(); }
   renderNav();
   const s = Session.get();
   if (s) { $('wName').textContent = t('welcome') + ' ' + ((s.user && s.user.name) || ''); }
@@ -594,6 +651,7 @@ function renderPortal() {
   if (r === 'admin') $('paName').textContent = u.name;
   if (r === 'doctor') $('pdName').textContent = u.name;
   if (r === 'assistant') $('pasName').textContent = u.name;
+  if (r === 'patient' && !$('pkgTile').firstChild) renderPkgTile();
   if (r === 'patient') { $('pwName').textContent = u.name; $('stPulses').textContent = u.pulses || 0; $('stPoints').textContent = u.points || 0; }
 }
 Router.hooks.portal = () => {
@@ -768,7 +826,7 @@ Object.assign(ICONS, {
   patients:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h6"/>',
   bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>'
 });
-const NAV_SCREENS = ['home', 'doctors', 'privacy', 'patients', 'portal'];   // hidden on splash + register
+const NAV_SCREENS = ['home', 'doctors', 'privacy', 'patients', 'portal', 'history'];   // hidden on splash + register
 function navItems() {
   const s = Session.get(), r = s && s.user && s.user.role;
   const third = r === 'admin' ? { k: 'notifs', ic: 'bell', key: 'nav_notifs' }
@@ -840,8 +898,8 @@ $('scrim').onclick = closeDrawer;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('modal').classList.contains('open')) dismissModal(); else closeDrawer(); } });
 
 async function loadClinicWa() { if (!clinicWa) clinicWa = (await api('getClinicPhone', {}, false, { silent: true })).phone; return clinicWa; }
-async function openWhatsApp() {
-  try { const url = 'https://wa.me/' + await loadClinicWa() + '?text=' + encodeURIComponent(t('wa_msg'));
+async function openWhatsApp(msg) {
+  try { const url = 'https://wa.me/' + await loadClinicWa() + '?text=' + encodeURIComponent(typeof msg === 'string' ? msg : t('wa_msg'));
     if (!window.open(url, '_blank', 'noopener')) location.href = url; }
   catch (e) { toast(t('wa_fail')); }
 }
@@ -1004,7 +1062,7 @@ function renderPatients(r, openPhone) {
       '<div class="kv"><span>' + esc(t('pulses_bal')) + '</span><span>' + esc(p.pulses) + '</span></div>' +
       '<div class="kv"><span>' + esc(t('points_bal')) + '</span><span>' + esc(p.points) + '</span></div>' +
       (p.claimed ? '' : '<p class="pinfo">' + esc(t('p_unclaimed')) + '</p>') +
-      '<div class="p-grid"><button class="btn" data-prq="pulses" data-ph="' + esc(p.phone) + '">' + esc(t('rq_pulses')) + '</button>' + (role === 'doctor' ? '' : '<button class="btn" data-prq="points" data-ph="' + esc(p.phone) + '">' + esc(t('rq_points')) + '</button>') + '<button class="btn ghost" data-pedit="' + esc(p.phone) + '">' + esc(t('p_edit')) + '</button>' + (canDel ? '<button class="btn ghost" data-pdel="' + esc(p.phone) + '">' + esc(t('p_del')) + '</button>' : '') + '</div></div></div>';
+      '<div class="p-grid"><button class="btn" data-prq="pulses" data-ph="' + esc(p.phone) + '">' + esc(t('rq_pulses')) + '</button>' + (role === 'doctor' ? '' : '<button class="btn" data-prq="points" data-ph="' + esc(p.phone) + '">' + esc(t('rq_points')) + '</button>') + '<button class="btn" data-phist="' + esc(p.phone) + '">' + esc(t('p_history')) + '</button><button class="btn ghost" data-pedit="' + esc(p.phone) + '">' + esc(t('p_edit')) + '</button>' + (canDel ? '<button class="btn ghost" data-pdel="' + esc(p.phone) + '">' + esc(t('p_del')) + '</button>' : '') + '</div></div></div>';
   }).join('');
 }
 async function loadPatients(q, silent, openPhone) {
@@ -1030,6 +1088,7 @@ $('patQ').addEventListener('input', () => {
 $('patLast').onclick = () => { const q = $('patLast').dataset.q; $('patQ').value = q; updatePatLast(); loadPatients(q); };
 $('patList').addEventListener('click', e => {
   const rq = e.target.closest('[data-prq]'); if (rq) { requestForm(patByPhone(rq.dataset.ph), rq.dataset.prq); return; }
+  const hs = e.target.closest('[data-phist]'); if (hs) { Router.go('history', { phone: hs.dataset.phist }); return; }
   const ed = e.target.closest('[data-pedit]'); if (ed) { editPatientForm(patByPhone(ed.dataset.pedit)); return; }
   const dl = e.target.closest('[data-pdel]'); if (dl) { deletePatientConfirm(patByPhone(dl.dataset.pdel)); return; }
   const h = e.target.closest('.doc-h'); if (!h) return;
@@ -1105,11 +1164,15 @@ function queuePatientPopup(it) {
     '<div class="kv"><span>' + esc(t('age')) + '</span><span>' + esc(p.age) + '</span></div>' +
     '<div class="kv"><span>' + esc(t('address')) + '</span><span dir="auto">' + esc(p.address) + '</span></div>' +
     '<div class="kv"><span>' + esc(t('pulses_bal')) + '</span><span>' + esc(p.pulses) + '</span></div>' +
-    '<button class="btn" style="margin-top:14px" id="dqDone">' + esc(t('fin_visit')) + '</button>' +
+    '<button class="btn" style="margin-top:14px" id="dqVisit">' + esc(t('add_visit')) + '</button>' +
+    '<button class="btn ghost" style="margin-top:10px" id="dqDone">' + esc(t('fin_visit')) + '</button>' +
+    '<button class="btn ghost" style="margin-top:10px" id="dqHist">' + esc(t('p_history')) + '</button>' +
     '<button class="btn ghost" style="margin-top:10px" id="dqRq">' + esc(t('rq_pulses')) + '</button>' +
     '<button class="btn ghost" style="margin-top:10px" id="dqCancel">' + esc(t('cancel_res')) + '</button>' +
     '<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
   $('dqRq').onclick = () => requestForm(p, 'pulses');
+  $('dqHist').onclick = () => { closeModal(); Router.go('history', { phone: p.phone }); };
+  $('dqVisit').onclick = () => { closeModal(); Router.go('diagnose', { patient: p }); };
   const after = msg => { closeModal(); toast(t(msg)); loadDoctorQueue(); };
   $('dqDone').onclick = () => confirmModal(t('fin_q').replace('%s', p.name), '', 'confirm',
     async () => { await api('finishReservation', { reservationId: it.reservationId }); after('res_done'); }, () => queuePatientPopup(it));
@@ -1119,6 +1182,178 @@ function queuePatientPopup(it) {
 $('dQueue').addEventListener('click', e => { const b = e.target.closest('[data-dq]'); if (b) queuePatientPopup(dqItems[+b.dataset.dq]); });
 $('dPatients').onclick = () => Router.go('patients'); $('sPatients').onclick = () => Router.go('patients');
 $('sBook').onclick = () => Router.go('doctors');
+
+/* ========== Step 11b: Diagnose (add a visit) ========== */
+var dxPatient = null, dxRx = null, dxExtra = [], dxSlot = null;
+/* Browser-side shrink to save Drive storage while keeping handwriting readable:
+   long side capped at 1200px (never upscaled), JPEG quality 0.6, white background. Typically ~100-250KB per photo. */
+const DX_MAX_SIDE = 1200, DX_QUALITY = 0.6;
+function shrinkImage(file) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.onload = () => {
+      const w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, DX_MAX_SIDE / Math.max(w, h)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', DX_QUALITY).split(',')[1]);
+    };
+    img.src = url;
+  });
+}
+function dxVals() { $('dxSysV').textContent = $('dxSys').value; $('dxDiaV').textContent = $('dxDia').value; $('dxSugarV').textContent = $('dxSugar').value; }
+function dxThumb(b64, onDel) {
+  const d = document.createElement('div'); d.className = 'dx-th';
+  const im = document.createElement('img'); im.alt = ''; im.src = 'data:image/jpeg;base64,' + b64;
+  const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', t('dx_remove')); x.onclick = onDel;
+  d.appendChild(im); d.appendChild(x); return d;
+}
+function dxAddBtn(slot) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'dx-add'; b.textContent = '+ ' + t('dx_add_img'); b.onclick = () => { dxSlot = slot; $('dxFile').click(); }; return b;
+}
+function renderDxImgs() {
+  const rx = $('dxRx'), ex = $('dxExtra'); rx.innerHTML = ''; ex.innerHTML = '';
+  if (dxRx) rx.appendChild(dxThumb(dxRx, () => { dxRx = null; renderDxImgs(); })); else rx.appendChild(dxAddBtn('rx'));
+  dxExtra.forEach((b, i) => ex.appendChild(dxThumb(b, () => { dxExtra.splice(i, 1); renderDxImgs(); })));
+  if (dxExtra.length < 3) ex.appendChild(dxAddBtn('extra'));
+}
+function renderDxPatient() {
+  const p = dxPatient; if (!p) return;
+  $('dxPatient').innerHTML = '<div class="kv"><span>' + esc(t('dx_patient')) + '</span><span>' + esc(p.name) + '</span></div>' +
+    '<div class="kv"><span>' + esc(t('age')) + '</span><span>' + esc(p.age) + '</span></div>';
+}
+Router.hooks.diagnose = params => {
+  const s = Session.get();
+  if (!s || s.user.role !== 'doctor' || !(params && params.patient)) { Router.go('home', null, true); return; }
+  dxPatient = params.patient; dxRx = null; dxExtra = []; $('dxErr').textContent = '';
+  $('dxWeight').value = ''; $('dxDiag').value = '';
+  $('dxSys').value = 120; $('dxDia').value = 80; $('dxSugar').value = 100;
+  dxVals(); renderDxPatient(); renderDxImgs(); $('dxSave').disabled = false;
+};
+['dxSys', 'dxDia', 'dxSugar'].forEach(id => $(id).addEventListener('input', dxVals));
+$('dxFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f || !/^image\//.test(f.type)) { toast(t('e_photo')); return; }
+  if (dxSlot === 'extra' && dxExtra.length >= 3) { toast(t('e_dx_max')); return; }
+  toast(t('dx_img_wait'));
+  const b64 = await shrinkImage(f); if (!b64) { toast(t('e_photo')); return; }
+  if (dxSlot === 'rx') dxRx = b64; else dxExtra.push(b64);
+  renderDxImgs();
+};
+$('dxBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else Router.go('portal', null, true); };
+$('dxSave').onclick = async () => {
+  const sys = +$('dxSys').value, dia = +$('dxDia').value, diag = $('dxDiag').value.trim(), w = $('dxWeight').value.trim();
+  const err = m => { $('dxErr').textContent = t(m); };
+  if (w.length > 20) return err('e_dx_weight');
+  if (dia >= sys) return err('e_dx_bp');
+  if (diag.length < 2) return err('e_dx_diag');
+  $('dxErr').textContent = ''; $('dxSave').disabled = true;
+  try {
+    const body = { patientPhone: dxPatient.phone, weight: w, bpSys: sys, bpDia: dia, sugar: +$('dxSugar').value, diagnosis: diag,
+      images: dxExtra.map(d => ({ data: d, mime: 'image/jpeg' })) };
+    if (dxRx) body.prescription = { data: dxRx, mime: 'image/jpeg' };
+    const r = await api('addVisit', body);
+    toast(t('dx_saved').replace('%s', 3));
+    Router.back();   // back to the doctor portal; its hook reloads the queue (the reservation was closed automatically)
+  } catch (e) { $('dxErr').textContent = errText(e); $('dxSave').disabled = false; }
+};
+
+/* ========== Step 12b: laser pulses packages (patient portal) ========== */
+var pkgItems = null;
+function pkgName(k) { return t('pkg_' + k); }
+function renderPkgTile() {
+  const tile = $('pkgTile'), open = tile.classList.contains('open');
+  tile.innerHTML = '<button class="doc-h" type="button" aria-expanded="' + open + '"><span><div class="doc-name">' + esc(t('pkg_title')) + '</div></span>' + CHEV + '</button><div class="doc-b" id="pkgBody"></div>';
+  renderPkgBody();
+}
+function renderPkgBody() {
+  const b = $('pkgBody'); if (!b) return;
+  if (pkgItems === 'loading') { b.innerHTML = '<p>' + esc(t('loading')) + '</p>'; return; }
+  if (pkgItems === 'error') { b.innerHTML = '<p class="err">' + esc(t('pkg_none')) + '</p>'; return; }
+  if (!pkgItems) { b.innerHTML = ''; return; }
+  b.innerHTML = pkgItems.map((p, i) => '<div class="pkg-row"><span><b>' + esc(pkgName(p.key)) + '</b><small>' + esc(t('pkg_pulses').replace('%s', p.pulses)) + '</small></span>' +
+    (p.pulses > 0 ? '<button class="btn" type="button" data-pkg="' + i + '">' + esc(t('pkg_choose')) + '</button>' : '') + '</div>').join('');
+}
+async function loadPackages() {
+  pkgItems = 'loading'; renderPkgBody();
+  try { pkgItems = (await api('getPackages', {}, true, { silent: true })).items; }
+  catch (e) { pkgItems = 'error'; }
+  renderPkgBody();
+}
+function pkgPopup(p) {
+  openModal('<h2 style="margin-top:0">' + esc(pkgName(p.key)) + '</h2><p>' + esc(t('pkg_pulses').replace('%s', p.pulses)) + '</p>' +
+    '<label for="pkgCode">' + esc(t('pkg_code')) + '</label><input id="pkgCode" type="tel" inputmode="numeric" dir="ltr" maxlength="6" autocomplete="off">' +
+    '<p class="err" id="pkgErr" role="alert"></p>' +
+    '<button class="btn" id="pkgGo">' + esc(t('pkg_activate')) + '</button>' +
+    '<button class="btn ghost" style="margin-top:10px" id="pkgWa">' + esc(t('pkg_get_code')) + '</button>' +
+    '<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  bindDigits($('pkgCode'));
+  $('pkgWa').onclick = () => openWhatsApp(t('pkg_wa').replace('%s', pkgName(p.key)).replace('%s', (Session.get() || {}).phone || ''));
+  $('pkgGo').onclick = async () => {
+    const code = $('pkgCode').value;
+    if (code.length !== 6) { $('pkgErr').textContent = t('e_pkg_code'); return; }
+    $('pkgGo').disabled = true;
+    try {
+      const r = await api('redeemPackage', { pkg: p.key, code });
+      const s = Session.get(); if (s) { s.user.pulses = r.pulses; Session.set(s.phone, s.password, s.user); }
+      renderPortal(); closeModal(); toast(t('pkg_added').replace('%s', r.added));
+    } catch (e) { $('pkgErr').textContent = errText(e); $('pkgGo').disabled = false; }
+  };
+}
+$('pkgTile').addEventListener('click', e => {
+  const c = e.target.closest('[data-pkg]'); if (c) { if (Array.isArray(pkgItems)) pkgPopup(pkgItems[+c.dataset.pkg]); return; }
+  const h = e.target.closest('.doc-h'); if (!h) return;
+  const tile = $('pkgTile'), on = !tile.classList.contains('open');
+  tile.classList.toggle('open', on); h.setAttribute('aria-expanded', on);
+  if (on) loadPackages();       // fresh values every time it opens (the server caches the sheet for 10 min)
+});
+
+/* ========== Step 11c: Patient history ========== */
+var histReq = 0, histData = null;
+function openPhoto(url) {
+  openModal('<img class="lb" alt="" src="' + esc(url) + '"><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+}
+function imgBtn(url) { return '<button type="button" data-hphoto="' + esc(url) + '" aria-label="' + esc(t('h_view')) + '"><img alt="" loading="lazy" src="' + esc(url) + '"></button>'; }
+function renderHistory(r) {
+  histData = r; const p = r.patient, av = p.avatarUrl ? ' style="background-image:url(\'' + esc(toImg(p.avatarUrl)) + '\')"' : '', ph = p.avatarUrl ? '' : ico('user');
+  $('hiPatient').innerHTML = '<div class="card"><div class="doc-av big"' + av + '>' + ph + '</div><h2 style="margin:0 0 6px;text-align:center">' + esc(p.name) + '</h2>' +
+    '<div class="kv"><span>' + esc(t('phone')) + '</span><span dir="ltr">' + esc(p.phone) + '</span></div>' +
+    '<div class="kv"><span>' + esc(t('age')) + '</span><span>' + esc(p.age) + '</span></div>' +
+    '<div class="kv"><span>' + esc(t('address')) + '</span><span dir="auto">' + esc(p.address) + '</span></div>' +
+    '<div class="kv"><span>' + esc(t('pulses_bal')) + '</span><span>' + esc(p.pulses) + '</span></div>' +
+    '<div class="kv"><span>' + esc(t('points_bal')) + '</span><span>' + esc(p.points) + '</span></div></div>';
+  $('hiList').innerHTML = r.visits.length ? r.visits.map((v, i) =>
+    '<div class="doc"><button class="doc-h" aria-expanded="false"><span><div class="doc-name">' + esc(fmtTime(v.date)) + '</div><div class="doc-sp">' + esc(v.doctorName) + '</div></span>' + CHEV + '</button>' +
+    '<div class="doc-b">' +
+    '<div class="kv"><span>' + esc(t('h_doctor')) + '</span><span>' + esc(v.doctorName) + '</span></div>' +
+    (v.weight ? '<div class="kv"><span>' + esc(t('h_weight')) + '</span><span dir="ltr">' + esc(v.weight) + '</span></div>' : '') +
+    '<div class="kv"><span>' + esc(t('h_bp')) + '</span><span dir="ltr">' + esc(v.bpSys + '/' + v.bpDia) + '</span></div>' +
+    '<div class="kv"><span>' + esc(t('h_sugar')) + '</span><span dir="ltr">' + esc(v.sugar) + '</span></div>' +
+    '<div class="hi-h">' + esc(t('h_diag')) + '</div><div class="hi-diag" dir="auto">' + esc(v.diagnosis) + '</div>' +
+    (v.prescriptionUrl ? '<div class="hi-h">' + esc(t('h_rx')) + '</div><div class="hi-imgs">' + imgBtn(v.prescriptionUrl) + '</div>' : '') +
+    (v.images.length ? '<div class="hi-h">' + esc(t('h_imgs')) + '</div><div class="hi-imgs">' + v.images.map(imgBtn).join('') + '</div>' : '') +
+    '</div></div>').join('') : '<p>' + esc(t('no_visits')) + '</p>';
+}
+const toImg = u => u;   // backend already returns lh3 links; kept as a single place to adapt if needed
+Router.hooks.history = async params => {
+  const s = Session.get();
+  if (!s) { Router.go('home', null, true); return; }
+  const mine = s.user.role === 'patient', phone = params && params.phone;
+  if (!mine && !phone) { Router.go('portal', null, true); return; }
+  const id = ++histReq; histData = null;
+  $('hiPatient').innerHTML = ''; $('hiList').innerHTML = '<p>' + esc(t('loading')) + '</p>';
+  try { const r = await api('getHistory', mine ? {} : { patientPhone: phone }, true, { silent: true }); if (id === histReq) renderHistory(r); }
+  catch (e) { if (id === histReq) $('hiList').innerHTML = '<p class="err">' + esc(errText(e)) + '</p>'; }
+};
+$('hiList').addEventListener('click', e => {
+  const ph = e.target.closest('[data-hphoto]'); if (ph) { openPhoto(ph.dataset.hphoto); return; }
+  const h = e.target.closest('.doc-h'); if (!h) return;
+  const card = h.parentNode, was = card.classList.contains('open');
+  $('hiList').querySelectorAll('.doc.open').forEach(c => { c.classList.remove('open'); c.querySelector('.doc-h').setAttribute('aria-expanded', 'false'); });
+  if (!was) { card.classList.add('open'); h.setAttribute('aria-expanded', 'true'); }
+});
+$('hiBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else Router.go('portal', null, true); };
+$('pHist').onclick = () => Router.go('history');
 
 /* ========== Step 10-2: edit my own data (name only; clinic hours/fee stay admin-only) ========== */
 function editMeForm() {
