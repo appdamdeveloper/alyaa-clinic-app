@@ -316,7 +316,6 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
     <div class="p-grid">
       <button class="btn" id="pBook" data-i18n="book_visit"></button>
       <button class="btn" id="pQueue" data-i18n="track_queue"></button>
-      <button class="btn ghost hidden" id="pushBtn" type="button" data-i18n="push_enable"></button>
       <button class="btn" id="pHist" data-i18n="my_visits"></button>
     </div>
     <div class="doc" id="pkgTile" style="margin-top:10px"></div>
@@ -1007,7 +1006,7 @@ function renderDrawer() {
       (u ? '' : '<button class="btn" data-act="signin">' + esc(t('login_title')) + '</button>') +
       tile('doctor', 'doctor', 'doctor_login') + tile('assistant', 'assistant', 'assistant_login') + tile('admin', 'admin', 'admin_login') +
       '<div class="d-sep"></div>' + tile('privacy', 'privacy', 'privacy') + tile('contact', 'contact', 'contact') + tile('doctors', 'doctors', 'doctors') +
-      (u ? '<div class="d-sep"></div>' + tile('logout', 'logout', 'logout') : '') +
+      (u ? '<div class="d-sep"></div>' + (Push.canAsk() ? tile('push', 'bell', 'push_enable') : '') + tile('logout', 'logout', 'logout') : '') +
     '</nav><div class="foot">powered by APP|DAM</div>';
 }
 function openDrawer() {
@@ -1063,6 +1062,7 @@ $('drawer').addEventListener('click', e => {
   else if (role === 'privacy') { closeDrawer(); Router.go('privacy'); }
   else if (role === 'contact') openWhatsApp();
   else if (role === 'doctors') { closeDrawer(); Router.go('doctors'); }
+  else if (role === 'push') Push.enable();
   else if (role === 'logout') { Session.clear(); closeDrawer(); Router.go('home', null, true); }
 });
 $('drawer').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'avatar') { e.preventDefault(); $('fileIn').click(); } });
@@ -1704,11 +1704,12 @@ const Push = {
     await this.sync(true);
   },
   drop() { const tk = store.get('clinic_push_token'); if (tk && Session.get()) api('unregisterPush', { token: tk }, true, { silent: true }).catch(() => {}); },
-  ui() { const b = $('pushBtn'), s = Session.get(); if (b) b.classList.toggle('hidden', !(s && s.user.role === 'patient' && this.cfg() && this.supported() && Notification.permission !== 'granted')); }
+  canAsk() { return !!(Session.get() && this.cfg() && this.supported() && Notification.permission !== 'granted'); },
+  ui() { if ($('drawer').classList.contains('open')) renderDrawer(); }
 };
-$('pushBtn').onclick = () => Push.enable();
 const _clr = Session.clear.bind(Session); Session.clear = function () { Push.drop(); _clr(); };
-const _rp = renderPortal; renderPortal = function () { _rp(); Push.ui(); Push.sync(); };
+const _rp = renderPortal; renderPortal = function () { _rp(); Push.sync(); };
+if (Session.get()) Push.sync();
 
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   const q = Push.cfg() ? '?c=' + encodeURIComponent(JSON.stringify(CONFIG.FIREBASE)) : '';
