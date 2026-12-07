@@ -97,7 +97,7 @@ input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);ou
 #toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));margin:auto;max-width:420px;padding:9px 14px;border-radius:12px;font-size:13px;background:var(--gold);color:var(--on-gold);font-weight:700;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99}
 #toast.show{opacity:1}
 /* Bottom navigation (Step 10b) */
-:root{--nav-h:58px}
+:root{--nav-h:58px;--pop-shadow:0 8px 24px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.14);--pop-blur:5px;--pop-dim:color-mix(in srgb,var(--scrim) 40%,transparent)}
 #bnav{position:fixed;left:0;right:0;bottom:0;z-index:90;display:none;justify-content:center;pointer-events:none;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 body.has-nav #bnav{display:flex}
 body:has(#modal.open) #bnav,body:has(#drawer.open) #bnav{display:none}
@@ -118,13 +118,13 @@ body.has-nav .screen{padding-bottom:calc(var(--nav-h) + 14px)}
 body.has-nav #toast{bottom:calc(var(--nav-h) + 14px + env(safe-area-inset-bottom))}
 @media (min-width:900px){.bn{border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0}}
 @media (max-height:520px) and (orientation:landscape){:root{--nav-h:48px}.bn-i{flex-direction:row;gap:6px;font-size:12px}.bn-i svg{width:18px;height:18px}.bn-badge{position:static}}
-#npopBg{position:fixed;inset:0;z-index:125;display:none}#npopBg.open{display:block;background:color-mix(in srgb,var(--scrim) 40%,transparent);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
-#npop{position:fixed;width:min(360px,calc(100vw - 16px));overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.14);animation:npIn .18s ease-out}
+#npopBg{position:fixed;inset:0;z-index:125;display:none}#npopBg.open{display:block;background:var(--pop-dim);-webkit-backdrop-filter:blur(var(--pop-blur));backdrop-filter:blur(var(--pop-blur))}
+#npop{position:fixed;width:min(360px,calc(100vw - 16px));overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--pop-shadow);animation:npIn .18s ease-out}
 #npop.up{animation-name:npUp}@keyframes npIn{from{opacity:0;transform:translateY(-8px) scale(.97)}}@keyframes npUp{from{opacity:0;transform:translateY(8px) scale(.97)}}
 @media (prefers-reduced-motion:reduce){#npop{animation:none}}
-#modal{position:fixed;inset:0;background:var(--scrim);display:none;align-items:flex-end;justify-content:center;z-index:120}
+#modal{position:fixed;inset:0;background:var(--pop-dim);-webkit-backdrop-filter:blur(var(--pop-blur));backdrop-filter:blur(var(--pop-blur));display:none;align-items:flex-end;justify-content:center;z-index:120}
 #modal.open{display:flex}
-.sheet{background:var(--sheet);border-top:1px solid var(--line);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px;max-height:85dvh;overflow:auto}
+.sheet{background:var(--sheet);border-top:1px solid var(--line);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px;max-height:85dvh;overflow:auto;box-shadow:var(--pop-shadow)}
 .hidden{display:none!important}
 .hint{color:var(--gold);font-size:.85rem;margin:6px 0}
 .crop-box{position:relative;width:min(300px,100%,50dvh);aspect-ratio:1;margin:12px auto;border-radius:50%;overflow:hidden;touch-action:none;cursor:grab;border:2px solid var(--gold);background:#000}
@@ -432,11 +432,11 @@ const I18N = {
     e_addr:'اكتب العنوان', e_phone:'رقم الموبايل لازم يكون 11 رقم', e_pass:'كلمة المرور لازم تكون 8 حروف أو أرقام على الأقل',
     e_net:'تعذر الاتصال، حاول تاني', doctors_title:'الأطباء', no_doctors:'لسه مفيش أطباء مضافين', loading:'جاري التحميل…', fee:'سعر الكشف', days:'الأيام', hours:'الساعات',
     waiting:'في الانتظار', egp:'ج.م', book:'احجز', book_confirm:'تأكيد الحجز مع %s؟', confirm:'تأكيد', booked:'تم الحجز', your_pos:'ترتيب العميل في الدور', ahead:'قدامه', doc_cannot_book:'حساب الطبيب لا يمكنه الحجز',
-    back:'رجوع', search:'بحث', patient_phone:'رقم موبايل العميل', not_registered:'الرقم ده غير مسجل', add_book:'إضافة وحجز', patient_name:'اسم العميل', e_pname:'اكتب اسم العميل', book_with:'حجز مع %s', patient:'العميل', crop_title:'اضبط الصورة', crop_hint:'اسحب الصورة لتحريكها، وكبّرها بالسلايدر', zoom:'تكبير', save:'حفظ', cancel:'إلغاء', menu:'القائمة', close_menu:'إغلاق القائمة', doctor_login:'دخول الطبيب', assistant_login:'مساعد الطبيب', admin_login:'دخول المدير',
+    exit_again:'اضغط رجوع مرة تانية للخروج', back:'رجوع', search:'بحث', patient_phone:'رقم موبايل العميل', not_registered:'الرقم ده غير مسجل', add_book:'إضافة وحجز', patient_name:'اسم العميل', e_pname:'اكتب اسم العميل', book_with:'حجز مع %s', patient:'العميل', crop_title:'اضبط الصورة', crop_hint:'اسحب الصورة لتحريكها، وكبّرها بالسلايدر', zoom:'تكبير', save:'حفظ', cancel:'إلغاء', menu:'القائمة', close_menu:'إغلاق القائمة', doctor_login:'دخول الطبيب', assistant_login:'مساعد الطبيب', admin_login:'دخول المدير',
     privacy:'سياسة الخصوصية', contact:'تواصل', change_photo:'تغيير الصورة', wrong_role:'الحساب ده مش حساب %s', photo_wait:'جاري رفع الصورة…', photo_ok:'تم تحديث الصورة',
     e_photo:'اختار صورة صالحة', wa_msg:'السلام عليكم، عايز أستفسر عن العيادة', wa_fail:'تعذر فتح واتساب دلوقتي', r_patient:'عميل', pulses_bal:'رصيد نبضات الليزر', points_bal:'رصيد النقاط', book_visit:'حجز كشف', priv_fail:'تعذر تحميل نص السياسة دلوقتي.', priv_open:'افتح الرابط', doc_edit:'تعديل', doc_photo:'الصورة', doc_del:'حذف', d_saved:'تم حفظ التعديل', d_del_q:'حذف الطبيب %s؟', d_del_note:'هيتم حذف حساب الطبيب كمان ومش هيقدر يدخل تاني.', d_deleted:'تم حذف الطبيب', e_doc_edit:'املأ كل الحقول بشكل صحيح', add_assistant:'إضافة Assistant', as_name:'اسم الأسيستنت', as_phone:'موبايل الأسيستنت (اسم المستخدم)', as_confirm_q:'تأكيد إضافة الأسيستنت؟', as_added:'تم إضافة الأسيستنت', e_as_form:'املأ كل الحقول بشكل صحيح (الباسورد 8 على الأقل)', add_doctor:'إضافة طبيب', d_name:'اسم الطبيب', d_phone:'موبايل الطبيب (اسم المستخدم)', d_spec:'التخصص', d_hours:'ساعات العمل', d_hours_ph:'مثال: من 4 م إلى 9 م', d_days:'أيام العمل', d_days_ph:'مثال: السبت - الأربعاء', d_fee:'سعر الكشف (جنيه)', d_save:'حفظ', d_confirm_q:'تأكيد إضافة الطبيب؟', d_confirm:'تأكيد الإضافة', d_added:'تم إضافة الطبيب', e_doc_form:'املأ كل الحقول بشكل صحيح (الباسورد 8 على الأقل)', n_inquiry:'استفسار جديد', st_new:'لم يتم الرد', ans_ph:'اكتب الرد…', send_reply:'إرسال الرد', ans_sent:'تم إرسال الرد', e_ans:'اكتب الرد', req_ok:'موافقة', req_no:'رفض', notifs:'الإشعارات', n_none:'مفيش إشعارات', n_reply:'رد على استفسارك', n_pulses:'طلب خصم نبضات', n_points:'طلب خصم نقاط', n_amount:'الكمية', n_from:'من', n_status:'الحالة', st_pending:'في انتظار ردك', st_approved:'تمت الموافقة', st_rejected:'تم الرفض', your_q:'سؤالك', the_ans:'الرد', track_queue:'متابعة الدور', q_none:'مفيش حجز قائم دلوقتي', q_pick:'اختار الطبيب', q_pos:'ترتيبك', q_ahead:'قدامك', q_next:'أنت الدور الجاي!', q_back:'رجوع', inq_title:'أرسل استفسارك', inq_ph:'اكتب سؤالك للعيادة هنا…', send:'إرسال', inq_sent:'تم إرسال استفسارك، هيتم الرد عليه قريباً', e_inq:'اكتب استفسارك', r_doctor:'طبيب', r_assistant:'مساعد طبيب', r_admin:'مدير', all_patients:'كل العملاء', p_search_ph:'ابحث بالاسم أو رقم الموبايل', p_count:'عدد العملاء', no_patients:'مفيش عملاء مطابقين', p_last:'آخر بحث', p_unclaimed:'العميل ده لسه مسجلش بحساب (أضافه الموظف)', p_edit:'تعديل', p_del:'حذف', p_edit_title:'تعديل بيانات العميل', p_del_q:'حذف العميل %s؟', p_del_note:'هيتحذف حساب العميل وإشعاراته. الحجوزات والزيارات القديمة بتفضل محفوظة في السجل.', p_deleted:'تم حذف العميل', e_p_form:'اكتب الاسم والسن (من 1 لـ 120) والعنوان', rq_pulses:'خصم نبضات', rq_points:'خصم نقاط', rq_title_pulses:'طلب خصم نبضات', rq_title_points:'طلب خصم نقاط', rq_amount:'الكمية', rq_current:'الرصيد الحالي', rq_note:'هيوصل العميل إشعار يوافق أو يرفض، ومفيش خصم إلا بعد موافقته.', rq_send:'إرسال الطلب', rq_sent:'تم إرسال الطلب للعميل', e_rq:'اكتب كمية صحيحة (رقم أكبر من صفر)', e_rq_bal:'الكمية أكبر من رصيد العميل', my_queue:'طابور العملاء', q_empty:'مفيش عملاء في الطابور دلوقتي', home_docs:'أطباء العيادة', see_all:'عرض الكل', edit_me:'تعديل بياناتي', my_name:'الاسم', me_saved:'تم حفظ بياناتك',
     fin_visit:'تم الكشف', cancel_res:'إلغاء الحجز', fin_q:'تأكيد إنهاء الكشف لـ %s؟', cancel_q:'إلغاء الحجز؟', res_done:'تم إنهاء الكشف', res_cancelled:'تم إلغاء الحجز', nav_label:'التنقل السفلي', nav_home:'الرئيسية', nav_portal:'بوابتي', nav_signin:'دخول', nav_doctors:'الأطباء', nav_patients:'العملاء', nav_notifs:'الإشعارات', add_visit:'إضافة كشف', dx_title:'إضافة كشف', dx_weight:'الوزن (كجم)', dx_bp:'ضغط الدم', dx_sys:'الانقباضي (الكبير)', dx_dia:'الانبساطي (الصغير)', dx_sugar:'سكر الدم (mg/dL)', dx_diag:'التشخيص', dx_diag_ph:'اكتب التشخيص…', dx_rx:'صورة الروشتة', dx_extra:'صور أخرى (حد أقصى 3)', dx_add_img:'إضافة صورة', dx_remove:'حذف', dx_save:'حفظ الكشف', dx_saved:'تم حفظ الكشف (+%s نقاط للعميل)', rs_title:'كل الحجوزات', rs_all_doctors:'كل الأطباء', rs_doctor:'الطبيب', rs_status:'الحالة', rs_waiting:'منتظر', rs_done:'تم الكشف', rs_cancelled:'ملغي', rs_all:'الكل', rs_none:'مفيش حجوزات', rs_count:'عدد الحجوزات', rs_time:'وقت الحجز', rs_pos:'الترتيب في الدور',
- pkg_title:'باقة نبضات الليزر', pkg_bronze:'الباقة البرونزية', pkg_silver:'الباقة الفضية', pkg_gold:'الباقة الذهبية', pkg_diamond:'الباقة الماسية', pkg_pulses:'%s نبضة', pkg_choose:'اختيار', pkg_code:'كود التفعيل (6 أرقام)', pkg_get_code:'احصل على الكود', pkg_activate:'تفعيل', pkg_wa:'السلام عليكم، عايز كود تفعيل %s. رقم موبايلي: %s', pkg_added:'تمت إضافة %s نبضة لرصيدك', e_pkg_code:'اكتب الكود (6 أرقام)', pkg_none:'الباقات غير متاحة حالياً',
+ pkg_title:'باقة نبضات الليزر', pkg_bronze:'الباقة البرونزية', pkg_silver:'الباقة الفضية', pkg_gold:'الباقة الذهبية', pkg_diamond:'الباقة الماسية', pkg_pulses:'%s نبضة', pkg_choose:'اختيار', pkg_code:'كود التفعيل (6 أرقام)', pkg_get_code:'احصل على الكود', pkg_activate:'تفعيل', pkg_wa:'السلام عليكم، عايز كود تفعيل %s. رقم موبايلي: %s', pkg_added:'تمت إضافة %s نبضة لرصيدك', e_pkg_code:'اكتب الكود (6 أرقام)', pkg_none:'الباقات غير متاحة حالياً', pkg_req_q:'إرسال طلب الاشتراك', pkg_confirm:'تأكيد', pkg_cancel:'إلغاء', pkg_req_sent:'تم إرسال طلب الاشتراك، هيوصلك إشعار بعد المراجعة', n_pkg:'طلب اشتراك في باقة', n_phone:'رقم الموبايل', n_pkgname:'الباقة',
  my_visits:'زياراتي السابقة', p_history:'سجل الزيارات', hist_title:'سجل العميل', no_visits:'لسه مفيش زيارات مسجلة', h_visits:'الزيارات', h_weight:'الوزن', h_bp:'ضغط الدم', h_sugar:'السكر', h_diag:'التشخيص', h_rx:'الروشتة', h_imgs:'صور مرفقة', h_doctor:'الطبيب', h_view:'عرض الصورة',
  dx_img_wait:'جاري تجهيز الصورة…', e_dx_bp:'ضغط الدم غير صحيح', e_dx_diag:'اكتب التشخيص (حرفين على الأقل)', e_dx_weight:'الوزن غير صحيح', e_dx_max:'الحد الأقصى 3 صور إضافية', dx_patient:'العميل' },
   en: { title:'Dr. Alyaa Beauty Clinic', logo_alt:'Dr. Alyaa Beauty Clinic', lang_toggle:'Change language', theme_toggle:'Toggle dark and light mode',
@@ -449,18 +449,18 @@ const I18N = {
     e_addr:'Enter your address', e_phone:'Phone number must be 11 digits', e_pass:'Password must be at least 8 characters',
     e_net:'Connection failed, please try again', doctors_title:'Doctors', no_doctors:'No doctors added yet', loading:'Loading…', fee:'Consultation fee', days:'Days', hours:'Hours',
     waiting:'Waiting', egp:'EGP', book:'Book', book_confirm:'Confirm booking with %s?', confirm:'Confirm', booked:'Booked', your_pos:'Position in the queue', ahead:'Ahead', doc_cannot_book:'Doctor accounts cannot book',
-    back:'Back', search:'Search', patient_phone:'Client phone number', not_registered:'This number is not registered', add_book:'Add and book', patient_name:'Client name', e_pname:'Enter the client name', book_with:'Book with %s', patient:'Client', crop_title:'Adjust photo', crop_hint:'Drag to move the photo, use the slider to zoom', zoom:'Zoom', save:'Save', cancel:'Cancel', menu:'Menu', close_menu:'Close menu', doctor_login:'Doctor sign in', assistant_login:'Doctor’s assistant', admin_login:'Admin sign in',
+    exit_again:'Press back again to exit', back:'Back', search:'Search', patient_phone:'Client phone number', not_registered:'This number is not registered', add_book:'Add and book', patient_name:'Client name', e_pname:'Enter the client name', book_with:'Book with %s', patient:'Client', crop_title:'Adjust photo', crop_hint:'Drag to move the photo, use the slider to zoom', zoom:'Zoom', save:'Save', cancel:'Cancel', menu:'Menu', close_menu:'Close menu', doctor_login:'Doctor sign in', assistant_login:'Doctor’s assistant', admin_login:'Admin sign in',
     privacy:'Privacy policy', contact:'Contact us', change_photo:'Change photo', wrong_role:'This account does not have %s access', photo_wait:'Uploading photo…', photo_ok:'Photo updated',
     e_photo:'Choose a valid image', wa_msg:'Hello, I would like to ask about the clinic', wa_fail:'Could not open WhatsApp right now', r_patient:'Client', pulses_bal:'Laser pulses balance', points_bal:'Points balance', book_visit:'Book a visit', priv_fail:'Could not load the policy text right now.', priv_open:'Open the link', doc_edit:'Edit', doc_photo:'Photo', doc_del:'Delete', d_saved:'Changes saved', d_del_q:'Delete doctor %s?', d_del_note:'The doctor account will be deleted too and he will no longer be able to sign in.', d_deleted:'Doctor deleted', e_doc_edit:'Fill all fields correctly', add_assistant:'Add assistant', as_name:'Assistant name', as_phone:'Assistant mobile (username)', as_confirm_q:'Confirm adding this assistant?', as_added:'Assistant added', e_as_form:'Fill all fields correctly (password at least 8)', add_doctor:'Add doctor', d_name:'Doctor name', d_phone:'Doctor mobile (username)', d_spec:'Specialty', d_hours:'Working hours', d_hours_ph:'e.g. 4 PM to 9 PM', d_days:'Working days', d_days_ph:'e.g. Saturday - Wednesday', d_fee:'Consultation fee (EGP)', d_save:'Save', d_confirm_q:'Confirm adding this doctor?', d_confirm:'Confirm', d_added:'Doctor added', e_doc_form:'Fill all fields correctly (password at least 8)', n_inquiry:'New question', st_new:'Not answered', ans_ph:'Write the reply…', send_reply:'Send reply', ans_sent:'Reply sent', e_ans:'Write the reply', req_ok:'Approve', req_no:'Reject', notifs:'Notifications', n_none:'No notifications', n_reply:'Reply to your question', n_pulses:'Pulses deduction request', n_points:'Points deduction request', n_amount:'Amount', n_from:'From', n_status:'Status', st_pending:'Waiting for your reply', st_approved:'Approved', st_rejected:'Rejected', your_q:'Your question', the_ans:'Reply', track_queue:'Track my turn', q_none:'You have no active booking', q_pick:'Choose a doctor', q_pos:'Your position', q_ahead:'Ahead of you', q_next:'You are next!', q_back:'Back', inq_title:'Send your question', inq_ph:'Write your question to the clinic here…', send:'Send', inq_sent:'Your question was sent, we will reply soon', e_inq:'Write your question', r_doctor:'Doctor', r_assistant:'Assistant', r_admin:'Admin', all_patients:'All clients', p_search_ph:'Search by name or phone', p_count:'Clients', no_patients:'No matching clients', p_last:'Last search', p_unclaimed:'This client has not signed up yet (added by staff)', p_edit:'Edit', p_del:'Delete', p_edit_title:'Edit client details', p_del_q:'Delete client %s?', p_del_note:'The client account and notifications will be deleted. Past reservations and visits stay in the records.', p_deleted:'Client deleted', e_p_form:'Enter the name, age (1–120) and address', rq_pulses:'Deduct pulses', rq_points:'Deduct points', rq_title_pulses:'Pulses deduction request', rq_title_points:'Points deduction request', rq_amount:'Amount', rq_current:'Current balance', rq_note:'The client gets a notification to approve or reject. Nothing is deducted until he approves.', rq_send:'Send request', rq_sent:'Request sent to the client', e_rq:'Enter a valid amount (a number above zero)', e_rq_bal:'Amount is more than the client balance', my_queue:'Client queue', q_empty:'No clients in the queue right now', home_docs:'Our doctors', see_all:'View all', edit_me:'Edit my details', my_name:'Name', me_saved:'Your details were saved',
     fin_visit:'Visit done', cancel_res:'Cancel booking', fin_q:'Confirm the visit of %s is done?', cancel_q:'Cancel the booking?', res_done:'Visit marked as done', res_cancelled:'Booking cancelled', nav_label:'Bottom navigation', nav_home:'Home', nav_portal:'My portal', nav_signin:'Sign in', nav_doctors:'Doctors', nav_patients:'Clients', nav_notifs:'Notifications', add_visit:'Add visit', dx_title:'Add visit', dx_weight:'Weight (kg)', dx_bp:'Blood pressure', dx_sys:'Systolic (high)', dx_dia:'Diastolic (low)', dx_sugar:'Blood sugar (mg/dL)', dx_diag:'Diagnosis', dx_diag_ph:'Write the diagnosis…', dx_rx:'Prescription photo', dx_extra:'Other photos (max 3)', dx_add_img:'Add photo', dx_remove:'Remove', dx_save:'Save visit', dx_saved:'Visit saved (+%s points for the client)', rs_title:'All reservations', rs_all_doctors:'All doctors', rs_doctor:'Doctor', rs_status:'Status', rs_waiting:'Waiting', rs_done:'Done', rs_cancelled:'Cancelled', rs_all:'All', rs_none:'No reservations', rs_count:'Reservations', rs_time:'Booked at', rs_pos:'Queue position',
- pkg_title:'Laser pulses packages', pkg_bronze:'Bronze package', pkg_silver:'Silver package', pkg_gold:'Gold package', pkg_diamond:'Diamond package', pkg_pulses:'%s pulses', pkg_choose:'Choose', pkg_code:'Activation code (6 digits)', pkg_get_code:'Get the code', pkg_activate:'Activate', pkg_wa:'Hello, I would like an activation code for %s. My phone: %s', pkg_added:'%s pulses were added to your balance', e_pkg_code:'Enter the 6-digit code', pkg_none:'Packages are not available right now',
+ pkg_title:'Laser pulses packages', pkg_bronze:'Bronze package', pkg_silver:'Silver package', pkg_gold:'Gold package', pkg_diamond:'Diamond package', pkg_pulses:'%s pulses', pkg_choose:'Choose', pkg_code:'Activation code (6 digits)', pkg_get_code:'Get the code', pkg_activate:'Activate', pkg_wa:'Hello, I would like an activation code for %s. My phone: %s', pkg_added:'%s pulses were added to your balance', e_pkg_code:'Enter the 6-digit code', pkg_none:'Packages are not available right now', pkg_req_q:'Send subscription request', pkg_confirm:'Confirm', pkg_cancel:'Cancel', pkg_req_sent:'Subscription request sent, you will be notified after review', n_pkg:'Package subscription request', n_phone:'Phone', n_pkgname:'Package',
  my_visits:'My previous visits', p_history:'Visit history', hist_title:'Client history', no_visits:'No visits recorded yet', h_visits:'Visits', h_weight:'Weight', h_bp:'Blood pressure', h_sugar:'Sugar', h_diag:'Diagnosis', h_rx:'Prescription', h_imgs:'Attached photos', h_doctor:'Doctor', h_view:'View photo',
  dx_img_wait:'Preparing photo…', e_dx_bp:'Invalid blood pressure', e_dx_diag:'Write the diagnosis (at least 2 characters)', e_dx_weight:'Invalid weight', e_dx_max:'Maximum 3 extra photos', dx_patient:'Client' }
 };
 const SERVER_ERR_EN = {
   'لازم الإسم ثلاثي': 'Please enter your full three-part name',
   'الحالة غير صحيحة': 'Invalid status',
-  'الباقة غير صحيحة': 'Invalid package', 'الكود لازم يكون 6 أرقام': 'The code must be 6 digits', 'الباقة غير متاحة حالياً': 'This package is not available right now', 'محاولات غلط كتير، جرّب بعد 15 دقيقة': 'Too many wrong attempts, try again in 15 minutes', 'الكود غير صحيح أو مستخدم من قبل': 'The code is incorrect or already used',
+  'الباقة غير صحيحة': 'Invalid package', 'الكود لازم يكون 6 أرقام': 'The code must be 6 digits', 'الباقة غير متاحة حالياً': 'This package is not available right now', 'محاولات غلط كتير، جرّب بعد 15 دقيقة': 'Too many wrong attempts, try again in 15 minutes', 'الكود غير صحيح أو مستخدم من قبل': 'The code is incorrect or already used', 'طلب اشتراكك السابق لسه ماتردش عليه': 'Your previous subscription request has not been answered yet',
   'ضغط الدم غير صحيح': 'Invalid blood pressure', 'السكر غير صحيح': 'Invalid blood sugar', 'اكتب التشخيص': 'Write the diagnosis', 'التشخيص طويل جداً': 'Diagnosis is too long', 'الوزن غير صحيح': 'Invalid weight', 'الحد الأقصى 3 صور إضافية': 'Maximum 3 extra photos', 'Invalid image type': 'Invalid image type', 'Image too large': 'Image too large',
   'في طلب خصم معلّق للمريض ده لسه ماتردش عليه': 'This client already has a pending deduction request that has not been answered yet',
   'الحجز غير موجود': 'Reservation not found', 'الحجز مش منتظر': 'This reservation is no longer waiting',
@@ -594,15 +594,33 @@ function logoMove(animate) {
 addEventListener('resize', () => logoMove(false));
 const Router = {
   stack: [], hooks: {},
-  go(id, params, replace) {
+  /* every screen change is mirrored in the browser history, so the phone's Back button walks the same stack as the in-app arrow */
+  go(id, params, replace, fromPop) {
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
     renderNav(); logoMove(true);
-    if (replace) this.stack[Math.max(this.stack.length - 1, 0)] = id; else this.stack.push(id);
+    if (!fromPop) {
+      if (replace) this.stack[Math.max(this.stack.length - 1, 0)] = id; else this.stack.push(id);
+      try { const st = { n: this.stack.length }; if (replace || this.stack.length === 1) history.replaceState(st, ''); else history.pushState(st, ''); } catch (e) {}
+    }
     window.scrollTo(0, 0);
     if (this.hooks[id]) this.hooks[id](params);
   },
-  back() { if (this.stack.length > 1) { this.stack.pop(); this.go(this.stack.pop()); } }
+  back() { if (this.stack.length > 1) history.back(); }   // the popstate handler below does the actual pop
 };
+/* Phone Back button / browser Back: close the open popup or drawer first, then go back one screen; at the root press twice to exit */
+let exitArmed = false;
+addEventListener('popstate', e => {
+  const n = e.state && typeof e.state.n === 'number' ? e.state.n : 0, keep = () => { try { history.pushState({ n: Router.stack.length }, ''); } catch (x) {} };
+  if ($('modal').classList.contains('open')) { dismissModal(); keep(); return; }
+  if ($('npopBg').classList.contains('open')) { closeNotifs(); keep(); return; }
+  if ($('drawer').classList.contains('open')) { closeDrawer(); keep(); return; }
+  if (n === 0) {
+    if (Router.stack.length > 1) { Router.stack.length = 1; Router.go(Router.stack[0], null, true, true); keep(); return; }
+    if (exitArmed) { history.back(); return; }
+    exitArmed = true; setTimeout(() => { exitArmed = false; }, 2000); toast(t('exit_again')); keep(); return;
+  }
+  if (n < Router.stack.length) { Router.stack.length = n; Router.go(Router.stack[n - 1], null, true, true); }
+});
 
 /* Phone fields (any input with data-phone, incl. popups created later): digits only, never more than 11 */
 document.addEventListener('input', e => {
@@ -731,7 +749,7 @@ let notifs = [], unread = 0, unreadAt = 0;
 const fmtTime = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString(lang === 'en' ? 'en-GB' : 'ar-EG', { dateStyle: 'short', timeStyle: 'short' }); };
 function setBadge(n) { unread = n; const b = $('bellBadge'); b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n); navBadge(); }
 async function loadNotifs() { unreadAt = Date.now(); const r = await api('getNotifications', {}, true, { silent: true }); notifs = r.items; setBadge(r.unread); return r; }
-const nTitle = n => n.type === 'inquiry' ? t('n_inquiry') + (n.inqStatus === 'answered' ? '' : ' • ' + t('st_new')) : n.type === 'inquiry_reply' ? t('n_reply') : n.type === 'pulses' ? t('n_pulses') : n.type === 'points' ? t('n_points') : n.type;
+const nTitle = n => n.type === 'inquiry' ? t('n_inquiry') + (n.inqStatus === 'answered' ? '' : ' • ' + t('st_new')) : n.type === 'inquiry_reply' ? t('n_reply') : n.type === 'pulses' ? t('n_pulses') : n.type === 'points' ? t('n_points') : n.type === 'pkg' ? t('n_pkg') : n.type;
 function notifList() {
   nView('<h2 style="margin-top:0">' + esc(t('notifs')) + '</h2>' + (notifs.length ?
     '<div class="nlist">' + notifs.map((n, i) => '<button class="nitem' + (n.read ? '' : ' unread') + '" data-n="' + i + '"><b>' + esc(nTitle(n)) + '</b><small>' + esc((n.patientName ? n.patientName + ' · ' : '') + fmtTime(n.createdAt)) + '</small></button>').join('') + '</div>'
@@ -744,6 +762,7 @@ function notifDetail(n) {
   else if (n.type === 'inquiry') body = '<p style="color:var(--muted);margin:0">' + esc(n.patientName) + '</p><p style="margin-top:2px">' + esc(n.question) + '</p>' +
     (n.inqStatus === 'answered' ? '<p style="color:var(--muted);margin:10px 0 0">' + esc(t('the_ans')) + '</p><p style="color:var(--text);margin-top:2px">' + esc(n.answer) + '</p>'
       : '<textarea id="ansText" rows="3" maxlength="1000" placeholder="' + esc(t('ans_ph')) + '"></textarea><p class="err" id="ansErr" role="alert"></p><button class="btn" id="ansBtn">' + esc(t('send_reply')) + '</button>');
+  else if (n.type === 'pkg') body = '<div class="kv"><span>' + esc(t('n_from')) + '</span><span>' + esc(n.fromName) + '</span></div><div class="kv"><span>' + esc(t('n_phone')) + '</span><span dir="ltr">' + esc(n.fromPhone) + '</span></div><div class="kv"><span>' + esc(t('n_pkgname')) + '</span><span>' + esc(pkgName(n.pkg)) + ' · ' + esc(t('pkg_pulses').replace('%s', n.amount)) + '</span></div><div class="kv"><span>' + esc(t('n_status')) + '</span><span>' + esc(t('st_' + n.status)) + '</span></div>';
   else body = '<div class="kv"><span>' + esc(t('n_from')) + '</span><span>' + esc(n.fromName) + '</span></div><div class="kv"><span>' + esc(t('n_amount')) + '</span><span>' + esc(n.amount) + '</span></div><div class="kv"><span>' + esc(t('n_status')) + '</span><span>' + esc(t('st_' + n.status)) + '</span></div>';
   nView('<h2 style="margin-top:0">' + esc(nTitle(n)) + '</h2>' + body + '<div id="nActions"></div><button class="btn ghost" style="margin-top:14px" id="nBack">' + esc(t('q_back')) + '</button>');
   $('nBack').onclick = notifList;
@@ -762,6 +781,15 @@ function notifDetail(n) {
       catch (e) { $('nErr').textContent = errText(e); $('nYes').disabled = $('nNo').disabled = false; }
     };
     $('nYes').onclick = () => answer(true); $('nNo').onclick = () => answer(false);
+  }
+  if (n.type === 'pkg' && n.status === 'pending') {
+    $('nActions').innerHTML = '<p class="err" id="nErr" role="alert"></p><div class="p-grid"><button class="btn" id="nYes">' + esc(t('req_ok')) + '</button><button class="btn ghost" id="nNo">' + esc(t('req_no')) + '</button></div>';
+    const answerPkg = async ok => {
+      $('nYes').disabled = $('nNo').disabled = true;
+      try { const r = await api('respondPackage', { id: n.refId, approve: ok }); n.status = r.status; toast(t(ok ? 'req_ok' : 'req_no')); notifDetail(n); }
+      catch (e) { $('nErr').textContent = errText(e); $('nYes').disabled = $('nNo').disabled = false; }
+    };
+    $('nYes').onclick = () => answerPkg(true); $('nNo').onclick = () => answerPkg(false);
   }
   if (!n.read) { n.read = true; setBadge(notifs.filter(x => !x.read).length); api('markRead', { id: n.id }, true, { silent: true }).catch(() => {}); }
 }
@@ -1437,22 +1465,14 @@ async function loadPackages() {
 }
 function pkgPopup(p) {
   openModal('<h2 style="margin-top:0">' + esc(pkgName(p.key)) + '</h2><p>' + esc(t('pkg_pulses').replace('%s', p.pulses)) + '</p>' +
-    '<label for="pkgCode">' + esc(t('pkg_code')) + '</label><input id="pkgCode" type="tel" inputmode="numeric" dir="ltr" maxlength="6" autocomplete="off">' +
+    '<p style="color:var(--text)">' + esc(t('pkg_req_q')) + '</p>' +
     '<p class="err" id="pkgErr" role="alert"></p>' +
-    '<button class="btn" id="pkgGo">' + esc(t('pkg_activate')) + '</button>' +
-    '<button class="btn ghost" style="margin-top:10px" id="pkgWa">' + esc(t('pkg_get_code')) + '</button>' +
-    '<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
-  bindDigits($('pkgCode'));
-  $('pkgWa').onclick = () => openWhatsApp(t('pkg_wa').replace('%s', pkgName(p.key)).replace('%s', (Session.get() || {}).phone || ''));
+    '<button class="btn" id="pkgGo">' + esc(t('pkg_confirm')) + '</button>' +
+    '<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('pkg_cancel')) + '</button>');
   $('pkgGo').onclick = async () => {
-    const code = $('pkgCode').value;
-    if (code.length !== 6) { $('pkgErr').textContent = t('e_pkg_code'); return; }
     $('pkgGo').disabled = true;
-    try {
-      const r = await api('redeemPackage', { pkg: p.key, code });
-      const s = Session.get(); if (s) { s.user.pulses = r.pulses; Session.set(s.phone, s.password, s.user); }
-      renderPortal(); closeModal(); toast(t('pkg_added').replace('%s', r.added));
-    } catch (e) { $('pkgErr').textContent = errText(e); $('pkgGo').disabled = false; }
+    try { await api('requestPackage', { pkg: p.key }); closeModal(); toast(t('pkg_req_sent')); }
+    catch (e) { $('pkgErr').textContent = errText(e); $('pkgGo').disabled = false; }
   };
 }
 $('pkgTile').addEventListener('click', e => {
@@ -1649,6 +1669,7 @@ function staffBook(d) {
 
 /* ========== Boot ========== */
 setTheme('dark'); initPw(document); applyLang(); refreshSession();
+try { history.replaceState({ n: 0 }, ''); history.pushState({ n: 1 }, ''); } catch (e) {}   // n:0 = guard entry so Back at the root can be intercepted
 Router.go('splash');
 setTimeout(() => Router.go('home', null, true), CONFIG.SPLASH_MS);
 
