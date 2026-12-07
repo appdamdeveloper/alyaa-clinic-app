@@ -106,8 +106,8 @@ body.has-nav .screen{padding-bottom:calc(var(--nav-h) + 14px)}
 body.has-nav #toast{bottom:calc(var(--nav-h) + 14px + env(safe-area-inset-bottom))}
 @media (min-width:900px){.bn{border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0}}
 @media (max-height:520px) and (orientation:landscape){:root{--nav-h:48px}.bn-i{flex-direction:row;gap:6px;font-size:12px}.bn-i svg{width:18px;height:18px}.bn-badge{position:static}}
-#npopBg{position:fixed;inset:0;z-index:125;display:none}#npopBg.open{display:block}
-#npop{position:fixed;width:min(360px,calc(100vw - 16px));overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 12px 36px rgba(0,0,0,.35);animation:npIn .18s ease-out}
+#npopBg{position:fixed;inset:0;z-index:125;display:none}#npopBg.open{display:block;background:color-mix(in srgb,var(--scrim) 40%,transparent);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+#npop{position:fixed;width:min(360px,calc(100vw - 16px));overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.14);animation:npIn .18s ease-out}
 #npop.up{animation-name:npUp}@keyframes npIn{from{opacity:0;transform:translateY(-8px) scale(.97)}}@keyframes npUp{from{opacity:0;transform:translateY(8px) scale(.97)}}
 @media (prefers-reduced-motion:reduce){#npop{animation:none}}
 #modal{position:fixed;inset:0;background:var(--scrim);display:none;align-items:flex-end;justify-content:center;z-index:120}
