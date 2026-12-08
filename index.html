@@ -71,7 +71,7 @@ input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);ou
 [data-theme=light] .tgl .knob{transform:translateX(30px)}
 .lang{position:relative;min-width:34px;height:30px;padding:0 10px;border-radius:15px;border:1px solid var(--line);background:var(--surface);color:var(--title);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 .home-grid{display:grid;gap:4px 18px;grid-template-areas:"s" "l" "q" "t" "d"}
-#sliderWrap{grid-area:s}#loginCard,#welcomeCard{grid-area:l;align-self:start}#qaWrap{grid-area:q;min-width:0}#installBtn{grid-area:d;align-self:start;margin-top:12px}
+#sliderWrap{grid-area:s}#loginCard,#welcomeCard{grid-area:l;align-self:start}#qaWrap{grid-area:q;min-width:0;cursor:pointer}#installBtn{grid-area:d;align-self:start;margin-top:12px}
 #docsHome{grid-area:t;min-width:0;margin-top:6px}
 .sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px}.sec-h h2{margin:12px 0 8px}
 .dcards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.dcards::-webkit-scrollbar{display:none}
@@ -207,6 +207,128 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 }
 @media (max-height:520px) and (orientation:landscape){.screen{padding:10px}.slide{aspect-ratio:21/9}#splash .logo{width:min(50vw,320px)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* ===== Clinic accounts: consumables grid (stage 1) ===== */
+.cs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.cs-cell{position:relative;aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;min-width:0;overflow:hidden;color:var(--title);font:inherit;cursor:pointer;text-align:center}
+.cs-cell.empty{border:1.5px dashed var(--gold);background:none;color:var(--gold)}
+.cs-cell.empty svg{width:26px;height:26px}
+.cs-cell:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.cs-img{width:55%;aspect-ratio:1;border-radius:9px;background:var(--field) center/cover no-repeat;display:grid;place-items:center;color:var(--muted);flex:none}
+.cs-img svg{width:55%;height:55%}
+.cs-n{font-size:10.5px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.cs-p{font-size:9.5px;color:var(--gold);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.cs-x{position:absolute;top:2px;inset-inline-end:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;z-index:2}
+.cs-x svg{width:11px;height:11px}
+.cs-pick{display:flex;align-items:center;gap:12px;margin-top:8px}
+.cs-pick .cs-img{width:64px;flex:none}.cs-pick .btn{width:auto;flex:1}
+
+/* ===== Clinic accounts: sessions list (stage 2) ===== */
+.ss-list{display:grid;gap:8px;margin-top:14px}
+.ss-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.ss-row .ss-t{flex:1;min-width:0}.ss-row b{display:block;font-size:14.5px;color:var(--title);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ss-row small{color:var(--gold);font-size:12.5px}
+.ss-row .ib2{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--title);display:grid;place-items:center;cursor:pointer;padding:0}.ss-row .ib2 svg{width:17px;height:17px}
+.ss-row .ib2.del{color:var(--err)}
+
+.pct-row{display:flex;align-items:center;gap:8px}.pct-row input{flex:1;min-width:0}.pct-row .pct{flex:none;font-weight:800;color:var(--gold);font-size:16px}
+
+/* ===== Clinic accounts: booking choice (stage 4) ===== */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{flex:1 1 auto;min-width:76px;padding:9px 12px;min-height:40px;border-radius:11px;border:1px solid var(--line);background:none;color:var(--title);font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:center}
+.chip.on{background:var(--grad-gold);color:var(--on-gold);border-color:transparent}
+.bk-sess{display:grid;gap:6px;margin-top:8px}
+.bk-s{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--text);font:inherit;font-size:14px;text-align:start;cursor:pointer}
+.bk-s i{flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--gold);display:grid;place-items:center;color:var(--on-gold);font-style:normal;font-size:12px;line-height:1}
+.bk-s.on{border-color:var(--gold)}.bk-s.on i{background:var(--gold)}
+.nitem .q-ch{display:block;color:var(--gold);font-size:12px;margin-top:2px}
+
+/* ===== Clinic accounts: diagnose expandable tiles (stage 5) ===== */
+.dx-ex{border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-top:12px;overflow:hidden}
+.dx-ex>.h{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;min-height:48px;border:0;background:none;color:var(--title);font:inherit;font-size:14.5px;font-weight:700;text-align:start;cursor:pointer}
+.dx-ex>.h .n{margin-inline-start:auto;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--gold);color:var(--on-gold);font-size:12px;display:grid;place-items:center}
+.dx-ex>.h .n:empty{display:none}
+.dx-ex>.h .chev{margin-inline-start:0;transform:none}.dx-ex.open>.h .chev{transform:rotate(180deg)}
+.dx-ex>.b{display:none;padding:0 12px 12px}.dx-ex.open>.b{display:block}
+.dx-c{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.dx-c .cs-img{width:40px;flex:none}.dx-c .t{flex:1;min-width:0}.dx-c .t b{display:block;font-size:13.5px;color:var(--title);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dx-c .t small{color:var(--gold);font-size:12px}
+.dx-q{display:flex;align-items:center;gap:8px;flex:none}.dx-q button{width:32px;height:32px;border-radius:50%;border:1px solid var(--gold);background:none;color:var(--gold);font:inherit;font-size:18px;line-height:1;cursor:pointer;padding:0;display:grid;place-items:center}
+.dx-q button:disabled{opacity:.35;cursor:default}.dx-q span{min-width:22px;text-align:center;font-weight:700;color:var(--title)}
+.bk-s small{margin-inline-start:auto;color:var(--gold)}
+
+/* ===== Clinic accounts: overview + details (stage 6a) ===== */
+.acc-top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.acc-box{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:18px 10px 14px;text-align:center;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.acc-n{font-size:clamp(26px,9vw,44px);font-weight:800;line-height:1.1;background:var(--grad-gold);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;max-width:100%;overflow-wrap:anywhere;direction:ltr}
+.acc-l{font-size:13px;color:var(--muted)}
+.linkbtn{border:0;background:none;color:var(--gold);font:inherit;font-size:13.5px;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 8px;min-height:32px}
+.acc-date{text-align:center;color:var(--muted);font-size:12.5px;margin-top:6px}
+.acc-doc{margin-top:12px}.acc-doc h3{margin:0 0 4px;font-size:15px;color:var(--title)}
+
+/* ===== Clinic accounts: revenue chart (stage 6b) ===== */
+.ch-card{margin-top:14px;padding:14px 8px 10px}
+.ch-card h2{margin:0 6px 8px;font-size:15px}
+.ch-card .chips{margin:0 6px}
+.acc-sel{margin:10px 6px 0;font-size:13px;color:var(--muted);min-height:20px}.acc-sel b{color:var(--gold);font-size:16px}
+#accSvg{width:100%;margin-top:4px}#accSvg svg{display:block;width:100%;height:auto;direction:ltr}
+.ch-grid{stroke:var(--line);stroke-width:1}.ch-t{fill:var(--muted);font-size:9px;font-family:inherit}
+.ch-bar{opacity:.8;transition:opacity .2s}.ch-bar.sel{opacity:1}
+.ch-hit{fill:transparent;cursor:pointer}
+
+/* ===== Clinic accounts: reports (stage 6c) ===== */
+.rp-opts{display:grid;gap:8px}
+.rp-opt{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--title);font:inherit;font-size:14.5px;font-weight:700;text-align:start;cursor:pointer}
+.rp-opt .chev{margin-inline-start:auto}
+.rp-range{text-align:center;color:var(--muted);font-size:12.5px;margin-top:6px}
+.rp-sec{margin-top:12px}.rp-sec h3{margin:0 0 6px;font-size:15px;color:var(--title)}
+.rp-sec .kv.big span:last-child{color:var(--gold);font-weight:800}
+.rp-li{display:flex;gap:8px;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}.rp-li:first-of-type{border-top:0}
+.rp-li span:first-child{min-width:0;overflow-wrap:anywhere}.rp-li span:last-child{flex:none;color:var(--gold);font-weight:700}
+.rp-sub{color:var(--muted);font-size:12px}
+#accReport{padding-bottom:96px}
+
+/* ===== Clinic accounts: report share / print (stage 6d) ===== */
+#rpFab{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);inset-inline-end:16px;display:flex;gap:12px;z-index:30}
+#rpFab:empty{display:none}
+.fab{width:54px;height:54px;border-radius:50%;border:0;background:var(--grad-gold);color:var(--on-gold);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);padding:0}
+.fab svg{width:24px;height:24px}.fab:disabled{opacity:.6;cursor:default}
+#rpPrint{display:none}
+@media print{
+  html,body{background:#fff!important;height:auto!important;overflow:visible!important}
+  body *{visibility:hidden!important}
+  #rpPrint,#rpPrint *{visibility:visible!important}
+  #accReport>*:not(#rpPrint){display:none!important}
+  #accReport{padding:0!important}
+  #rpPrint{display:block!important}
+  #rpPrint .pf{width:auto!important;padding:0!important}
+  @page{size:A4;margin:10mm}
+}
+
+/* ===== Announcements: home ticker bar + popup + admin composer ===== */
+.ann{position:relative;display:flex;align-items:center;overflow:hidden;direction:ltr;height:42px;margin:4px 0 12px;border-radius:12px;background:var(--grad-gold);color:var(--on-gold);cursor:pointer;box-shadow:0 4px 14px rgba(217,168,91,.35);animation:annGlow 2.6s ease-in-out infinite}
+.ann:focus-visible{outline:2px solid var(--title);outline-offset:2px}
+.ann-badge{position:relative;z-index:1;flex:none;width:42px;height:100%;display:grid;place-items:center;background:rgba(0,0,0,.22)}
+.ann-badge svg{width:20px;height:20px;animation:annShake 2.6s ease-in-out infinite;transform-origin:50% 80%}
+.ann-win{flex:1;min-width:0;overflow:hidden}
+.ann-track{display:inline-flex;white-space:nowrap;will-change:transform;animation:annScroll var(--ann-dur,20s) linear infinite}
+.ann-track .it{padding:0 4px 0 12px;font-weight:800;font-size:14.5px}.ann-track .st{padding:0 10px;font-size:15px;opacity:.9}
+@keyframes annScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes annGlow{0%,100%{box-shadow:0 4px 14px rgba(217,168,91,.30)}50%{box-shadow:0 4px 22px rgba(217,168,91,.65)}}
+@keyframes annShake{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-14deg)}82%{transform:rotate(12deg)}88%{transform:rotate(-8deg)}94%{transform:rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.ann,.ann-badge svg{animation:none}.ann-track{animation:none}.ann-dup{display:none}.ann-win{overflow:hidden}.ann-track .it{max-width:70vw;overflow:hidden;text-overflow:ellipsis}}
+.an-li{border:1px solid var(--line);border-radius:12px;margin-top:8px;overflow:hidden;background:var(--surface)}
+.an-li>.h{display:block;width:100%;padding:11px 14px;border:0;background:none;color:var(--title);font:inherit;text-align:start;cursor:pointer}
+.an-li .tx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;font-weight:700;line-height:1.5}
+.an-li small{display:block;color:var(--muted);font-size:11.5px;margin-top:3px}
+.an-li.open .tx{display:block;-webkit-line-clamp:unset;white-space:pre-wrap;overflow-wrap:anywhere}
+.an-li>.b{display:none;padding:0 14px 12px}.an-li.open>.b{display:block}
+.an-wa{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;border:0;border-radius:11px;background:#25D366;color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.an-wa svg{width:20px;height:20px}
+.an-admin{margin-top:14px}.an-admin h2{margin:0 0 8px;font-size:16px}
+.an-admin textarea{width:100%;min-height:92px;resize:vertical;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--text);font:inherit;font-size:15px;line-height:1.5;box-sizing:border-box}
+.an-foot{display:flex;align-items:center;gap:10px;margin-top:8px}.an-foot span{color:var(--muted);font-size:12.5px}.an-foot .btn{width:auto;flex:1}
+.an-row{display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.an-row span{flex:1;min-width:0;overflow-wrap:anywhere}.an-row small{display:block;color:var(--muted)}
+.an-row button{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--err);display:grid;place-items:center;padding:0;cursor:pointer}.an-row button svg{width:14px;height:14px}
 </style>
 </head>
 <body>
@@ -226,6 +348,8 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
       <button class="lang ib" type="button" data-menu data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
   </div>
+
+  <div class="ann hidden" id="annBar" role="button" tabindex="0" data-i18n-aria="an_open"><span class="ann-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg></span><div class="ann-win"><div class="ann-track" id="annTrack"></div></div></div>
 
   <div class="home-grid">
     <div id="sliderWrap" class="hidden"><div class="slider" id="slider"></div><div class="dots" id="dots"></div></div>
@@ -331,11 +455,13 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
   <div id="pAdmin" class="hidden">
     <div class="card"><h1 id="paName"></h1><p data-i18n="r_admin"></p></div>
     <div class="agroup"><button class="arow" type="button" id="aAddDoc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg></span><span class="at" data-i18n="add_doctor"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAsst"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11v6M9 14h6"/></svg></span><span class="at" data-i18n="add_assistant"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div><div class="agroup"><button class="arow" type="button" id="aDocs"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v6a4 4 0 0 0 8 0V3M9 13v2a5 5 0 0 0 10 0v-1"/><circle cx="19" cy="12" r="2"/></svg></span><span class="at" data-i18n="all_doctors"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aPatients"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span><span class="at" data-i18n="all_patients"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aRes"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span class="at" data-i18n="rs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="agroup" id="aClinicGrp"><button class="arow" type="button" id="aCons"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span class="at" data-i18n="cs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aSess"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-4 3-6 6-10z"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/></svg></span><span class="at" data-i18n="ss_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAcc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="at" data-i18n="acc_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="card an-admin" id="anBox"><h2 data-i18n="an_title"></h2><textarea id="anText" maxlength="300" rows="3" data-i18n-ph="an_ph"></textarea><div class="an-foot"><span id="anCnt">0/300</span><button class="btn" type="button" id="anPub" data-i18n="an_publish"></button></div><p class="err" id="anErr" role="alert"></p><div id="anList"></div></div>
     <button class="btn ghost" style="margin-top:14px" id="outBtn3" data-i18n="logout"></button>
   </div>
   <div id="pDoc" class="hidden">
     <div class="card"><h1 id="pdName"></h1><p data-i18n="r_doctor"></p></div>
-    <div class="p-grid"><button class="btn" id="dPatients" data-i18n="all_patients"></button><button class="btn" id="dEditMe" data-i18n="edit_me"></button></div>
+    <div class="p-grid"><button class="btn" id="dPatients" data-i18n="all_patients"></button><button class="btn" id="dEditMe" data-i18n="edit_me"></button><button class="btn" id="dAcc" data-i18n="da_title"></button></div>
     <h2 style="margin:18px 0 0" data-i18n="my_queue"></h2>
     <div class="nlist" id="dQueue" style="max-height:none"></div>
     <button class="btn ghost" style="margin-top:14px" id="outBtn4" data-i18n="logout"></button>
@@ -390,9 +516,90 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
     <label for="dxDiag" data-i18n="dx_diag"></label><textarea id="dxDiag" maxlength="2000" data-i18n-ph="dx_diag_ph"></textarea>
     <label data-i18n="dx_rx"></label><div class="dx-imgs" id="dxRx"></div>
     <label data-i18n="dx_extra"></label><div class="dx-imgs" id="dxExtra"></div>
+    <div id="dxEx"></div>
     <p class="err" id="dxErr" role="alert"></p>
     <button class="btn" type="button" id="dxSave" data-i18n="dx_save"></button>
   </div>
+</section>
+
+<section id="consumables" class="screen">
+  <div class="topbar"><div class="logo" role="img" data-i18n-aria="logo_alt"></div>
+    <div class="ctrls">
+      <button class="lang ib" type="button" id="csBack" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="lang ib" type="button" data-menu data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div></div>
+  <h1 data-i18n="cs_title"></h1>
+  <div class="cs-grid" id="csGrid"></div>
+</section>
+
+<section id="sessions" class="screen">
+  <div class="topbar"><div class="logo" role="img" data-i18n-aria="logo_alt"></div>
+    <div class="ctrls">
+      <button class="lang ib" type="button" id="ssBack" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="lang ib" type="button" data-menu data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div></div>
+  <h1 data-i18n="ss_title"></h1>
+  <button class="btn" type="button" id="ssAdd" data-i18n="ss_add"></button>
+  <div class="ss-list" id="ssList"></div>
+</section>
+
+<section id="accounts" class="screen">
+  <div class="topbar"><div class="logo" role="img" data-i18n-aria="logo_alt"></div>
+    <div class="ctrls">
+      <button class="lang ib" type="button" id="accBack" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="lang ib" type="button" data-menu data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div></div>
+  <h1 data-i18n="acc_title"></h1>
+  <div class="acc-date" id="accDate"></div>
+  <div class="acc-top">
+    <div class="acc-box"><div class="acc-n" id="accRev">0</div><div class="acc-l" data-i18n="acc_revenue"></div><button type="button" class="linkbtn" id="accDet" data-i18n="acc_details"></button></div>
+    <div class="acc-box"><div class="acc-n" id="accNet">0</div><div class="acc-l" data-i18n="acc_net"></div></div>
+  </div>
+  <p class="err" id="accErr" role="alert"></p>
+  <div id="accChart"></div>
+  <div id="accReports"></div>
+</section>
+
+<section id="accDetails" class="screen">
+  <div class="topbar"><div class="logo" role="img" data-i18n-aria="logo_alt"></div>
+    <div class="ctrls">
+      <button class="lang ib" type="button" id="accdBack" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="lang ib" type="button" data-menu data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div></div>
+  <h1 data-i18n="acc_det_title"></h1>
+  <div class="acc-date" id="accdDate"></div>
+  <div id="accdList"></div>
+</section>
+
+<section id="accReport" class="screen">
+  <div class="topbar"><div class="logo" role="img" data-i18n-aria="logo_alt"></div>
+    <div class="ctrls">
+      <button class="lang ib" type="button" id="rpBack" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="lang ib" type="button" data-menu data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div></div>
+  <h1 id="rpTitle"></h1>
+  <div class="rp-range" id="rpRange"></div>
+  <p class="err" id="rpErr" role="alert"></p>
+  <div id="rpBody"></div>
+  <div id="rpFab"></div>
+  <div id="rpPrint"></div>
+</section>
+
+<section id="docAccounts" class="screen">
+  <div class="topbar"><div class="logo" role="img" data-i18n-aria="logo_alt"></div>
+    <div class="ctrls">
+      <button class="lang ib" type="button" id="daBack" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="lang ib" type="button" data-menu data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div></div>
+  <h1 data-i18n="da_title"></h1>
+  <div class="chips" id="daPeriods" style="margin-top:10px"></div>
+  <div class="acc-date" id="daRange"></div>
+  <div class="acc-top">
+    <div class="acc-box"><div class="acc-n" id="daRev">0</div><div class="acc-l" data-i18n="da_revenue"></div></div>
+    <div class="acc-box"><div class="acc-n" id="daNet">0</div><div class="acc-l" data-i18n="acc_net"></div></div>
+  </div>
+  <p class="err" id="daErr" role="alert"></p>
+  <div id="daBody"></div>
 </section>
 
 <div id="scrim"></div>
@@ -456,7 +663,64 @@ const I18N = {
  my_visits:'My previous visits', p_history:'Visit history', hist_title:'Client history', no_visits:'No visits recorded yet', h_visits:'Visits', h_weight:'Weight', h_bp:'Blood pressure', h_sugar:'Sugar', h_diag:'Diagnosis', h_rx:'Prescription', h_imgs:'Attached photos', h_doctor:'Doctor', h_view:'View photo',
  dx_img_wait:'Preparing photo…', e_dx_bp:'Invalid blood pressure', e_dx_diag:'Write the diagnosis (at least 2 characters)', e_dx_weight:'Invalid weight', e_dx_max:'Maximum 3 extra photos', dx_patient:'Client' }
 };
+Object.assign(I18N.ar, {
+  cs_title:'المستهلكات', cs_add:'إضافة مستهلك', cs_edit:'تعديل المستهلك', cs_name:'اسم المستهلك', cs_price:'السعر', cs_unit:'الوحدة', cs_unit_ph:'مثال: علبة، عبوة، قطعة',
+  cs_photo:'الصورة (اختياري)', cs_pick:'اختيار صورة', cs_change:'تغيير الصورة', cs_remove_img:'حذف الصورة', cs_save:'حفظ', cs_add_btn:'إضافة', cs_form_err:'اكتب الاسم والسعر والوحدة',
+  cs_del_q:'حذف المستهلك «%s»؟', cs_del_note:'مش هيتأثر أي حساب قديم.', cs_deleted:'تم حذف المستهلك', cs_added:'تمت الإضافة', cs_saved:'تم الحفظ', cs_empty_hint:'دوس على + لإضافة مستهلك', cs_delete:'حذف'
+});
+Object.assign(I18N.en, {
+  cs_title:'Consumables', cs_add:'Add consumable', cs_edit:'Edit consumable', cs_name:'Consumable name', cs_price:'Price', cs_unit:'Unit', cs_unit_ph:'e.g. box, bottle, piece',
+  cs_photo:'Photo (optional)', cs_pick:'Choose photo', cs_change:'Change photo', cs_remove_img:'Remove photo', cs_save:'Save', cs_add_btn:'Add', cs_form_err:'Enter name, price and unit',
+  cs_del_q:'Delete consumable “%s”?', cs_del_note:'Past accounts are not affected.', cs_deleted:'Consumable deleted', cs_added:'Added', cs_saved:'Saved', cs_empty_hint:'Tap + to add a consumable', cs_delete:'Delete'
+});
+Object.assign(I18N.ar, {
+  ss_title:'الجلسات', ss_add:'إضافة جلسة', ss_edit:'تعديل الجلسة', ss_name:'اسم الجلسة', ss_price:'السعر', ss_form_err:'اكتب اسم الجلسة وسعرها', ss_none:'لسه مفيش جلسات مضافة',
+  ss_del_q:'حذف الجلسة «%s»؟', ss_del_note:'مش هيتأثر أي حساب قديم.', ss_deleted:'تم حذف الجلسة', ss_added:'تمت الإضافة', ss_saved:'تم الحفظ', ss_edit_b:'تعديل', ss_del_b:'حذف'
+});
+Object.assign(I18N.en, {
+  ss_title:'Sessions', ss_add:'Add session', ss_edit:'Edit session', ss_name:'Session name', ss_price:'Price', ss_form_err:'Enter the session name and price', ss_none:'No sessions added yet',
+  ss_del_q:'Delete session “%s”?', ss_del_note:'Past accounts are not affected.', ss_deleted:'Session deleted', ss_added:'Added', ss_saved:'Saved', ss_edit_b:'Edit', ss_del_b:'Delete'
+});
+Object.assign(I18N.ar, {
+  d_fee_consult:'سعر الاستشارة (جنيه)', d_fee_follow:'سعر المتابعة (جنيه)', d_pct_fee:'نسبة الطبيب في الكشف', d_pct_session:'نسبة الطبيب في الجلسات', e_doc_rates:'اكتب الأسعار والنسب بشكل صحيح (النسبة من 0 لـ 100)'
+});
+Object.assign(I18N.en, {
+  d_fee_consult:'Consultation price (EGP)', d_fee_follow:'Follow-up price (EGP)', d_pct_fee:'Doctor share of exams', d_pct_session:'Doctor share of sessions', e_doc_rates:'Enter valid prices and percentages (0 to 100)'
+});
+Object.assign(I18N.ar, {
+  vt_exam:'كشف', vt_consult:'استشارة', vt_follow:'متابعة', vt_session:'جلسة', bk_type:'نوع الحجز', bk_loading:'جاري تحميل الجلسات…', q_choice:'الحجز'
+});
+Object.assign(I18N.en, {
+  vt_exam:'Exam', vt_consult:'Consultation', vt_follow:'Follow-up', vt_session:'Session', bk_type:'Booking type', bk_loading:'Loading sessions…', q_choice:'Booking'
+});
+Object.assign(I18N.ar, { dx_sessions:'الجلسات', dx_cons:'المستهلكات', dx_cons_none:'لا توجد مستهلكات مضافة', dx_sess_none:'لا توجد جلسات مضافة', dx_asked:'طلبها العميل' });
+Object.assign(I18N.en, { dx_sessions:'Sessions', dx_cons:'Consumables', dx_cons_none:'No consumables added', dx_sess_none:'No sessions added', dx_asked:'Requested by the client' });
+Object.assign(I18N.ar, { acc_title:'حسابات العيادة', acc_revenue:'الإيراد اليومي', acc_net:'صافي الربح', acc_details:'تفاصيل', acc_det_title:'تفاصيل الأطباء', acc_visits:'عدد الكشوفات', acc_dr_rev:'الإيراد الذي أدخله', acc_share_fee:'نسبته من الكشوفات', acc_share_sess:'نسبته من الجلسات', acc_share:'صافي أرباحه', acc_none:'لا يوجد أطباء مضافين', acc_today:'اليوم' });
+Object.assign(I18N.en, { acc_title:'Clinic accounts', acc_revenue:'Daily revenue', acc_net:'Net profit', acc_details:'Details', acc_det_title:'Doctors details', acc_visits:'Number of visits', acc_dr_rev:'Revenue brought in', acc_share_fee:'Share from exams', acc_share_sess:'Share from sessions', acc_share:'Net earnings', acc_none:'No doctors added', acc_today:'Today' });
+Object.assign(I18N.ar, { acc_chart:'مقارنة الإيرادات', sc_week:'أسبوع', sc_month:'30 يوم', sc_year:'12 شهر', acc_chart_none:'لا توجد إيرادات في الفترة دي', acc_visits_n:'كشف' });
+Object.assign(I18N.en, { acc_chart:'Revenue comparison', sc_week:'Week', sc_month:'30 days', sc_year:'12 months', acc_chart_none:'No revenue in this period', acc_visits_n:'visits' });
+Object.assign(I18N.ar, {
+  rp_tile:'تقارير العيادة', rp_day:'تقرير يومي', rp_week:'تقرير أسبوعي', rp_month:'تقرير شهري', rp_title_day:'التقرير اليومي', rp_title_week:'التقرير الأسبوعي', rp_title_month:'التقرير الشهري',
+  rp_fin:'الأرقام المالية', rp_revenue:'إجمالي الإيراد', rp_doc_share:'نسب الأطباء', rp_cons_cost:'تكلفة المستهلكات', rp_net:'صافي الربح',
+  rp_counts:'الكشوفات والجلسات', rp_visits:'إجمالي الكشوفات', rp_exam:'كشف', rp_consult:'استشارة', rp_follow:'متابعة', rp_sess_only:'جلسات فقط', rp_sessions_n:'إجمالي الجلسات',
+  rp_sessions:'الجلسات', rp_cons:'المستهلكات', rp_cons_none:'لا توجد مستهلكات مستخدمة', rp_sess_none:'لا توجد جلسات منفذة', rp_doctors:'الأطباء', rp_pct:'نسبته', rp_sess_count:'الجلسات', rp_from:'من', rp_to:'إلى', rp_retry:'إعادة المحاولة'
+});
+Object.assign(I18N.en, {
+  rp_tile:'Clinic reports', rp_day:'Daily report', rp_week:'Weekly report', rp_month:'Monthly report', rp_title_day:'Daily report', rp_title_week:'Weekly report', rp_title_month:'Monthly report',
+  rp_fin:'Financials', rp_revenue:'Total revenue', rp_doc_share:'Doctors’ shares', rp_cons_cost:'Consumables cost', rp_net:'Net profit',
+  rp_counts:'Visits and sessions', rp_visits:'Total visits', rp_exam:'Exam', rp_consult:'Consultation', rp_follow:'Follow-up', rp_sess_only:'Sessions only', rp_sessions_n:'Total sessions',
+  rp_sessions:'Sessions', rp_cons:'Consumables', rp_cons_none:'No consumables used', rp_sess_none:'No sessions performed', rp_doctors:'Doctors', rp_pct:'share', rp_sess_count:'Sessions', rp_from:'From', rp_to:'to', rp_retry:'Retry'
+});
+Object.assign(I18N.ar, { rp_share:'مشاركة PDF', rp_print:'طباعة', rp_pdf_busy:'جاري تجهيز ملف PDF…', rp_pdf_fail:'تعذر تجهيز PDF — جرّب الطباعة واختار حفظ كـ PDF', rp_downloaded:'تم تنزيل الملف', rp_gen:'تاريخ الإنشاء' });
+Object.assign(I18N.en, { rp_share:'Share PDF', rp_print:'Print', rp_pdf_busy:'Preparing the PDF…', rp_pdf_fail:'Could not prepare the PDF — try Print and choose Save as PDF', rp_downloaded:'File downloaded', rp_gen:'Generated' });
+Object.assign(I18N.ar, { da_title:'حسابات الطبيب', da_revenue:'إجمالي الإيراد', da_did:'اللي عملته', dp_day:'اليوم', dp_week:'آخر 7 أيام', dp_month:'آخر 30 يوم', da_rev_split:'تفصيل الإيراد', da_fee_rev:'إيراد الكشوفات', da_sess_rev:'إيراد الجلسات', da_my_share:'نسبتك' });
+Object.assign(I18N.en, { da_title:'My accounts', da_revenue:'Total revenue', da_did:'What I did', dp_day:'Today', dp_week:'Last 7 days', dp_month:'Last 30 days', da_rev_split:'Revenue breakdown', da_fee_rev:'Exams revenue', da_sess_rev:'Sessions revenue', da_my_share:'My share' });
+Object.assign(I18N.ar, { an_title:'نشر إعلان', an_ph:'اكتب نص الإعلان هنا…', an_publish:'نشر', an_published:'تم نشر الإعلان وإرسال الإشعار', an_open:'عرض الإعلانات', an_popup:'الإعلانات', an_none:'لا توجد إعلانات', an_wa:'اسأل عبر واتساب', an_wa_msg:'محتاج أعرف عن عرض: «%s»', an_del_q:'حذف هذا الإعلان؟', an_deleted:'تم حذف الإعلان', an_min:'اكتب نص الإعلان (3 أحرف على الأقل)', an_recent:'آخر الإعلانات' });
+Object.assign(I18N.ar, { push_already:'الإشعارات مفعّلة بالفعل ✅', push_unsupported:'الإشعارات مش مدعومة على الجهاز ده (ثبّت التطبيق الأول)', qa_pop:'أسئلة العملاء' });
+Object.assign(I18N.en, { an_title:'Publish an announcement', an_ph:'Write the announcement text here…', an_publish:'Publish', an_published:'Announcement published and notification sent', an_open:'Show announcements', an_popup:'Announcements', an_none:'No announcements', an_wa:'Ask on WhatsApp', an_wa_msg:'I would like to know about the offer: “%s”', an_del_q:'Delete this announcement?', an_deleted:'Announcement deleted', an_min:'Write the announcement (at least 3 characters)', an_recent:'Recent announcements' });
+Object.assign(I18N.en, { push_already:'Notifications are already enabled ✅', push_unsupported:'Notifications are not supported on this device (install the app first)', qa_pop:'Clients’ questions' });
 const SERVER_ERR_EN = {
+  'اسم المستهلك مطلوب': 'Consumable name is required', 'الوحدة مطلوبة': 'Unit is required', 'سعر المستهلك غير صحيح': 'Invalid consumable price', 'المستهلك غير موجود': 'Consumable not found', 'اسم الجلسة مطلوب': 'Session name is required', 'سعر الجلسة غير صحيح': 'Invalid session price', 'الجلسة غير موجودة': 'Session not found', 'نوع الحجز غير صحيح': 'Invalid booking type', 'نص الإعلان مطلوب': 'Announcement text is required', 'نص الإعلان طويل جداً': 'Announcement is too long', 'الإعلان غير موجود': 'Announcement not found', 'التاريخ غير صحيح': 'Invalid date', 'الكمية غير صحيحة': 'Invalid quantity', 'بيانات غير صحيحة': 'Invalid data', 'سعر الاستشارة غير صحيح': 'Invalid consultation price', 'سعر المتابعة غير صحيح': 'Invalid follow-up price', 'نسبة الكشف غير صحيحة': 'Invalid exam percentage', 'نسبة الجلسات غير صحيحة': 'Invalid sessions percentage',
   'لازم الإسم ثلاثي': 'Please enter your full three-part name',
   'الحالة غير صحيحة': 'Invalid status',
   'الباقة غير صحيحة': 'Invalid package', 'الكود لازم يكون 6 أرقام': 'The code must be 6 digits', 'الباقة غير متاحة حالياً': 'This package is not available right now', 'محاولات غلط كتير، جرّب بعد 15 دقيقة': 'Too many wrong attempts, try again in 15 minutes', 'الكود غير صحيح أو مستخدم من قبل': 'The code is incorrect or already used', 'طلب اشتراكك السابق لسه ماتردش عليه': 'Your previous subscription request has not been answered yet',
@@ -665,11 +929,19 @@ function setupQA(list) {
   if (!list.length) { wrap.classList.add('hidden'); return; }
   wrap.classList.remove('hidden');
   box.innerHTML = list.map((q, i) => '<button class="qa-item" data-i="' + i + '"><b>' + esc(q.question) + '</b><span>' + esc(q.answer) + '</span></button>').join('');
-  box.onclick = e => { const b = e.target.closest('.qa-item'); if (!b) return; const q = qaData[b.dataset.i];
-    openModal('<h2 style="margin-top:0">' + esc(q.question) + '</h2><p style="color:var(--text)">' + esc(q.answer) + '</p><button class="btn ghost" style="margin-top:16px" onclick="closeModal()">' + esc(t('close')) + '</button>'); };
+  wrap.onclick = qaPopup;        // tap the title or any card -> every question under each other
   ['touchstart', 'pointerdown'].forEach(ev => box.addEventListener(ev, () => { qaHold = Date.now() + 8000; }));
   box.onscroll = () => { qaIdx = nearest(box); };
   if (list.length > 1) qaTimer = setInterval(() => { if (Date.now() > qaHold && $('home').classList.contains('active')) { qaIdx = (qaIdx + 1) % list.length; hScroll(box, box.children[qaIdx]); } }, CONFIG.QA_MS);
+}
+
+function qaPopup() {
+  if (!qaData.length) return;
+  const items = qaData.map(q => '<div style="background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;margin-bottom:10px">' +
+    '<b dir="auto" style="display:block">' + esc(q.question) + '</b>' +
+    '<p dir="auto" style="color:var(--muted);margin:6px 0 0;white-space:pre-wrap">' + esc(q.answer) + '</p></div>').join('');
+  openModal('<h2 style="margin-top:0">' + esc(t('qa_pop')) + '</h2><div style="max-height:60vh;overflow-y:auto">' + items + '</div>' +
+    '<button class="btn ghost" style="margin-top:12px" onclick="closeModal()">' + esc(t('close')) + '</button>');
 }
 
 /* ========== Home / Login / Register / Portal ========== */
@@ -702,7 +974,7 @@ Router.hooks.home = async () => {
   $('loginCard').classList.toggle('hidden', !!s); $('welcomeCard').classList.toggle('hidden', !s);
   if (s) $('wName').textContent = t('welcome') + ' ' + ((s.user && s.user.name) || '');
   api('getDoctors', {}, false, { silent: true }).then(l => { doctorsCache = l; renderHomeDoctors(l); }).catch(() => {});
-  try { const d = await api('getHome', {}, false, { silent: true }); setupSlider(d.slides || []); setupQA(d.qa || []); } catch (e) {}
+  try { const d = await api('getHome', {}, false, { silent: true }); setupSlider(d.slides || []); setupQA(d.qa || []); setupAnn(d.announcements || []); } catch (e) {}
 };
 $('lBtn').onclick = async () => {
   const phone = $('lPhone').value, password = $('lPass').value, err = $('lErr'); err.textContent = '';
@@ -792,26 +1064,36 @@ function notifDetail(n) {
   }
   if (!n.read) { n.read = true; setBadge(notifs.filter(x => !x.read).length); api('markRead', { id: n.id }, true, { silent: true }).catch(() => {}); }
 }
+const rateFields = (p, v) => {
+  const num = (id, lbl, val) => '<label for="' + id + '">' + esc(t(lbl)) + '</label><input id="' + id + '" type="tel" inputmode="decimal" dir="ltr" autocomplete="off" value="' + esc(val ? val : '') + '">';
+  const pct = (id, lbl, val) => '<label for="' + id + '">' + esc(t(lbl)) + '</label><div class="pct-row"><input id="' + id + '" type="tel" inputmode="decimal" dir="ltr" autocomplete="off" maxlength="5" value="' + esc(val == null ? '' : val) + '"><span class="pct">%</span></div>';
+  return num(p + 'Fee', 'd_fee', v.fee) + num(p + 'FeeC', 'd_fee_consult', v.feeConsult) + num(p + 'FeeF', 'd_fee_follow', v.feeFollow) + pct(p + 'PctF', 'd_pct_fee', v.pctFee) + pct(p + 'PctS', 'd_pct_session', v.pctSession);
+};
+const decimalOnly = el => el.addEventListener('input', () => { el.value = el.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g, ''); });
+const readRates = p => ({ fee: $(p + 'Fee').value, feeConsult: $(p + 'FeeC').value, feeFollow: $(p + 'FeeF').value, pctFee: $(p + 'PctF').value, pctSession: $(p + 'PctS').value });
+const ratesOk = r => +r.fee > 0 && +r.feeConsult > 0 && +r.feeFollow > 0 && r.pctFee !== '' && r.pctSession !== '' && +r.pctFee >= 0 && +r.pctFee <= 100 && +r.pctSession >= 0 && +r.pctSession <= 100;
+const bindRates = p => ['Fee', 'FeeC', 'FeeF', 'PctF', 'PctS'].forEach(k => decimalOnly($(p + k)));
 function addDoctorForm(v) {
-  v = v || {};
+  v = v || {}; v.rated = true;
   const f = (id, lbl, val, extra) => '<label for="' + id + '">' + esc(t(lbl)) + '</label><input id="' + id + '" value="' + esc(val || '') + '" ' + (extra || '') + '>';
   openModal('<h2 style="margin-top:0">' + esc(t('add_doctor')) + '</h2>' +
     f('dName', 'd_name', v.name, 'autocomplete="off"') + f('dPhone', 'd_phone', v.phone, 'type="tel" inputmode="numeric" dir="ltr" placeholder="01XXXXXXXXX" data-phone maxlength="11"') +
     '<label for="dPass">' + esc(t('password')) + '</label><input id="dPass" type="password" autocomplete="new-password" value="' + esc(v.password || '') + '">' +
     f('dSpec', 'd_spec', v.specialty) + f('dHours', 'd_hours', v.hours, 'placeholder="' + esc(t('d_hours_ph')) + '"') + f('dDays', 'd_days', v.days, 'placeholder="' + esc(t('d_days_ph')) + '"') +
-    f('dFee', 'd_fee', v.fee, 'type="tel" inputmode="numeric" dir="ltr"') +
+    rateFields('d', v) +
     '<p class="err" id="dErr" role="alert"></p><button class="btn" id="dSave">' + esc(t('d_save')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
   const digits = el => el.addEventListener('input', () => { el.value = el.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''); });
-  digits($('dPhone')); digits($('dFee'));
+  digits($('dPhone')); bindRates('d');
   $('dSave').onclick = () => {
-    const d = { name: $('dName').value.trim(), phone: $('dPhone').value, password: $('dPass').value, specialty: $('dSpec').value.trim(), hours: $('dHours').value.trim(), days: $('dDays').value.trim(), fee: $('dFee').value };
-    if (d.name.length < 2 || d.phone.length < 11 || d.password.length < 8 || !d.specialty || !d.hours || !d.days || !(+d.fee > 0)) { $('dErr').textContent = t('e_doc_form'); return; }
+    const d = { name: $('dName').value.trim(), phone: $('dPhone').value, password: $('dPass').value, specialty: $('dSpec').value.trim(), hours: $('dHours').value.trim(), days: $('dDays').value.trim() }; Object.assign(d, readRates('d'));
+    if (d.name.length < 2 || d.phone.length < 11 || d.password.length < 8 || !d.specialty || !d.hours || !d.days) { $('dErr').textContent = t('e_doc_form'); return; }
+    if (!ratesOk(d)) { $('dErr').textContent = t('e_doc_rates'); return; }
     addDoctorConfirm(d);
   };
 }
 function addDoctorConfirm(d) {
   openModal('<h2 style="margin-top:0">' + esc(t('d_confirm_q')) + '</h2>' +
-    [['d_name', d.name], ['d_phone', d.phone], ['d_spec', d.specialty], ['d_hours', d.hours], ['d_days', d.days], ['d_fee', d.fee]].map(r => '<div class="kv"><span>' + esc(t(r[0])) + '</span><span>' + esc(r[1]) + '</span></div>').join('') +
+    [['d_name', d.name], ['d_phone', d.phone], ['d_spec', d.specialty], ['d_hours', d.hours], ['d_days', d.days], ['d_fee', d.fee], ['d_fee_consult', d.feeConsult], ['d_fee_follow', d.feeFollow], ['d_pct_fee', d.pctFee + '%'], ['d_pct_session', d.pctSession + '%']].map(r => '<div class="kv"><span>' + esc(t(r[0])) + '</span><span>' + esc(r[1]) + '</span></div>').join('') +
     '<p class="err" id="dErr" role="alert"></p><button class="btn" id="dYes">' + esc(t('d_confirm')) + '</button><button class="btn ghost" style="margin-top:10px" id="dBack">' + esc(t('q_back')) + '</button>');
   $('dBack').onclick = () => addDoctorForm(d);
   $('dYes').onclick = async () => {
@@ -884,6 +1166,7 @@ function queueDetail(it, canBack, items) {
   openModal('<h2 style="margin-top:0">' + esc(it.doctorName) + '</h2>' +
     '<div class="kv"><span>' + esc(t('q_pos')) + '</span><span>' + esc(it.position) + '</span></div>' +
     '<div class="kv"><span>' + esc(t('q_ahead')) + '</span><span>' + esc(it.ahead) + '</span></div>' +
+    (choiceText(it.choice) ? '<div class="kv"><span>' + esc(t('q_choice')) + '</span><span>' + esc(choiceText(it.choice)) + '</span></div>' : '') +
     (it.ahead === 0 ? '<p style="color:var(--text);margin-top:10px"><b>' + esc(t('q_next')) + '</b></p>' : '') +
     (canBack ? '<button class="btn ghost" style="margin-top:14px" id="qBack">' + esc(t('q_back')) + '</button>' : '') +
     '<button class="btn ghost" style="margin-top:10px" id="qCancel">' + esc(t('cancel_res')) + '</button>' +
@@ -940,7 +1223,7 @@ Object.assign(ICONS, {
   patients:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h6"/>',
   bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>'
 });
-const NAV_SCREENS = ['home', 'doctors', 'privacy', 'patients', 'portal', 'history', 'reservations'];   // hidden on splash + register
+const NAV_SCREENS = ['home', 'doctors', 'privacy', 'patients', 'portal', 'history', 'reservations', 'consumables', 'sessions', 'accounts', 'accDetails', 'accReport', 'docAccounts'];   // hidden on splash + register
 function navItems() {
   const s = Session.get(), r = s && s.user && s.user.role;
   const third = r === 'admin' ? { k: 'notifs', ic: 'bell', key: 'nav_notifs' }
@@ -1006,7 +1289,7 @@ function renderDrawer() {
       (u ? '' : '<button class="btn" data-act="signin">' + esc(t('login_title')) + '</button>') +
       tile('doctor', 'doctor', 'doctor_login') + tile('assistant', 'assistant', 'assistant_login') + tile('admin', 'admin', 'admin_login') +
       '<div class="d-sep"></div>' + tile('privacy', 'privacy', 'privacy') + tile('contact', 'contact', 'contact') + tile('doctors', 'doctors', 'doctors') +
-      (u ? '<div class="d-sep"></div>' + (Push.canAsk() ? tile('push', 'bell', 'push_enable') : '') + tile('logout', 'logout', 'logout') : '') +
+      (u ? '<div class="d-sep"></div>' + (Push.canShow() ? tile('push', 'bell', 'push_enable') : '') + tile('logout', 'logout', 'logout') : '') +
     '</nav><div class="foot">powered by APP|DAM</div>';
 }
 function openDrawer() {
@@ -1280,7 +1563,7 @@ function deletePatientConfirm(p) {
 let dqItems = [];
 function renderDoctorQueue() {
   $('dQueue').innerHTML = dqItems.length ? dqItems.map((it, i) =>
-    '<button class="nitem" data-dq="' + i + '"><b>' + esc(it.position + '. ' + it.patient.name) + '</b><small>' + esc(t('age') + ': ' + it.patient.age) + '</small></button>').join('')
+    '<button class="nitem" data-dq="' + i + '"><b>' + esc(it.position + '. ' + it.patient.name) + '</b><small>' + esc(t('age') + ': ' + it.patient.age) + '</small>' + (choiceText(it.choice) ? '<span class="q-ch">' + esc(choiceText(it.choice)) + '</span>' : '') + '</button>').join('')
     : '<p>' + esc(t('q_empty')) + '</p>';
 }
 async function loadDoctorQueue() {
@@ -1295,6 +1578,7 @@ function queuePatientPopup(it) {
     '<div class="kv"><span>' + esc(t('age')) + '</span><span>' + esc(p.age) + '</span></div>' +
     '<div class="kv"><span>' + esc(t('address')) + '</span><span dir="auto">' + esc(p.address) + '</span></div>' +
     '<div class="kv"><span>' + esc(t('pulses_bal')) + '</span><span>' + esc(p.pulses) + '</span></div>' +
+    (choiceText(it.choice) ? '<div class="kv"><span>' + esc(t('q_choice')) + '</span><span>' + esc(choiceText(it.choice)) + '</span></div>' : '') +
     '<button class="btn" style="margin-top:14px" id="dqVisit">' + esc(t('add_visit')) + '</button>' +
     '<button class="btn ghost" style="margin-top:10px" id="dqDone">' + esc(t('fin_visit')) + '</button>' +
     '<button class="btn ghost" style="margin-top:10px" id="dqHist">' + esc(t('p_history')) + '</button>' +
@@ -1303,7 +1587,7 @@ function queuePatientPopup(it) {
     '<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
   $('dqRq').onclick = () => requestForm(p, 'pulses');
   $('dqHist').onclick = () => { closeModal(); Router.go('history', { phone: p.phone }); };
-  $('dqVisit').onclick = () => { closeModal(); Router.go('diagnose', { patient: p }); };
+  $('dqVisit').onclick = () => { closeModal(); Router.go('diagnose', { patient: p, reservationId: it.reservationId, choice: it.choice }); };
   const after = msg => { closeModal(); toast(t(msg)); loadDoctorQueue(); };
   $('dqDone').onclick = () => confirmModal(t('fin_q').replace('%s', p.name), '', 'confirm',
     async () => { await api('finishReservation', { reservationId: it.reservationId }); after('res_done'); }, () => queuePatientPopup(it));
@@ -1316,6 +1600,38 @@ $('sBook').onclick = () => Router.go('doctors');
 
 /* ========== Step 11b: Diagnose (add a visit) ========== */
 var dxPatient = null, dxRx = null, dxExtra = [], dxSlot = null;
+var dxResId = '', dxChoice = { visitType: '', sessions: [] }, dxSessAll = null, dxConsAll = null, dxSessPick = new Set(), dxQty = {}, dxOpen = { s: false, c: false };
+/* Expandable tiles at the bottom of the visit page: Sessions (only if the client asked for one; the doctor ticks what was REALLY done) + Consumables (+/-). Prices are recomputed by the server. */
+function dxRenderEx() {
+  const box = $('dxEx'), askedIds = new Set((dxChoice.sessions || []).map(x => x.id));
+  const tile = (k, title, count, body) => '<div class="dx-ex' + (dxOpen[k] ? ' open' : '') + '" data-ex="' + k + '"><button type="button" class="h" aria-expanded="' + !!dxOpen[k] + '"><span>' + esc(title) + '</span><span class="n">' + (count || '') + '</span>' + CHEV + '</button><div class="b">' + body + '</div></div>';
+  let h = '';
+  if ((dxChoice.sessions || []).length) {
+    const body = dxSessAll === null ? '<p>' + esc(t('loading')) + '</p>' : !dxSessAll.length ? '<p>' + esc(t('dx_sess_none')) + '</p>' :
+      '<div class="bk-sess">' + dxSessAll.map(x => '<button type="button" class="bk-s' + (dxSessPick.has(x.id) ? ' on' : '') + '" data-dxs="' + esc(x.id) + '" aria-pressed="' + dxSessPick.has(x.id) + '"><i>' + (dxSessPick.has(x.id) ? '✓' : '') + '</i><span>' + esc(x.name) + (askedIds.has(x.id) ? ' ★' : '') + '</span><small>' + esc(fmtNum(x.price)) + ' ' + esc(t('egp')) + '</small></button>').join('') + '</div>' + '<p class="hint">★ ' + esc(t('dx_asked')) + '</p>';
+    h += tile('s', t('dx_sessions'), dxSessPick.size, body);
+  }
+  const cbody = dxConsAll === null ? '<p>' + esc(t('loading')) + '</p>' : !dxConsAll.length ? '<p>' + esc(t('dx_cons_none')) + '</p>' :
+    dxConsAll.map(c => '<div class="dx-c"><span class="cs-img"' + (c.imageUrl ? ' style="background-image:url(\'' + esc(c.imageUrl) + '\')"' : '') + '>' + (c.imageUrl ? '' : ico('box')) + '</span><span class="t"><b>' + esc(c.name) + '</b><small>' + esc(fmtNum(c.price)) + ' ' + esc(t('egp')) + ' / ' + esc(c.unit) + '</small></span>' +
+      '<span class="dx-q"><button type="button" data-dxm="' + esc(c.id) + '"' + ((dxQty[c.id] || 0) < 1 ? ' disabled' : '') + ' aria-label="−">−</button><span id="dxq_' + esc(c.id) + '">' + (dxQty[c.id] || 0) + '</span><button type="button" data-dxp="' + esc(c.id) + '" aria-label="+">+</button></span></div>').join('');
+  h += tile('c', t('dx_cons'), Object.keys(dxQty).filter(k => dxQty[k] > 0).length, cbody);
+  box.innerHTML = h;
+}
+async function dxLoadEx() {
+  dxSessAll = null; dxConsAll = null; dxQty = {}; dxOpen = { s: false, c: false };
+  dxSessPick = new Set((dxChoice.sessions || []).map(x => x.id));   // pre-ticked: what the client asked for; the doctor un-ticks what was not done
+  dxRenderEx();
+  const [s, c] = await Promise.all([api('listSessions', {}, true, { silent: true }).catch(() => ({ items: [] })), api('listConsumables', {}, true, { silent: true }).catch(() => ({ items: [] }))]);
+  dxSessAll = s.items; dxConsAll = c.items;
+  dxSessPick = new Set([...dxSessPick].filter(id => dxSessAll.some(x => x.id === id)));
+  dxRenderEx();
+}
+$('dxEx').addEventListener('click', e => {
+  const sb = e.target.closest('[data-dxs]'); if (sb) { const id = sb.dataset.dxs; dxSessPick.has(id) ? dxSessPick.delete(id) : dxSessPick.add(id); dxRenderEx(); return; }
+  const pl = e.target.closest('[data-dxp]'); if (pl) { const id = pl.dataset.dxp; if ((dxQty[id] || 0) < 999) dxQty[id] = (dxQty[id] || 0) + 1; dxRenderEx(); return; }
+  const mi = e.target.closest('[data-dxm]'); if (mi) { const id = mi.dataset.dxm; if ((dxQty[id] || 0) > 0) dxQty[id]--; if (!dxQty[id]) delete dxQty[id]; dxRenderEx(); return; }
+  const hd = e.target.closest('.dx-ex > .h'); if (hd) { const k = hd.parentNode.dataset.ex; dxOpen[k] = !dxOpen[k]; dxRenderEx(); }
+});
 /* Browser-side shrink to save Drive storage while keeping handwriting readable:
    long side capped at 1200px (never upscaled), JPEG quality 0.6, white background. Typically ~100-250KB per photo. */
 const DX_MAX_SIDE = 1200, DX_QUALITY = 0.6;
@@ -1357,6 +1673,7 @@ Router.hooks.diagnose = params => {
   const s = Session.get();
   if (!s || s.user.role !== 'doctor' || !(params && params.patient)) { Router.go('home', null, true); return; }
   dxPatient = params.patient; dxRx = null; dxExtra = []; $('dxErr').textContent = '';
+  dxResId = params.reservationId || ''; dxChoice = params.choice || { visitType: '', sessions: [] }; dxLoadEx();
   $('dxWeight').value = ''; $('dxDiag').value = '';
   $('dxSys').value = 120; $('dxDia').value = 80; $('dxSugar').value = 100;
   dxVals(); renderDxPatient(); renderDxImgs(); $('dxSave').disabled = false;
@@ -1383,6 +1700,8 @@ $('dxSave').onclick = async () => {
     const body = { patientPhone: dxPatient.phone, weight: w, bpSys: sys, bpDia: dia, sugar: +$('dxSugar').value, diagnosis: diag,
       images: dxExtra.map(d => ({ data: d, mime: 'image/jpeg' })) };
     if (dxRx) body.prescription = { data: dxRx, mime: 'image/jpeg' };
+    body.reservationId = dxResId; body.sessionIds = [...dxSessPick];
+    body.consumables = Object.keys(dxQty).filter(k => dxQty[k] > 0).map(k => ({ id: k, qty: dxQty[k] }));
     const r = await api('addVisit', body);
     toast(t('dx_saved').replace('%s', 3));
     Router.back();   // back to the doctor portal; its hook reloads the queue (the reservation was closed automatically)
@@ -1425,7 +1744,7 @@ $('rsDoc').onchange = $('rsStatus').onchange = loadReservations;
 function reservationPopup(it) {
   const p = it.patient, kv = (k, v, d) => '<div class="kv"><span>' + esc(t(k)) + '</span><span' + (d ? ' dir="' + d + '"' : '') + '>' + esc(v) + '</span></div>';
   openModal('<h2 style="margin-top:0">' + esc(p.name || p.phone) + '</h2>' + kv('phone', p.phone, 'ltr') + kv('age', p.age) + kv('rs_doctor', it.doctorName) + kv('rs_status', t('rs_' + it.status)) +
-    kv('rs_time', fmtTime(it.createdAt)) + (it.status === 'waiting' ? kv('rs_pos', it.position) : '') +
+    kv('rs_time', fmtTime(it.createdAt)) + (choiceText(it.choice) ? kv('q_choice', choiceText(it.choice)) : '') + (it.status === 'waiting' ? kv('rs_pos', it.position) : '') +
     '<button class="btn" style="margin-top:14px" id="rsHist">' + esc(t('p_history')) + '</button>' +
     (it.status === 'waiting' ? '<button class="btn ghost" style="margin-top:10px" id="rsDone">' + esc(t('fin_visit')) + '</button><button class="btn ghost" style="margin-top:10px" id="rsCancel">' + esc(t('cancel_res')) + '</button>' : '') +
     '<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
@@ -1549,17 +1868,21 @@ function editMeForm() {
 }
 $('dEditMe').onclick = editMeForm; $('sEditMe').onclick = editMeForm;
 
-function editDoctorForm(d) {
+async function editDoctorForm(d) {
   if (!d) return;
+  let rt = {};
+  try { rt = (await api('getDoctorRates')).rates[d.doctorId] || {}; } catch (e) { toast(errText(e)); return; }
+  d = Object.assign({}, d, rt, { rated: true });
   const f = (id, lbl, val, extra) => '<label for="' + id + '">' + esc(t(lbl)) + '</label><input id="' + id + '" value="' + esc(val || '') + '" ' + (extra || '') + '>';
   openModal('<h2 style="margin-top:0">' + esc(t('doc_edit')) + '</h2>' +
     f('eName', 'd_name', d.name, 'autocomplete="off"') + f('eSpec', 'd_spec', d.specialty) + f('eHours', 'd_hours', d.hours) + f('eDays', 'd_days', d.days) +
-    f('eFee', 'd_fee', d.fee, 'type="tel" inputmode="numeric" dir="ltr"') +
+    rateFields('e', d) +
     '<p class="err" id="eErr" role="alert"></p><button class="btn" id="eSave">' + esc(t('d_save')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
-  bindDigits($('eFee'));
+  bindRates('e');
   $('eSave').onclick = async () => {
-    const v = { id: d.doctorId, name: $('eName').value.trim(), specialty: $('eSpec').value.trim(), hours: $('eHours').value.trim(), days: $('eDays').value.trim(), fee: $('eFee').value };
-    if (v.name.length < 2 || !v.specialty || !v.hours || !v.days || !(+v.fee > 0)) { $('eErr').textContent = t('e_doc_edit'); return; }
+    const v = { id: d.doctorId, name: $('eName').value.trim(), specialty: $('eSpec').value.trim(), hours: $('eHours').value.trim(), days: $('eDays').value.trim() }; Object.assign(v, readRates('e'));
+    if (v.name.length < 2 || !v.specialty || !v.hours || !v.days) { $('eErr').textContent = t('e_doc_edit'); return; }
+    if (!ratesOk(v)) { $('eErr').textContent = t('e_doc_rates'); return; }
     $('eSave').disabled = true;
     try { await api('updateDoctor', v); closeModal(); toast(t('d_saved')); loadDoctors(d.doctorId); }
     catch (e) { $('eErr').textContent = errText(e); $('eSave').disabled = false; }
@@ -1610,6 +1933,39 @@ Router.hooks.privacy = async () => {
 $('privOpen').onclick = () => window.open(PRIVACY_URL, '_blank', 'noopener');
 $('privBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else Router.go('home', null, true); };
 
+const choiceText = ch => ch ? [ch.visitType ? t('vt_' + ch.visitType) : ''].concat((ch.sessions || []).map(x => x.name)).filter(Boolean).join('، ') : '';
+const VISIT_TYPES = ['exam', 'consult', 'follow'];
+/* Booking choice popup: ONE of exam/consult/follow (tap again to un-select) + optional sessions (several). onConfirm({visitType, sessionIds}) may throw. */
+async function bookChoice(title, feeLine, onConfirm, onCancel) {
+  let vt = '', sessOn = false, sessions = null; const picked = new Set();
+  openModal('<h2 style="margin-top:0">' + esc(title) + '</h2>' + (feeLine || '') +
+    '<label>' + esc(t('bk_type')) + '</label><div class="chips" id="bkTypes">' + VISIT_TYPES.map(k => '<button type="button" class="chip" data-vt="' + k + '" aria-pressed="false">' + esc(t('vt_' + k)) + '</button>').join('') +
+    '<button type="button" class="chip hidden" id="bkSessChip" aria-pressed="false">' + esc(t('vt_session')) + '</button></div>' +
+    '<div id="bkSess" class="bk-sess hidden"></div>' +
+    '<p class="err" id="bkErr" role="alert"></p><div class="row2"><button class="btn" id="bkYes" disabled>' + esc(t('confirm')) + '</button><button class="btn ghost" id="bkNo">' + esc(t('cancel')) + '</button></div>');
+  const sync = () => {
+    document.querySelectorAll('#bkTypes [data-vt]').forEach(b => { const on = b.dataset.vt === vt; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $('bkSessChip').classList.toggle('on', sessOn); $('bkSessChip').setAttribute('aria-pressed', sessOn);
+    $('bkSess').classList.toggle('hidden', !sessOn);
+    $('bkSess').innerHTML = sessions ? sessions.map(x => '<button type="button" class="bk-s' + (picked.has(x.id) ? ' on' : '') + '" data-sid="' + esc(x.id) + '" aria-pressed="' + picked.has(x.id) + '"><i>' + (picked.has(x.id) ? '✓' : '') + '</i><span>' + esc(x.name) + '</span></button>').join('') : '<p>' + esc(t('bk_loading')) + '</p>';
+    $('bkYes').disabled = !(vt || picked.size);
+  };
+  $('bkTypes').addEventListener('click', e => {
+    const b = e.target.closest('[data-vt]');
+    if (b) { vt = vt === b.dataset.vt ? '' : b.dataset.vt; sync(); return; }
+    if (e.target.closest('#bkSessChip')) { sessOn = !sessOn; if (!sessOn) picked.clear(); sync(); }
+  });
+  $('bkSess').addEventListener('click', e => { const b = e.target.closest('[data-sid]'); if (!b) return; picked.has(b.dataset.sid) ? picked.delete(b.dataset.sid) : picked.add(b.dataset.sid); sync(); });
+  $('bkNo').onclick = onCancel || closeModal;
+  $('bkYes').onclick = async () => {
+    $('bkYes').disabled = true; $('bkErr').textContent = '';
+    try { await onConfirm({ visitType: vt, sessionIds: [...picked] }); } catch (e) { $('bkErr').textContent = errText(e); sync(); }
+  };
+  sync();
+  try { sessions = (await api('listSessions', {}, true, { silent: true })).items; } catch (e) { sessions = []; }
+  if (!$('bkSessChip')) return;                      // popup was closed meanwhile
+  $('bkSessChip').classList.toggle('hidden', !sessions.length); sync();
+}
 function showBooked(r, forStaff) {
   openModal('<h2 style="margin-top:0">' + esc(t('booked')) + '</h2><p style="color:var(--text)">' + esc(r.doctorName) + (forStaff ? ' — ' + esc(r.patientName) : '') + '</p>' +
     '<div class="kv"><span>' + esc(t('your_pos')) + '</span><span>' + esc(r.position) + '</span></div><div class="kv"><span>' + esc(t('ahead')) + '</span><span>' + esc(r.ahead) + '</span></div>' +
@@ -1621,16 +1977,14 @@ function bookDoctor(id) {
   if (!s) { loginModal(null, () => Router.go('doctors', { open: id }, true)); return; }      // login then come back to the same page
   const role = s.user.role;
   if (role === 'patient') {
-    openModal('<h2 style="margin-top:0">' + esc(t('book_confirm').replace('%s', d.name)) + '</h2><div class="kv"><span>' + esc(t('fee')) + '</span><span>' + esc(d.fee) + ' ' + esc(t('egp')) + '</span></div>' +
-      '<p class="err" id="bkErr" role="alert"></p><div class="row2"><button class="btn" id="bkYes">' + esc(t('confirm')) + '</button><button class="btn ghost" id="bkNo">' + esc(t('cancel')) + '</button></div>');
-    $('bkNo').onclick = closeModal;
-    $('bkYes').onclick = async () => { $('bkYes').disabled = true; try { showBooked(await api('book', { doctorId: id }), false); } catch (e) { $('bkErr').textContent = errText(e); $('bkYes').disabled = false; } };
+    bookChoice(t('book_confirm').replace('%s', d.name), '<div class="kv"><span>' + esc(t('fee')) + '</span><span>' + esc(d.fee) + ' ' + esc(t('egp')) + '</span></div>',
+      async ch => showBooked(await api('book', { doctorId: id, visitType: ch.visitType, sessionIds: ch.sessionIds }), false));
   } else if (role === 'assistant' || role === 'admin') staffBook(d);
   else toast(t('doc_cannot_book'));
 }
 function staffBook(d) {
   const title = '<h2 style="margin-top:0">' + esc(t('book_with').replace('%s', d.name)) + '</h2>';
-  const doBook = async (phone) => { try { showBooked(await api('book', { doctorId: d.doctorId, patientPhone: phone }), true); } catch (e) { $('spErr').textContent = errText(e); } };
+  const doBook = async (phone) => { bookChoice(t('book_with').replace('%s', d.name), '', async ch => showBooked(await api('book', { doctorId: d.doctorId, patientPhone: phone, visitType: ch.visitType, sessionIds: ch.sessionIds }), true)); };
   const step1 = () => {
     openModal(title + '<label for="spPhone">' + esc(t('patient_phone')) + '</label><input id="spPhone" data-phone maxlength="11" type="tel" inputmode="numeric" dir="ltr" placeholder="01XXXXXXXXX"><p class="err" id="spErr" role="alert"></p><button class="btn" id="spGo">' + esc(t('search')) + '</button>');
     bindDigits($('spPhone')); $('spPhone').focus();
@@ -1697,14 +2051,40 @@ const Push = {
     } catch (e) { if (manual) toast(t('push_fail')); }
     this.ui();
   },
-  async enable() {
-    if (!Session.get() || !this.supported()) return;
-    const p = await Notification.requestPermission();
-    if (p !== 'granted') { toast(t('push_denied')); this.ui(); return; }
+  async enable() {              // drawer tile: check first, enable only if needed
+    if (!this.supported()) { toast(t('push_unsupported')); return; }
+    if (!Session.get()) return;
+    const perm = Notification.permission;
+    if (perm === 'denied') { toast(t('push_denied')); this.ui(); return; }
+    if (perm === 'granted' && store.get('clinic_push_token')) { toast(t('push_already')); this.sync(); return; }   // already on: just refresh the token quietly
+    if (perm !== 'granted') {
+      let p = 'default'; try { p = await Notification.requestPermission(); } catch (e) {}
+      if (p !== 'granted') { toast(t('push_denied')); this.ui(); return; }
+    }
     await this.sync(true);
+  },
+  /* Automatic prompt after install: runs on the first launches of the installed app (and right on "appinstalled").
+     Needs no login; the device token is registered by sync() as soon as someone logs in.
+     If the browser refuses to prompt without a tap (iOS), it asks on the first touch instead. Max 3 launches, so it never nags. */
+  async prompt(retryOnTap) {
+    if (Notification.permission !== 'default') return;
+    const t0 = Date.now(); let p = 'default';
+    try { p = await Notification.requestPermission(); } catch (e) {}
+    if (p === 'granted') { await this.sync(!!Session.get()); return; }
+    if (p === 'default' && retryOnTap && Date.now() - t0 < 600) {       // returned at once = needs a user gesture
+      const once = () => { document.removeEventListener('pointerup', once, true); this.prompt(false); };
+      document.addEventListener('pointerup', once, true);
+    } else this.ui();
+  },
+  auto() {
+    if (!this.cfg() || !this.supported() || Notification.permission !== 'default') return;
+    const n = +store.get('clinic_push_try') || 0; if (n >= 3) return;
+    store.set('clinic_push_try', String(n + 1));
+    this.prompt(true);
   },
   drop() { const tk = store.get('clinic_push_token'); if (tk && Session.get()) api('unregisterPush', { token: tk }, true, { silent: true }).catch(() => {}); },
   canAsk() { return !!(Session.get() && this.cfg() && this.supported() && Notification.permission !== 'granted'); },
+  canShow() { return !!(Session.get() && this.cfg() && this.supported()); },   // drawer tile is always there (it reports "already on")
   ui() { if ($('drawer').classList.contains('open')) renderDrawer(); }
 };
 const _clr = Session.clear.bind(Session); Session.clear = function () { Push.drop(); _clr(); };
@@ -1721,12 +2101,454 @@ const isStandalone = () => matchMedia('(display-mode: standalone)').matches || n
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const showInstall = () => $('installBtn').classList.toggle('hidden', isStandalone() || !(installEv || isIOS));
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; showInstall(); });
-window.addEventListener('appinstalled', () => { installEv = null; showInstall(); });
+window.addEventListener('appinstalled', () => { installEv = null; showInstall(); setTimeout(() => Push.auto(), 800); });
+if (isStandalone()) setTimeout(() => Push.auto(), CONFIG.SPLASH_MS + 1500);   // installed app: ask once the home screen is up
 $('installBtn').onclick = async () => {
   if (installEv) { installEv.prompt(); await installEv.userChoice; installEv = null; showInstall(); }
   else openModal('<p style="color:var(--text)">' + esc(t('install_ios')) + '</p><button class="btn ghost" style="margin-top:12px" onclick="closeModal()">' + esc(t('close')) + '</button>');
 };
 showInstall();
+
+/* ========== Clinic accounts · Stage 1: Consumables (admin) ========== */
+const PLUS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+Object.assign(ICONS, { box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>' });
+let csCache = [];
+const fmtNum = n => { n = Number(n) || 0; return (Math.round(n * 100) / 100).toLocaleString(lang === 'en' ? 'en-US' : 'ar-EG'); };
+function renderConsumables() {
+  const box = $('csGrid'), n = csCache.length, total = Math.ceil((n + 1) / 4) * 4;
+  let h = csCache.map(c => '<div class="cs-cell" data-cs="' + esc(c.id) + '" role="button" tabindex="0">' +
+    '<button type="button" class="cs-x" data-csdel="' + esc(c.id) + '" aria-label="' + esc(t('cs_delete')) + '">' + X_SVG + '</button>' +
+    '<span class="cs-img"' + (c.imageUrl ? ' style="background-image:url(\'' + esc(c.imageUrl) + '\')"' : '') + '>' + (c.imageUrl ? '' : ico('box')) + '</span>' +
+    '<span class="cs-n">' + esc(c.name) + '</span><span class="cs-p">' + esc(fmtNum(c.price)) + ' ' + esc(t('egp')) + ' / ' + esc(c.unit) + '</span></div>').join('');
+  for (let i = n; i < total; i++) h += '<button type="button" class="cs-cell empty" data-csadd="1" aria-label="' + esc(t('cs_add')) + '">' + PLUS_SVG + '</button>';
+  box.innerHTML = h;
+}
+async function loadConsumables() {
+  $('csGrid').innerHTML = '<p style="grid-column:1/-1">' + esc(t('loading')) + '</p>';
+  try { csCache = (await api('listConsumables', {}, true, { silent: true })).items; renderConsumables(); }
+  catch (e) { $('csGrid').innerHTML = '<p class="err" style="grid-column:1/-1">' + esc(errText(e)) + '</p>'; }
+}
+Router.hooks.consumables = () => {
+  const s = Session.get(); if (!s || s.user.role !== 'admin') { Router.go('home', null, true); return; }
+  loadConsumables();
+};
+/* v = {id?, name, price, unit, imageUrl, data (new cropped base64), removeImg} : kept across the crop popup */
+function consumableForm(v) {
+  v = v || {};
+  const edit = !!v.id, cur = v.data ? 'data:image/jpeg;base64,' + v.data : (v.removeImg ? '' : (v.imageUrl || ''));
+  openModal('<h2 style="margin-top:0">' + esc(t(edit ? 'cs_edit' : 'cs_add')) + '</h2>' +
+    '<label for="csName">' + esc(t('cs_name')) + '</label><input id="csName" maxlength="80" autocomplete="off" value="' + esc(v.name || '') + '">' +
+    '<label for="csPrice">' + esc(t('cs_price')) + ' (' + esc(t('egp')) + ')</label><input id="csPrice" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="' + esc(v.price || '') + '">' +
+    '<label for="csUnit">' + esc(t('cs_unit')) + '</label><input id="csUnit" maxlength="30" autocomplete="off" placeholder="' + esc(t('cs_unit_ph')) + '" value="' + esc(v.unit || '') + '">' +
+    '<label>' + esc(t('cs_photo')) + '</label><div class="cs-pick"><span class="cs-img"' + (cur ? ' style="background-image:url(\'' + esc(cur) + '\')"' : '') + '>' + (cur ? '' : ico('box')) + '</span>' +
+    '<button type="button" class="btn ghost" id="csPick">' + esc(t(cur ? 'cs_change' : 'cs_pick')) + '</button></div>' +
+    (cur ? '<button type="button" class="btn ghost" style="margin-top:8px" id="csNoImg">' + esc(t('cs_remove_img')) + '</button>' : '') +
+    '<p class="err" id="csErr" role="alert"></p><button class="btn" id="csSave">' + esc(t(edit ? 'cs_save' : 'cs_add_btn')) + '</button>' +
+    '<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  const grab = () => { v.name = $('csName').value; v.price = $('csPrice').value; v.unit = $('csUnit').value; };
+  $('csPrice').addEventListener('input', e => { e.target.value = e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g, ''); });
+  $('csPick').onclick = () => {
+    grab();
+    document.querySelectorAll('input[data-csfile]').forEach(x => x.remove());
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.dataset.csfile = '1'; inp.style.display = 'none';
+    document.body.appendChild(inp);
+    inp.onchange = async () => {
+      const f = inp.files[0]; inp.remove();
+      if (!f || !/^image\//.test(f.type)) { toast(t('e_photo')); consumableForm(v); return; }
+      const data = await cropImage(f, 256);
+      if (data) { v.data = data; v.removeImg = false; }
+      consumableForm(v);
+    };
+    inp.click();
+  };
+  if ($('csNoImg')) $('csNoImg').onclick = () => { grab(); v.data = null; v.removeImg = true; consumableForm(v); };
+  $('csSave').onclick = async () => {
+    grab();
+    const name = v.name.trim(), unit = v.unit.trim(), price = parseFloat(v.price);
+    if (name.length < 2 || !unit || !(price > 0)) { $('csErr').textContent = t('cs_form_err'); return; }
+    $('csSave').disabled = true;
+    const body = { name, unit, price };
+    if (v.data) { body.data = v.data; body.mime = 'image/jpeg'; }
+    if (edit) { body.id = v.id; if (v.removeImg && !v.data) body.removeImage = true; }
+    try { await api(edit ? 'updateConsumable' : 'addConsumable', body); closeModal(); toast(t(edit ? 'cs_saved' : 'cs_added')); loadConsumables(); }
+    catch (e) { $('csErr').textContent = errText(e); $('csSave').disabled = false; }
+  };
+}
+function consumableDelete(c) {
+  if (!c) return;
+  openModal('<h2 style="margin-top:0">' + esc(t('cs_del_q').replace('%s', c.name)) + '</h2><p>' + esc(t('cs_del_note')) + '</p>' +
+    '<p class="err" id="xErr" role="alert"></p><button class="btn" id="xYes">' + esc(t('cs_delete')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  $('xYes').onclick = async () => {
+    $('xYes').disabled = true;
+    try { await api('deleteConsumable', { id: c.id }); closeModal(); toast(t('cs_deleted')); loadConsumables(); }
+    catch (e) { $('xErr').textContent = errText(e); $('xYes').disabled = false; }
+  };
+}
+$('csGrid').addEventListener('click', e => {
+  const x = e.target.closest('[data-csdel]'); if (x) { e.stopPropagation(); consumableDelete(csCache.filter(c => c.id === x.dataset.csdel)[0]); return; }
+  if (e.target.closest('[data-csadd]')) { consumableForm(); return; }
+  const c = e.target.closest('[data-cs]'); if (c) { const it = csCache.filter(k => k.id === c.dataset.cs)[0]; if (it) consumableForm(Object.assign({}, it)); }
+});
+$('csGrid').addEventListener('keydown', e => { const c = e.target.closest && e.target.closest('[data-cs]'); if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
+$('csBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else Router.go('portal', null, true); };
+$('aCons').onclick = () => Router.go('consumables');
+
+/* ========== Clinic accounts · Stage 2: Sessions (admin) ========== */
+Object.assign(ICONS, { edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' });
+let ssCache = [];
+function renderSessions() {
+  const box = $('ssList');
+  if (!ssCache.length) { box.innerHTML = '<p>' + esc(t('ss_none')) + '</p>'; return; }
+  box.innerHTML = ssCache.map(x => '<div class="ss-row"><div class="ss-t"><b>' + esc(x.name) + '</b><small>' + esc(fmtNum(x.price)) + ' ' + esc(t('egp')) + '</small></div>' +
+    '<button type="button" class="ib2" data-ssedit="' + esc(x.id) + '" aria-label="' + esc(t('ss_edit_b')) + '">' + ico('edit') + '</button>' +
+    '<button type="button" class="ib2 del" data-ssdel="' + esc(x.id) + '" aria-label="' + esc(t('ss_del_b')) + '">' + ico('trash') + '</button></div>').join('');
+}
+async function loadSessions() {
+  $('ssList').innerHTML = '<p>' + esc(t('loading')) + '</p>';
+  try { ssCache = (await api('listSessions', {}, true, { silent: true })).items; renderSessions(); }
+  catch (e) { $('ssList').innerHTML = '<p class="err">' + esc(errText(e)) + '</p>'; }
+}
+Router.hooks.sessions = () => {
+  const s = Session.get(); if (!s || s.user.role !== 'admin') { Router.go('home', null, true); return; }
+  loadSessions();
+};
+function sessionForm(v) {
+  v = v || {}; const edit = !!v.id;
+  openModal('<h2 style="margin-top:0">' + esc(t(edit ? 'ss_edit' : 'ss_add')) + '</h2>' +
+    '<label for="ssName">' + esc(t('ss_name')) + '</label><input id="ssName" maxlength="80" autocomplete="off" value="' + esc(v.name || '') + '">' +
+    '<label for="ssPrice">' + esc(t('ss_price')) + ' (' + esc(t('egp')) + ')</label><input id="ssPrice" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="' + esc(v.price || '') + '">' +
+    '<p class="err" id="ssErr" role="alert"></p><button class="btn" id="ssSave">' + esc(t(edit ? 'cs_save' : 'cs_add_btn')) + '</button>' +
+    '<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  $('ssPrice').addEventListener('input', e => { e.target.value = e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g, ''); });
+  $('ssSave').onclick = async () => {
+    const name = $('ssName').value.trim(), price = parseFloat($('ssPrice').value);
+    if (name.length < 2 || !(price > 0)) { $('ssErr').textContent = t('ss_form_err'); return; }
+    $('ssSave').disabled = true;
+    try { await api(edit ? 'updateSession' : 'addSession', edit ? { id: v.id, name, price } : { name, price }); closeModal(); toast(t(edit ? 'ss_saved' : 'ss_added')); loadSessions(); }
+    catch (e) { $('ssErr').textContent = errText(e); $('ssSave').disabled = false; }
+  };
+}
+function sessionDelete(x) {
+  if (!x) return;
+  openModal('<h2 style="margin-top:0">' + esc(t('ss_del_q').replace('%s', x.name)) + '</h2><p>' + esc(t('ss_del_note')) + '</p>' +
+    '<p class="err" id="xErr" role="alert"></p><button class="btn" id="xYes">' + esc(t('ss_del_b')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  $('xYes').onclick = async () => {
+    $('xYes').disabled = true;
+    try { await api('deleteSession', { id: x.id }); closeModal(); toast(t('ss_deleted')); loadSessions(); }
+    catch (e) { $('xErr').textContent = errText(e); $('xYes').disabled = false; }
+  };
+}
+$('ssList').addEventListener('click', e => {
+  const ed = e.target.closest('[data-ssedit]'); if (ed) { sessionForm(Object.assign({}, ssCache.filter(x => x.id === ed.dataset.ssedit)[0])); return; }
+  const dl = e.target.closest('[data-ssdel]'); if (dl) sessionDelete(ssCache.filter(x => x.id === dl.dataset.ssdel)[0]);
+});
+$('ssAdd').onclick = () => sessionForm();
+$('ssBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else Router.go('portal', null, true); };
+$('aSess').onclick = () => Router.go('sessions');
+
+/* ========== Clinic accounts · Stage 6a: overview (daily revenue + net) and per-doctor details (admin) ========== */
+Object.assign(ICONS, { chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>' });
+var accData = null;
+const accDayLabel = d => { try { const x = new Date(d + 'T12:00:00'); return x.toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
+async function loadAccounts() {
+  $('accErr').textContent = '';
+  try { accData = await api('getClinicAccounts', {}, true, { silent: true }); } catch (e) { $('accErr').textContent = errText(e); return; }
+  $('accRev').textContent = fmtNum(accData.totals.revenue); $('accNet').textContent = fmtNum(accData.totals.net);
+  $('accDate').textContent = t('acc_today') + ' — ' + accDayLabel(accData.day);
+}
+Router.hooks.accounts = () => {
+  const s = Session.get(); if (!s || s.user.role !== 'admin') { Router.go('home', null, true); return; }
+  $('accRev').textContent = '…'; $('accNet').textContent = '…'; loadAccounts();
+};
+function renderAccDetails() {
+  $('accdDate').textContent = accData ? t('acc_today') + ' — ' + accDayLabel(accData.day) : '';
+  const list = accData ? accData.doctors : [], kv = (k, v) => '<div class="kv"><span>' + esc(t(k)) + '</span><span>' + esc(v) + '</span></div>', egp = n => fmtNum(n) + ' ' + t('egp');
+  $('accdList').innerHTML = list.length ? list.map(d => '<div class="card acc-doc"><h3>' + esc(d.name) + '</h3>' +
+    kv('acc_visits', fmtNum(d.visits)) + kv('acc_dr_rev', egp(d.revenue)) + kv('acc_share_fee', egp(d.shareFee)) + kv('acc_share_sess', egp(d.shareSession)) + kv('acc_share', egp(d.share)) + '</div>').join('') : '<p>' + esc(t('acc_none')) + '</p>';
+}
+Router.hooks.accDetails = () => {
+  const s = Session.get(); if (!s || s.user.role !== 'admin') { Router.go('home', null, true); return; }
+  if (!accData) { Router.go('accounts', null, true); return; }
+  renderAccDetails();
+};
+$('accDet').onclick = () => Router.go('accDetails');
+$('accBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else Router.go('portal', null, true); };
+$('accdBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else Router.go('accounts', null, true); };
+$('aAcc').onclick = () => Router.go('accounts');
+
+/* ========== Clinic accounts · Stage 6b: revenue bar chart (SVG, gold bars with a very soft glow) ========== */
+var accScale = 'week', accSeries = null, accSel = -1, accChartReq = 0;
+const niceStep = max => { const rough = Math.max(max, 1) / 4, mag = Math.pow(10, Math.floor(Math.log10(rough))), n = rough / mag; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * mag; };
+const compactNum = n => n >= 1e6 ? (Math.round(n / 1e5) / 10) + 'M' : n >= 1e3 ? (Math.round(n / 100) / 10) + 'k' : String(n);
+function chartLabel(key, scale, full) {
+  const loc = lang === 'en' ? 'en-GB' : 'ar-EG';
+  try {
+    if (scale === 'year') { const [y, m] = key.split('-').map(Number); return full ? new Date(y, m - 1, 15).toLocaleDateString(loc, { month: 'long', year: 'numeric' }) : (lang === 'en' ? '' : '') + m; }
+    const [y, m, d] = key.split('-').map(Number), dt = new Date(y, m - 1, d, 12);
+    return full ? dt.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' }) : scale === 'week' ? dt.toLocaleDateString(loc, { weekday: 'short' }) : String(d);
+  } catch (e) { return key; }
+}
+function drawChart() {
+  const box = $('accSvg'), pts = accSeries ? accSeries.points : [];
+  if (!pts.length) { box.innerHTML = ''; return; }
+  const W = 360, H = 230, L = 38, R = 8, T = 14, B = 28, pw = W - L - R, ph = H - T - B, n = pts.length, slot = pw / n, bw = Math.min(24, slot * .64);
+  const max = Math.max(0, ...pts.map(p => p.revenue)), step = max ? niceStep(max) : 1, top = max ? step * Math.max(1, Math.ceil(max / step)) : 4, ticks = Math.round(top / step);
+  const y = v => T + ph - (v / top) * ph;
+  let g = '', bars = '', glow = '', xl = '', hit = '';
+  for (let i = 0; i <= ticks; i++) { const v = step * i; g += '<line class="ch-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text class="ch-t" x="' + (L - 5) + '" y="' + (y(v) + 3) + '" text-anchor="end">' + compactNum(Math.round(v * 100) / 100) + '</text>'; }
+  pts.forEach((p, i) => {
+    const x = L + i * slot + (slot - bw) / 2, hgt = (p.revenue / top) * ph;
+    if (hgt > 0) { const r = '<rect x="' + x + '" y="' + (T + ph - hgt) + '" width="' + bw + '" height="' + Math.max(hgt, 1.5) + '" rx="3"'; glow += r + '/>'; bars += r + ' class="ch-bar' + (i === accSel ? ' sel' : '') + '" fill="url(#chGold)"/>'; }
+    const show = accScale === 'month' ? (n - 1 - i) % 5 === 0 : true;
+    if (show) xl += '<text class="ch-t" x="' + (L + i * slot + slot / 2) + '" y="' + (H - 10) + '" text-anchor="middle">' + esc(chartLabel(p.key, accScale, false)) + '</text>';
+    hit += '<rect class="ch-hit" data-ci="' + i + '" x="' + (L + i * slot) + '" y="' + T + '" width="' + slot + '" height="' + ph + '"/>';
+  });
+  box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(t('acc_chart')) + '"><defs><linearGradient id="chGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d9a4"/><stop offset="1" stop-color="#d9a85b"/></linearGradient>' +
+    '<filter id="chGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter></defs>' + g +
+    '<g filter="url(#chGlow)" opacity=".32" fill="#d9a85b">' + glow + '</g>' + bars + xl + hit + '</svg>';
+  const sel = accSel >= 0 ? pts[accSel] : null;
+  $('accSel').innerHTML = !max ? esc(t('acc_chart_none')) : sel ? esc(chartLabel(sel.key, accScale, true)) + ' — <b>' + esc(fmtNum(sel.revenue)) + ' ' + esc(t('egp')) + '</b> · ' + esc(sel.visits + ' ' + t('acc_visits_n')) : '';
+}
+function renderChartShell() {
+  $('accChart').innerHTML = '<div class="card ch-card"><h2>' + esc(t('acc_chart')) + '</h2><div class="chips" id="accScaleBtns">' +
+    ['week', 'month', 'year'].map(k => '<button type="button" class="chip' + (k === accScale ? ' on' : '') + '" data-sc="' + k + '" aria-pressed="' + (k === accScale) + '">' + esc(t('sc_' + k)) + '</button>').join('') +
+    '</div><div class="acc-sel" id="accSel"></div><div id="accSvg"></div></div>';
+}
+async function loadChart() {
+  const req = ++accChartReq;
+  try {
+    const r = await api('getRevenueSeries', { scale: accScale }, true, { silent: true });
+    if (req !== accChartReq) return;
+    accSeries = r; accSel = r.points.length - 1; drawChart();
+  } catch (e) { if (req === accChartReq) $('accSel').textContent = errText(e); }
+}
+$('accChart').addEventListener('click', e => {
+  const sc = e.target.closest('[data-sc]');
+  if (sc) { accScale = sc.dataset.sc; document.querySelectorAll('#accScaleBtns .chip').forEach(b => { const on = b.dataset.sc === accScale; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); loadChart(); return; }
+  const hb = e.target.closest('[data-ci]'); if (hb && accSeries) { accSel = +hb.dataset.ci; drawChart(); }
+});
+const _accHook = Router.hooks.accounts;
+Router.hooks.accounts = p => { _accHook(p); if (Session.get() && Session.get().user.role === 'admin') { renderChartShell(); loadChart(); } };
+
+/* ========== Clinic accounts · Stage 6c: clinic reports tile + report page (admin) ========== */
+var rpData = null, rpPeriod = 'day', rpOpenTile = false;
+function renderReportsTile() {
+  $('accReports').innerHTML = '<div class="dx-ex' + (rpOpenTile ? ' open' : '') + '"><button type="button" class="h" aria-expanded="' + rpOpenTile + '"><span>' + esc(t('rp_tile')) + '</span><span class="n"></span>' + CHEV + '</button>' +
+    '<div class="b"><div class="rp-opts">' + ['day', 'week', 'month'].map(k => '<button type="button" class="rp-opt" data-rp="' + k + '">' + esc(t('rp_' + k)) + CHEV + '</button>').join('') + '</div></div></div>';
+}
+$('accReports').addEventListener('click', e => {
+  const o = e.target.closest('[data-rp]'); if (o) { Router.go('accReport', { period: o.dataset.rp }); return; }
+  if (e.target.closest('.dx-ex > .h')) { rpOpenTile = !rpOpenTile; renderReportsTile(); }
+});
+const _accHook2 = Router.hooks.accounts;
+Router.hooks.accounts = p => { _accHook2(p); if (Session.get() && Session.get().user.role === 'admin') renderReportsTile(); };
+
+const rpRangeText = d => d.period === 'day' ? accDayLabel(d.from) : t('rp_from') + ' ' + accDayLabel(d.from) + ' ' + t('rp_to') + ' ' + accDayLabel(d.to);
+function renderReport() {
+  const d = rpData; if (!d) return;
+  const egp = n => fmtNum(n) + ' ' + t('egp'), kv = (k, v, big) => '<div class="kv' + (big ? ' big' : '') + '"><span>' + esc(t(k)) + '</span><span>' + esc(v) + '</span></div>', li = (a, b) => '<div class="rp-li"><span>' + a + '</span><span>' + esc(b) + '</span></div>';
+  $('rpTitle').textContent = t('rp_title_' + d.period); $('rpRange').textContent = rpRangeText(d);
+  const ty = d.types, nVisits = ty.exam + ty.consult + ty.follow;
+  const sec = (title, body) => '<div class="card rp-sec"><h3>' + esc(title) + '</h3>' + body + '</div>';
+  $('rpBody').innerHTML =
+    sec(t('rp_fin'), kv('rp_revenue', egp(d.totals.revenue)) + kv('rp_doc_share', egp(d.totals.doctorShare)) + kv('rp_cons_cost', egp(d.totals.consumables)) + kv('rp_net', egp(d.totals.net), true)) +
+    sec(t('rp_counts'), kv('rp_visits', fmtNum(nVisits)) + kv('rp_exam', fmtNum(ty.exam)) + kv('rp_consult', fmtNum(ty.consult)) + kv('rp_follow', fmtNum(ty.follow)) + kv('rp_sessions_n', fmtNum(d.totals.sessionsCount)) + (ty.sessOnly ? kv('rp_sess_only', fmtNum(ty.sessOnly)) : '')) +
+    sec(t('rp_sessions'), d.sessions.length ? d.sessions.map(x => li(esc(x.name) + ' <span class="rp-sub">× ' + esc(fmtNum(x.count)) + '</span>', egp(x.total))).join('') : '<p>' + esc(t('rp_sess_none')) + '</p>') +
+    sec(t('rp_cons'), d.consumables.length ? d.consumables.map(x => li(esc(x.name) + ' <span class="rp-sub">× ' + esc(fmtNum(x.qty)) + ' ' + esc(x.unit) + '</span>', egp(x.total))).join('') : '<p>' + esc(t('rp_cons_none')) + '</p>') +
+    sec(t('rp_doctors'), d.doctors.map(x => '<div class="rp-sec"><b>' + esc(x.name) + '</b>' + kv('acc_visits', fmtNum(x.visits)) + kv('rp_sess_count', fmtNum(x.sessionsCount)) + kv('acc_dr_rev', egp(x.revenue)) +
+      kv('acc_share_fee', egp(x.shareFee) + ' (' + fmtNum(x.pctFee) + '%)') + kv('acc_share_sess', egp(x.shareSession) + ' (' + fmtNum(x.pctSession) + '%)') + kv('acc_share', egp(x.share), true) + '</div>').join(''));
+}
+async function loadReport() {
+  $('rpErr').textContent = ''; $('rpBody').innerHTML = '<p>' + esc(t('loading')) + '</p>'; $('rpTitle').textContent = t('rp_title_' + rpPeriod); $('rpRange').textContent = ''; rpData = null;
+  try { rpData = await api('getClinicReport', { period: rpPeriod }, true, { silent: true }); renderReport(); }
+  catch (e) { $('rpBody').innerHTML = ''; $('rpErr').textContent = errText(e); }
+}
+Router.hooks.accReport = p => {
+  const s = Session.get(); if (!s || s.user.role !== 'admin') { Router.go('home', null, true); return; }
+  rpPeriod = (p && p.period) || rpPeriod; loadReport();
+};
+$('rpBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else Router.go('accounts', null, true); };
+
+/* ========== Clinic accounts · Stage 6d: share (PDF) + print of the report ========== */
+/* Light, A4-width markup used by BOTH the print view and the PDF, so they are identical. Blocks (.blk) are the only places a PDF page may break. */
+const PF_CSS = '.pf{width:794px;box-sizing:border-box;padding:28px 36px;background:#fff;color:#1a1a1a;font-family:"Noto Naskh Arabic","Segoe UI",Tahoma,Arial,sans-serif;font-size:14px;line-height:1.6}' +
+  '.pf .ap{color:#777;font-size:12px}.pf h1{font-size:24px;margin:2px 0;color:#8a6a2c}.pf .rg{color:#666;font-size:12.5px}.pf .hd{margin-bottom:14px}' +
+  '.pf .blk{margin:0 0 12px;padding:10px 14px;border:1px solid #e3d6b8;border-radius:10px;page-break-inside:avoid;break-inside:avoid}' +
+  '.pf h2.sec{font-size:17px;margin:0 0 8px;color:#1a1a1a}.pf h3{margin:0 0 6px;font-size:15.5px;color:#8a6a2c}' +
+  '.pf .r{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-top:1px solid #eee}.pf h3+.r,.pf h2+h3+.r{border-top:0}' +
+  '.pf .r .v{color:#8a6a2c;white-space:nowrap;font-weight:700}.pf .r.big{font-weight:800}.pf .s{color:#777;font-size:12px}';
+const rpDir = () => lang === 'en' ? 'ltr' : 'rtl';
+function rpMarkup(d) {
+  const egp = n => fmtNum(n) + ' ' + t('egp'), r = (lbl, v, big) => '<div class="r' + (big ? ' big' : '') + '"><span>' + lbl + '</span><span class="v">' + esc(v) + '</span></div>', blk = (title, body, pre) => '<div class="blk">' + (pre || '') + '<h3>' + esc(title) + '</h3>' + body + '</div>';
+  const ty = d.types, nV = ty.exam + ty.consult + ty.follow, none = k => '<div class="s">' + esc(t(k)) + '</div>';
+  let o = '<div class="pf" dir="' + rpDir() + '"><style>' + PF_CSS + '</style><div class="hd"><div class="ap">' + esc(document.title) + '</div><h1>' + esc(t('rp_title_' + d.period)) + '</h1><div class="rg">' + esc(rpRangeText(d)) + '</div><div class="rg">' + esc(t('rp_gen')) + ': ' + esc(new Date().toLocaleString(lang === 'en' ? 'en-GB' : 'ar-EG')) + '</div></div>';
+  o += blk(t('rp_fin'), r(esc(t('rp_revenue')), egp(d.totals.revenue)) + r(esc(t('rp_doc_share')), egp(d.totals.doctorShare)) + r(esc(t('rp_cons_cost')), egp(d.totals.consumables)) + r(esc(t('rp_net')), egp(d.totals.net), true));
+  o += blk(t('rp_counts'), r(esc(t('rp_visits')), fmtNum(nV)) + r(esc(t('rp_exam')), fmtNum(ty.exam)) + r(esc(t('rp_consult')), fmtNum(ty.consult)) + r(esc(t('rp_follow')), fmtNum(ty.follow)) + r(esc(t('rp_sessions_n')), fmtNum(d.totals.sessionsCount)) + (ty.sessOnly ? r(esc(t('rp_sess_only')), fmtNum(ty.sessOnly)) : ''));
+  o += blk(t('rp_sessions'), d.sessions.length ? d.sessions.map(x => r(esc(x.name) + ' <span class="s">× ' + esc(fmtNum(x.count)) + '</span>', egp(x.total))).join('') : none('rp_sess_none'));
+  o += blk(t('rp_cons'), d.consumables.length ? d.consumables.map(x => r(esc(x.name) + ' <span class="s">× ' + esc(fmtNum(x.qty)) + ' ' + esc(x.unit) + '</span>', egp(x.total))).join('') : none('rp_cons_none'));
+  d.doctors.forEach((x, i) => { o += blk(x.name, r(esc(t('acc_visits')), fmtNum(x.visits)) + r(esc(t('rp_sess_count')), fmtNum(x.sessionsCount)) + r(esc(t('acc_dr_rev')), egp(x.revenue)) +
+    r(esc(t('acc_share_fee')), egp(x.shareFee) + ' (' + fmtNum(x.pctFee) + '%)') + r(esc(t('acc_share_sess')), egp(x.shareSession) + ' (' + fmtNum(x.pctSession) + '%)') + r(esc(t('acc_share')), egp(x.share), true), i === 0 ? '<h2 class="sec">' + esc(t('rp_doctors')) + '</h2>' : ''); });
+  return o + '</div>';
+}
+
+/* --- minimal PDF writer: one full-page JPEG per page (no libraries; Arabic stays correct because the browser did the text shaping) --- */
+function pdfFromJpegs(pages) {
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const push = b => { const u = typeof b === 'string' ? enc.encode(b) : b; parts.push(u); len += u.length; };
+  const W = 595.28, Hh = 841.89, n = pages.length, N = 2 + 3 * n;
+  push('%PDF-1.4\n'); push(Uint8Array.of(0x25, 0xE2, 0xE3, 0xCF, 0xD3, 10));
+  const obj = (id, fn) => { offs[id] = len; push(id + ' 0 obj\n'); fn(); push('endobj\n'); };
+  obj(1, () => push('<< /Type /Catalog /Pages 2 0 R >>\n'));
+  obj(2, () => push('<< /Type /Pages /Count ' + n + ' /Kids [' + pages.map((_, i) => (5 + 3 * i) + ' 0 R').join(' ') + '] >>\n'));
+  pages.forEach((p, i) => {
+    const img = 3 + 3 * i, con = 4 + 3 * i, pg = 5 + 3 * i, c = 'q ' + W + ' 0 0 ' + Hh + ' 0 0 cm /Im0 Do Q';
+    obj(img, () => { push('<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.bytes.length + ' >>\nstream\n'); push(p.bytes); push('\nendstream\n'); });
+    obj(con, () => push('<< /Length ' + c.length + ' >>\nstream\n' + c + '\nendstream\n'));
+    obj(pg, () => push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + Hh + '] /Resources << /XObject << /Im0 ' + img + ' 0 R >> >> /Contents ' + con + ' 0 R >>\n'));
+  });
+  const xref = len;
+  push('xref\n0 ' + (N + 1) + '\n0000000000 65535 f \n');
+  for (let i = 1; i <= N; i++) push(String(offs[i]).padStart(10, '0') + ' 00000 n \n');
+  push('trailer\n<< /Size ' + (N + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF');
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+/* Renders the report markup to JPEG pages (A4), breaking only between blocks. */
+async function rpToPdf(d) {
+  const PW = 794, PH = 1123, M = 30, UH = PH - 2 * M, S = 2;
+  const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + PW + 'px;pointer-events:none';
+  host.innerHTML = rpMarkup(d); document.body.appendChild(host);
+  const root = host.firstChild, r0 = root.getBoundingClientRect(), H = Math.ceil(r0.height);
+  const bottoms = [...root.querySelectorAll('.blk')].map(b => Math.ceil(b.getBoundingClientRect().bottom - r0.top) + 5);
+  const xml = new XMLSerializer().serializeToString(root); host.remove();
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + PW + '" height="' + H + '"><foreignObject x="0" y="0" width="' + PW + '" height="' + H + '">' + xml + '</foreignObject></svg>';
+  const img = new Image();
+  await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+  const full = document.createElement('canvas'); full.width = PW * S; full.height = H * S;
+  const fc = full.getContext('2d'); fc.fillStyle = '#fff'; fc.fillRect(0, 0, full.width, full.height); fc.drawImage(img, 0, 0, full.width, full.height);
+  const pages = []; let start = 0;
+  while (start < H - 1) {
+    let end = start + UH;
+    if (end >= H) end = H; else { const cand = bottoms.filter(b => b <= end && b > start + 120); if (cand.length) end = cand[cand.length - 1]; }
+    const pc = document.createElement('canvas'); pc.width = PW * S; pc.height = PH * S;
+    const c = pc.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, pc.width, pc.height);
+    c.drawImage(full, 0, start * S, PW * S, (end - start) * S, 0, M * S, PW * S, (end - start) * S);
+    const b64 = pc.toDataURL('image/jpeg', .88).split(',')[1], bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    pages.push({ bytes, w: pc.width, h: pc.height }); start = end;
+  }
+  return pdfFromJpegs(pages);
+}
+var rpBusy = false;
+async function rpShare() {
+  if (!rpData || rpBusy) return;
+  rpBusy = true; const b = $('rpShareBtn'); if (b) b.disabled = true; toast(t('rp_pdf_busy'));
+  try {
+    const blob = await rpToPdf(rpData), name = 'clinic-report-' + rpData.period + '-' + rpData.to + '.pdf', file = new File([blob], name, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: t('rp_title_' + rpData.period) }); } catch (e) { if (!e || e.name !== 'AbortError') throw e; }
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast(t('rp_downloaded'));
+    }
+  } catch (e) { toast(t('rp_pdf_fail')); }
+  finally { rpBusy = false; const b2 = $('rpShareBtn'); if (b2) b2.disabled = false; }
+}
+function rpPrintNow() { if (!rpData) return; $('rpPrint').innerHTML = rpMarkup(rpData); window.print(); }
+const FAB_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.7l6.8-4.4M8.6 13.3l6.8 4.4"/></svg>';
+const FAB_PRINT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="9" rx="2"/><path d="M7 14h10v7H7z"/></svg>';
+function renderReportFab() {
+  $('rpFab').innerHTML = rpData ? '<button type="button" class="fab" id="rpPrintBtn" aria-label="' + esc(t('rp_print')) + '">' + FAB_PRINT + '</button><button type="button" class="fab" id="rpShareBtn" aria-label="' + esc(t('rp_share')) + '">' + FAB_SHARE + '</button>' : '';
+}
+$('rpFab').addEventListener('click', e => { if (e.target.closest('#rpShareBtn')) rpShare(); else if (e.target.closest('#rpPrintBtn')) rpPrintNow(); });
+const _renderReport = renderReport;
+renderReport = function () { _renderReport(); renderReportFab(); };
+const _loadReport = loadReport;
+loadReport = async function () { $('rpFab').innerHTML = ''; await _loadReport(); };
+
+/* ========== Clinic accounts · Stage 7: doctor's own accounts ========== */
+var daPeriod = 'day', daReq = 0;
+function renderDaPeriods() {
+  $('daPeriods').innerHTML = ['day', 'week', 'month'].map(k => '<button type="button" class="chip' + (k === daPeriod ? ' on' : '') + '" data-dp="' + k + '" aria-pressed="' + (k === daPeriod) + '">' + esc(t('dp_' + k)) + '</button>').join('');
+}
+async function loadDocAccounts() {
+  const req = ++daReq; $('daErr').textContent = ''; $('daRev').textContent = '…'; $('daNet').textContent = '…'; $('daBody').innerHTML = '';
+  renderDaPeriods();
+  try {
+    const d = await api('getMyAccounts', { period: daPeriod }, true, { silent: true });
+    if (req !== daReq) return;
+    const x = d.doctor, ty = d.types, egp = n => fmtNum(n) + ' ' + t('egp'), kv = (k, v, big) => '<div class="kv' + (big ? ' big' : '') + '"><span>' + esc(t(k)) + '</span><span>' + esc(v) + '</span></div>';
+    $('daRev').textContent = fmtNum(x.revenue); $('daNet').textContent = fmtNum(x.share);
+    $('daRange').textContent = d.period === 'day' ? t('acc_today') + ' — ' + accDayLabel(d.from) : t('rp_from') + ' ' + accDayLabel(d.from) + ' ' + t('rp_to') + ' ' + accDayLabel(d.to);
+    const sec = (title, body) => '<div class="card rp-sec"><h3>' + esc(title) + '</h3>' + body + '</div>';
+    $('daBody').innerHTML =
+      sec(t('da_did'), kv('acc_visits', fmtNum(x.visits)) + kv('rp_exam', fmtNum(ty.exam)) + kv('rp_consult', fmtNum(ty.consult)) + kv('rp_follow', fmtNum(ty.follow)) + kv('rp_sessions_n', fmtNum(x.sessionsCount)) + (ty.sessOnly ? kv('rp_sess_only', fmtNum(ty.sessOnly)) : '')) +
+      (d.sessions.length ? sec(t('rp_sessions'), d.sessions.map(s => '<div class="rp-li"><span>' + esc(s.name) + ' <span class="rp-sub">× ' + esc(fmtNum(s.count)) + '</span></span><span>' + esc(egp(s.total)) + '</span></div>').join('')) : '') +
+      sec(t('da_rev_split'), kv('da_fee_rev', egp(x.fee)) + kv('da_sess_rev', egp(x.sessionsRevenue)) + kv('acc_share_fee', egp(x.shareFee) + ' (' + fmtNum(x.pctFee) + '%)') + kv('acc_share_sess', egp(x.shareSession) + ' (' + fmtNum(x.pctSession) + '%)') + kv('acc_share', egp(x.share), true));
+  } catch (e) { if (req === daReq) { $('daRev').textContent = '0'; $('daNet').textContent = '0'; $('daErr').textContent = errText(e); } }
+}
+Router.hooks.docAccounts = () => {
+  const s = Session.get(); if (!s || s.user.role !== 'doctor') { Router.go('home', null, true); return; }
+  loadDocAccounts();
+};
+$('daPeriods').addEventListener('click', e => { const b = e.target.closest('[data-dp]'); if (b) { daPeriod = b.dataset.dp; loadDocAccounts(); } });
+$('daBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else Router.go('portal', null, true); };
+$('dAcc').onclick = () => Router.go('docAccounts');
+
+/* ========== Announcements ========== */
+var annItems = [], annOpenId = '';
+const annDate = iso => { try { return new Date(iso).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long' }); } catch (e) { return ''; } };
+/* Home ticker: every announcement, a star between them, scrolling endlessly (the sequence is doubled so the loop has no gap). */
+function setupAnn(items) {
+  annItems = items || []; const bar = $('annBar');
+  if (!annItems.length) { bar.classList.add('hidden'); return; }
+  const half = annItems.map(a => '<span class="it" dir="auto">' + esc(a.text.replace(/\s+/g, ' ')) + '</span><span class="st" aria-hidden="true">★</span>').join('');
+  $('annTrack').innerHTML = '<span class="ann-one" style="display:inline-flex">' + half + '</span><span class="ann-dup" aria-hidden="true" style="display:inline-flex">' + half + '</span>';
+  const chars = annItems.reduce((n, a) => n + a.text.length + 4, 0);
+  bar.style.setProperty('--ann-dur', Math.max(14, Math.round(chars * 0.24)) + 's');
+  bar.classList.remove('hidden');
+}
+function annPopup() {
+  if (!annItems.length) return;
+  const wa = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
+  const draw = () => annItems.map(a => '<div class="an-li' + (a.id === annOpenId ? ' open' : '') + '" data-an="' + esc(a.id) + '"><button type="button" class="h" aria-expanded="' + (a.id === annOpenId) + '"><span class="tx" dir="auto">' + esc(a.text) + '</span><small>' + esc(annDate(a.createdAt)) + '</small></button>' +
+    '<div class="b"><button type="button" class="an-wa" data-anwa="' + esc(a.id) + '">' + wa + esc(t('an_wa')) + '</button></div></div>').join('');
+  annOpenId = '';
+  openModal('<h2 style="margin-top:0">' + esc(t('an_popup')) + '</h2><div id="anPopList" style="max-height:60vh;overflow-y:auto">' + draw() + '</div><button class="btn ghost" style="margin-top:12px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  $('anPopList').addEventListener('click', e => {
+    const w = e.target.closest('[data-anwa]');
+    if (w) { const a = annItems.filter(x => x.id === w.dataset.anwa)[0]; if (a) openWhatsApp(t('an_wa_msg').replace('%s', a.text.replace(/\s+/g, ' ').slice(0, 200))); return; }
+    const h = e.target.closest('.an-li > .h'); if (!h) return;
+    const id = h.parentNode.dataset.an; annOpenId = annOpenId === id ? '' : id;
+    $('anPopList').innerHTML = draw();
+  });
+}
+$('annBar').addEventListener('click', annPopup);
+$('annBar').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); annPopup(); } });
+
+/* Admin composer (bottom of the admin portal) */
+async function loadAdminAnn() {
+  try {
+    const r = await api('listAnnouncements', {}, false, { silent: true }), box = $('anList');
+    box.innerHTML = r.items.length ? '<h3 style="margin:14px 0 2px;font-size:14px">' + esc(t('an_recent')) + '</h3>' + r.items.map(a => '<div class="an-row"><span dir="auto">' + esc(a.text) + '<small>' + esc(annDate(a.createdAt)) + '</small></span><button type="button" data-andel="' + esc(a.id) + '" aria-label="×">' + X_SVG + '</button></div>').join('') : '';
+  } catch (e) {}
+}
+$('anText').addEventListener('input', () => { $('anCnt').textContent = $('anText').value.length + '/300'; });
+$('anPub').onclick = async () => {
+  const text = $('anText').value.trim(); $('anErr').textContent = '';
+  if (text.length < 3) { $('anErr').textContent = t('an_min'); return; }
+  $('anPub').disabled = true;
+  try { await api('publishAnnouncement', { text }); $('anText').value = ''; $('anCnt').textContent = '0/300'; toast(t('an_published')); loadAdminAnn(); }
+  catch (e) { $('anErr').textContent = errText(e); }
+  $('anPub').disabled = false;
+};
+$('anList').addEventListener('click', e => {
+  const b = e.target.closest('[data-andel]'); if (!b) return; const id = b.dataset.andel;
+  openModal('<h2 style="margin-top:0">' + esc(t('an_del_q')) + '</h2><p class="err" id="xErr" role="alert"></p><button class="btn" id="xYes">' + esc(t('cs_delete')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  $('xYes').onclick = async () => { $('xYes').disabled = true; try { await api('deleteAnnouncement', { id }); closeModal(); toast(t('an_deleted')); loadAdminAnn(); } catch (er) { $('xErr').textContent = errText(er); $('xYes').disabled = false; } };
+});
+const _rpAnn = renderPortal; renderPortal = function () { _rpAnn(); const s = Session.get(); if (s && s.user.role === 'admin') loadAdminAnn(); };
 </script>
 </body>
 </html>
