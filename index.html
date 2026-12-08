@@ -284,11 +284,11 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 .rp-li{display:flex;gap:8px;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:13.5px}.rp-li:first-of-type{border-top:0}
 .rp-li span:first-child{min-width:0;overflow-wrap:anywhere}.rp-li span:last-child{flex:none;color:var(--gold);font-weight:700}
 .rp-sub{color:var(--muted);font-size:12px}
-#accReport{padding-bottom:96px}
+#accReport{padding-bottom:96px}body.has-nav #accReport{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px) + 96px)}
 
 /* ===== Clinic accounts: report share / print (stage 6d) ===== */
 #rpFab{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);inset-inline-end:16px;display:flex;gap:12px;z-index:30}
-#rpFab:empty{display:none}
+#rpFab:empty{display:none}body.has-nav #rpFab{bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px) + 16px)}
 .fab{width:54px;height:54px;border-radius:50%;border:0;background:var(--grad-gold);color:var(--on-gold);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);padding:0}
 .fab svg{width:24px;height:24px}.fab:disabled{opacity:.6;cursor:default}
 #rpPrint{display:none}
@@ -311,7 +311,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 .ann-win{flex:1;min-width:0;overflow:hidden}
 .ann-track{display:inline-flex;white-space:nowrap;will-change:transform;animation:annScroll var(--ann-dur,20s) linear infinite}
 .ann-track .it{padding:0 4px 0 12px;font-weight:800;font-size:14.5px}.ann-track .st{padding:0 10px;font-size:15px;opacity:.9}
-@keyframes annScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes annScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}@keyframes annScrollRtl{from{transform:translateX(-50%)}to{transform:translateX(0)}}.ann-track{animation-name:annScrollRtl}
 @keyframes annGlow{0%,100%{box-shadow:0 4px 14px rgba(217,168,91,.30)}50%{box-shadow:0 4px 22px rgba(217,168,91,.65)}}
 @keyframes annShake{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-14deg)}82%{transform:rotate(12deg)}88%{transform:rotate(-8deg)}94%{transform:rotate(5deg)}}
 @media (prefers-reduced-motion:reduce){.ann,.ann-badge svg{animation:none}.ann-track{animation:none}.ann-dup{display:none}.ann-win{overflow:hidden}.ann-track .it{max-width:70vw;overflow:hidden;text-overflow:ellipsis}}
