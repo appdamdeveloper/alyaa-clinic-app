@@ -717,9 +717,12 @@ Object.assign(I18N.ar, { da_title:'حسابات الطبيب', da_revenue:'إج�
 Object.assign(I18N.en, { da_title:'My accounts', da_revenue:'Total revenue', da_did:'What I did', dp_day:'Today', dp_week:'Last 7 days', dp_month:'Last 30 days', da_rev_split:'Revenue breakdown', da_fee_rev:'Exams revenue', da_sess_rev:'Sessions revenue', da_my_share:'My share' });
 Object.assign(I18N.ar, { an_title:'نشر إعلان', an_ph:'اكتب نص الإعلان هنا…', an_publish:'نشر', an_published:'تم نشر الإعلان وإرسال الإشعار', an_open:'عرض الإعلانات', an_popup:'الإعلانات', an_none:'لا توجد إعلانات', an_wa:'اسأل عبر واتساب', an_wa_msg:'محتاج أعرف عن عرض: «%s»', an_del_q:'حذف هذا الإعلان؟', an_deleted:'تم حذف الإعلان', an_min:'اكتب نص الإعلان (3 أحرف على الأقل)', an_recent:'آخر الإعلانات' });
 Object.assign(I18N.ar, { push_already:'الإشعارات مفعّلة بالفعل ✅', push_unsupported:'الإشعارات مش مدعومة على الجهاز ده (ثبّت التطبيق الأول)', qa_pop:'أسئلة العملاء' });
+Object.assign(I18N.ar, { pharma_tile:'زيارات شركات الأدوية', pharma_name:'الإسم', pharma_company:'الشركة', pharma_job:'الوظيفة', pharma_msg:'الرسالة', pharma_ph:'اكتب رسالتك (حتى 50 كلمة)', pharma_send:'إرسال', pharma_sent:'تم إرسال طلب الزيارة', e_pharma:'اكتب الإسم والشركة والوظيفة', e_pharma_words:'الرسالة لازم تكون 50 كلمة أو أقل', n_pharma:'زيارة شركة أدوية' });
 Object.assign(I18N.en, { an_title:'Publish an announcement', an_ph:'Write the announcement text here…', an_publish:'Publish', an_published:'Announcement published and notification sent', an_open:'Show announcements', an_popup:'Announcements', an_none:'No announcements', an_wa:'Ask on WhatsApp', an_wa_msg:'I would like to know about the offer: “%s”', an_del_q:'Delete this announcement?', an_deleted:'Announcement deleted', an_min:'Write the announcement (at least 3 characters)', an_recent:'Recent announcements' });
 Object.assign(I18N.en, { push_already:'Notifications are already enabled ✅', push_unsupported:'Notifications are not supported on this device (install the app first)', qa_pop:'Clients’ questions' });
+Object.assign(I18N.en, { pharma_tile:'Pharma company visits', pharma_name:'Name', pharma_company:'Company', pharma_job:'Job title', pharma_msg:'Message', pharma_ph:'Write your message (up to 50 words)', pharma_send:'Send', pharma_sent:'Visit request sent', e_pharma:'Enter your name, company and job title', e_pharma_words:'The message must be 50 words or fewer', n_pharma:'Pharma company visit' });
 const SERVER_ERR_EN = {
+  'اكتب الإسم والشركة والوظيفة': 'Enter your name, company and job title', 'الرسالة لازم تكون 50 كلمة أو أقل': 'The message must be 50 words or fewer', 'طلبات كتير في وقت قصير، حاول بعد شوية': 'Too many requests in a short time, please try again shortly',
   'اسم المستهلك مطلوب': 'Consumable name is required', 'الوحدة مطلوبة': 'Unit is required', 'سعر المستهلك غير صحيح': 'Invalid consumable price', 'المستهلك غير موجود': 'Consumable not found', 'اسم الجلسة مطلوب': 'Session name is required', 'سعر الجلسة غير صحيح': 'Invalid session price', 'الجلسة غير موجودة': 'Session not found', 'نوع الحجز غير صحيح': 'Invalid booking type', 'نص الإعلان مطلوب': 'Announcement text is required', 'نص الإعلان طويل جداً': 'Announcement is too long', 'الإعلان غير موجود': 'Announcement not found', 'التاريخ غير صحيح': 'Invalid date', 'الكمية غير صحيحة': 'Invalid quantity', 'بيانات غير صحيحة': 'Invalid data', 'سعر الاستشارة غير صحيح': 'Invalid consultation price', 'سعر المتابعة غير صحيح': 'Invalid follow-up price', 'نسبة الكشف غير صحيحة': 'Invalid exam percentage', 'نسبة الجلسات غير صحيحة': 'Invalid sessions percentage',
   'لازم الإسم ثلاثي': 'Please enter your full three-part name',
   'الحالة غير صحيحة': 'Invalid status',
@@ -1002,7 +1005,7 @@ function renderPortal() {
   const u = s.user, r = u.role;
   $('pPatient').classList.toggle('hidden', r !== 'patient'); $('pAdmin').classList.toggle('hidden', r !== 'admin');
   $('pDoc').classList.toggle('hidden', r !== 'doctor'); $('pAsst').classList.toggle('hidden', r !== 'assistant');
-  $('bellBtn').classList.toggle('hidden', !(r === 'patient' || r === 'admin'));
+  $('bellBtn').classList.toggle('hidden', !(r === 'patient' || r === 'admin' || r === 'doctor' || r === 'assistant'));
   if (r === 'admin') $('paName').textContent = u.name;
   if (r === 'doctor') $('pdName').textContent = u.name;
   if (r === 'assistant') $('pasName').textContent = u.name;
@@ -1013,14 +1016,28 @@ Router.hooks.portal = () => {
   const s = Session.get(); if (!s) { Router.go('home', null, true); return; }
   renderPortal();
   refreshSession().then(renderPortal);          // fresh balances from the server
-  if (s.user.role === 'patient' || s.user.role === 'admin') loadNotifs().catch(() => {});
+  if (['patient', 'admin', 'doctor', 'assistant'].includes(s.user.role)) loadNotifs().catch(() => {});
   if (s.user.role === 'doctor') loadDoctorQueue();
 };
 let notifs = [], unread = 0, unreadAt = 0;
 const fmtTime = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString(lang === 'en' ? 'en-GB' : 'ar-EG', { dateStyle: 'short', timeStyle: 'short' }); };
-function setBadge(n) { unread = n; const b = $('bellBadge'); b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n); navBadge(); }
-async function loadNotifs() { unreadAt = Date.now(); const r = await api('getNotifications', {}, true, { silent: true }); notifs = r.items; setBadge(r.unread); return r; }
-const nTitle = n => n.type === 'inquiry' ? t('n_inquiry') + (n.inqStatus === 'answered' ? '' : ' • ' + t('st_new')) : n.type === 'inquiry_reply' ? t('n_reply') : n.type === 'pulses' ? t('n_pulses') : n.type === 'points' ? t('n_points') : n.type === 'pkg' ? t('n_pkg') : n.type;
+function setBadge(n) { unread = n; liveLast = n; const b = $('bellBadge'); b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n); navBadge(); }
+let liveLast = -1, liveBusy = false;
+async function loadNotifs() { unreadAt = Date.now(); const r = await api('getNotifications', {}, true, { silent: true }); notifs = r.items; liveLast = r.unread; setBadge(r.unread); return r; }
+/* Live badge: instant through the foreground push (see Push.onMessage) + a light check every 60s while the app is on screen and right when it comes back to the front.
+   If the server keeps failing (e.g. Apps Script daily quota reached) the check backs off to once every 5 minutes after 2 failures in a row, and recovers by itself on the first success. */
+let liveFails = 0, liveNext = 0;
+async function liveCheck() {
+  const s = Session.get();
+  if (!s || liveBusy || Date.now() < liveNext || document.visibilityState !== 'visible' || !['patient', 'admin', 'doctor', 'assistant'].includes(s.user.role)) return;
+  liveBusy = true;
+  try { const r = await api('unreadCount', {}, true, { silent: true }); liveFails = 0; if (r.unread !== liveLast) await loadNotifs(); }
+  catch (e) { if (++liveFails >= 2) liveNext = Date.now() + 300000; } finally { liveBusy = false; }
+}
+setInterval(() => liveCheck(), 60000);
+document.addEventListener('visibilitychange', () => liveCheck()); addEventListener('focus', () => liveCheck());
+addEventListener('online', () => { liveFails = 0; liveNext = 0; liveCheck(); });
+const nTitle = n => n.type === 'pharma' ? t('n_pharma') : n.type === 'inquiry' ? t('n_inquiry') + (n.inqStatus === 'answered' ? '' : ' • ' + t('st_new')) : n.type === 'inquiry_reply' ? t('n_reply') : n.type === 'pulses' ? t('n_pulses') : n.type === 'points' ? t('n_points') : n.type === 'pkg' ? t('n_pkg') : n.type;
 function notifList() {
   nView('<h2 style="margin-top:0">' + esc(t('notifs')) + '</h2>' + (notifs.length ?
     '<div class="nlist">' + notifs.map((n, i) => '<button class="nitem' + (n.read ? '' : ' unread') + '" data-n="' + i + '"><b>' + esc(nTitle(n)) + '</b><small>' + esc((n.patientName ? n.patientName + ' · ' : '') + fmtTime(n.createdAt)) + '</small></button>').join('') + '</div>'
@@ -1033,6 +1050,7 @@ function notifDetail(n) {
   else if (n.type === 'inquiry') body = '<p style="color:var(--muted);margin:0">' + esc(n.patientName) + '</p><p style="margin-top:2px">' + esc(n.question) + '</p>' +
     (n.inqStatus === 'answered' ? '<p style="color:var(--muted);margin:10px 0 0">' + esc(t('the_ans')) + '</p><p style="color:var(--text);margin-top:2px">' + esc(n.answer) + '</p>'
       : '<textarea id="ansText" rows="3" maxlength="1000" placeholder="' + esc(t('ans_ph')) + '"></textarea><p class="err" id="ansErr" role="alert"></p><button class="btn" id="ansBtn">' + esc(t('send_reply')) + '</button>');
+  else if (n.type === 'pharma') body = '<div class="kv"><span>' + esc(t('pharma_name')) + '</span><span>' + esc(n.name) + '</span></div><div class="kv"><span>' + esc(t('pharma_company')) + '</span><span>' + esc(n.company) + '</span></div><div class="kv"><span>' + esc(t('pharma_job')) + '</span><span>' + esc(n.job) + '</span></div>' + (n.message ? '<p dir="auto" style="margin-top:10px;white-space:pre-wrap">' + esc(n.message) + '</p>' : '');
   else if (n.type === 'pkg') body = '<div class="kv"><span>' + esc(t('n_from')) + '</span><span>' + esc(n.fromName) + '</span></div><div class="kv"><span>' + esc(t('n_phone')) + '</span><span dir="ltr">' + esc(n.fromPhone) + '</span></div><div class="kv"><span>' + esc(t('n_pkgname')) + '</span><span>' + esc(pkgName(n.pkg)) + ' · ' + esc(t('pkg_pulses').replace('%s', n.amount)) + '</span></div><div class="kv"><span>' + esc(t('n_status')) + '</span><span>' + esc(t('st_' + n.status)) + '</span></div>';
   else body = '<div class="kv"><span>' + esc(t('n_from')) + '</span><span>' + esc(n.fromName) + '</span></div><div class="kv"><span>' + esc(t('n_amount')) + '</span><span>' + esc(n.amount) + '</span></div><div class="kv"><span>' + esc(t('n_status')) + '</span><span>' + esc(t('st_' + n.status)) + '</span></div>';
   nView('<h2 style="margin-top:0">' + esc(nTitle(n)) + '</h2>' + body + '<div id="nActions"></div><button class="btn ghost" style="margin-top:14px" id="nBack">' + esc(t('q_back')) + '</button>');
@@ -1212,7 +1230,8 @@ const ICONS = {
   contact:'<path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
   doctors:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2.5.7 4 2.5 4 5"/>',
   logout:'<path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M16 17l5-5-5-5M21 12H9"/>',
-  cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'
+  cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  pharma:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M12 11v5M9.5 13.5h5"/>'
 };
 const ico = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[k] + '</svg>';
 let lastFocus = null, clinicWa = null;
@@ -1249,7 +1268,7 @@ function renderNav() {
   }
   navBadge();
   const role = (Session.get() || {}).user && Session.get().user.role;
-  if (role !== 'admin') { unread = 0; unreadAt = 0; }
+  if (!['admin', 'doctor', 'assistant'].includes(role)) { unread = 0; unreadAt = 0; }
   else if (id !== 'portal' && Date.now() - unreadAt > 30000) loadNotifs().catch(() => {});   // keep the admin's badge fresh outside the portal (portal hook loads it itself)
   bn.querySelectorAll('.bn-i').forEach(b => {
     const k = b.dataset.nav, on = k === id || (k === 'doctors' && id === 'doctors') || (k === 'patients' && id === 'patients');
@@ -1277,6 +1296,35 @@ $('bn').addEventListener('click', e => {
   else Router.go(k, null, true);
 });
 
+/* Pharma-company visit request: open to everyone (no account). Message max 50 words (also enforced on the server). */
+const PHARMA_WORDS = 50;
+const wordCount = v => (String(v).match(/\S+/g) || []).length;
+function pharmaModal() {
+  openModal('<h2 style="margin-top:0">' + esc(t('pharma_tile')) + '</h2>' +
+    '<label for="phName">' + esc(t('pharma_name')) + '</label><input id="phName" maxlength="60" dir="auto" autocomplete="off">' +
+    '<label for="phCo">' + esc(t('pharma_company')) + '</label><input id="phCo" maxlength="80" dir="auto" autocomplete="off">' +
+    '<label for="phJob">' + esc(t('pharma_job')) + '</label><input id="phJob" maxlength="60" dir="auto" autocomplete="off">' +
+    '<label for="phMsg">' + esc(t('pharma_msg')) + '</label><textarea id="phMsg" rows="4" dir="auto" placeholder="' + esc(t('pharma_ph')) + '"></textarea>' +
+    '<small id="phCnt" style="color:var(--muted)">0/' + PHARMA_WORDS + '</small>' +
+    '<p class="err" id="phErr" role="alert"></p>' +
+    '<button class="btn" id="phSend">' + esc(t('pharma_send')) + '</button>' +
+    '<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  const msg = $('phMsg');
+  msg.addEventListener('input', () => {
+    if (wordCount(msg.value) > PHARMA_WORDS) msg.value = msg.value.trim().split(/\s+/).slice(0, PHARMA_WORDS).join(' ');
+    $('phCnt').textContent = wordCount(msg.value) + '/' + PHARMA_WORDS;
+  });
+  $('phSend').onclick = async () => {
+    const d = { name: $('phName').value.trim().replace(/\s+/g, ' '), company: $('phCo').value.trim().replace(/\s+/g, ' '), job: $('phJob').value.trim().replace(/\s+/g, ' '), message: msg.value.trim() };
+    $('phErr').textContent = '';
+    if (d.name.length < 2 || d.company.length < 2 || d.job.length < 2) { $('phErr').textContent = t('e_pharma'); return; }
+    if (wordCount(d.message) > PHARMA_WORDS) { $('phErr').textContent = t('e_pharma_words'); return; }
+    $('phSend').disabled = true;
+    try { await api('sendPharmaVisit', d, false); closeModal(); toast(t('pharma_sent')); }
+    catch (e) { $('phErr').textContent = errText(e); $('phSend').disabled = false; }
+  };
+}
+
 function renderDrawer() {
   const s = Session.get(), u = s && s.user;
   const tile = (act, ic, key) => '<button class="tile" data-act="' + act + '">' + ico(ic) + '<span>' + esc(t(key)) + '</span></button>';
@@ -1288,7 +1336,7 @@ function renderDrawer() {
     '<nav class="d-list">' +
       (u ? '' : '<button class="btn" data-act="signin">' + esc(t('login_title')) + '</button>') +
       tile('doctor', 'doctor', 'doctor_login') + tile('assistant', 'assistant', 'assistant_login') + tile('admin', 'admin', 'admin_login') +
-      '<div class="d-sep"></div>' + tile('privacy', 'privacy', 'privacy') + tile('contact', 'contact', 'contact') + tile('doctors', 'doctors', 'doctors') +
+      '<div class="d-sep"></div>' + tile('privacy', 'privacy', 'privacy') + tile('contact', 'contact', 'contact') + tile('pharma', 'pharma', 'pharma_tile') + tile('doctors', 'doctors', 'doctors') +
       (u ? '<div class="d-sep"></div>' + (Push.canShow() ? tile('push', 'bell', 'push_enable') : '') + tile('logout', 'logout', 'logout') : '') +
     '</nav><div class="foot">powered by APP|DAM</div>';
 }
@@ -1344,6 +1392,7 @@ $('drawer').addEventListener('click', e => {
   else if (['doctor', 'assistant', 'admin'].includes(role)) { if (s && s.user.role === role) { closeDrawer(); Router.go('portal'); } else loginModal(role); }
   else if (role === 'privacy') { closeDrawer(); Router.go('privacy'); }
   else if (role === 'contact') openWhatsApp();
+  else if (role === 'pharma') { closeDrawer(); pharmaModal(); }
   else if (role === 'doctors') { closeDrawer(); Router.go('doctors'); }
   else if (role === 'push') Push.enable();
   else if (role === 'logout') { Session.clear(); closeDrawer(); Router.go('home', null, true); }
