@@ -362,6 +362,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
       <input id="lPass" type="password" autocomplete="current-password">
       <p class="err" id="lErr" role="alert"></p>
       <button class="btn" id="lBtn" data-i18n="login_btn"></button>
+      <div style="text-align:center;margin-top:6px"><button class="link" type="button" onclick="forgotPwModal()" data-i18n="forgot_pw"></button></div>
       <div style="text-align:center;margin-top:6px"><button class="link" onclick="Router.go('register')" data-i18n="create_account"></button></div>
     </div>
 
@@ -454,7 +455,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
   </div>
   <div id="pAdmin" class="hidden">
     <div class="card"><h1 id="paName"></h1><p data-i18n="r_admin"></p></div>
-    <div class="agroup"><button class="arow" type="button" id="aAddDoc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg></span><span class="at" data-i18n="add_doctor"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAsst"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11v6M9 14h6"/></svg></span><span class="at" data-i18n="add_assistant"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div><div class="agroup"><button class="arow" type="button" id="aDocs"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v6a4 4 0 0 0 8 0V3M9 13v2a5 5 0 0 0 10 0v-1"/><circle cx="19" cy="12" r="2"/></svg></span><span class="at" data-i18n="all_doctors"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aPatients"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span><span class="at" data-i18n="all_patients"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aRes"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span class="at" data-i18n="rs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="agroup"><button class="arow" type="button" id="aAddDoc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg></span><span class="at" data-i18n="add_doctor"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAsst"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11v6M9 14h6"/></svg></span><span class="at" data-i18n="add_assistant"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAdmin"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 9v6M9 12h6"/></svg></span><span class="at" data-i18n="add_admin"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aResetPw"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg></span><span class="at" data-i18n="rst_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div><div class="agroup"><button class="arow" type="button" id="aDocs"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v6a4 4 0 0 0 8 0V3M9 13v2a5 5 0 0 0 10 0v-1"/><circle cx="19" cy="12" r="2"/></svg></span><span class="at" data-i18n="all_doctors"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aPatients"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span><span class="at" data-i18n="all_patients"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aRes"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span class="at" data-i18n="rs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
     <div class="agroup" id="aClinicGrp"><button class="arow" type="button" id="aCons"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span class="at" data-i18n="cs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aSess"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-4 3-6 6-10z"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/></svg></span><span class="at" data-i18n="ss_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAcc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="at" data-i18n="acc_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
     <div class="card an-admin" id="anBox"><h2 data-i18n="an_title"></h2><textarea id="anText" maxlength="300" rows="3" data-i18n-ph="an_ph"></textarea><div class="an-foot"><span id="anCnt">0/300</span><button class="btn" type="button" id="anPub" data-i18n="an_publish"></button></div><p class="err" id="anErr" role="alert"></p><div id="anList"></div></div>
     <button class="btn ghost" style="margin-top:14px" id="outBtn3" data-i18n="logout"></button>
@@ -718,10 +719,21 @@ Object.assign(I18N.en, { da_title:'My accounts', da_revenue:'Total revenue', da_
 Object.assign(I18N.ar, { an_title:'نشر إعلان', an_ph:'اكتب نص الإعلان هنا…', an_publish:'نشر', an_published:'تم نشر الإعلان وإرسال الإشعار', an_open:'عرض الإعلانات', an_popup:'الإعلانات', an_none:'لا توجد إعلانات', an_wa:'اسأل عبر واتساب', an_wa_msg:'محتاج أعرف عن عرض: «%s»', an_del_q:'حذف هذا الإعلان؟', an_deleted:'تم حذف الإعلان', an_min:'اكتب نص الإعلان (3 أحرف على الأقل)', an_recent:'آخر الإعلانات' });
 Object.assign(I18N.ar, { push_already:'الإشعارات مفعّلة بالفعل ✅', push_unsupported:'الإشعارات مش مدعومة على الجهاز ده (ثبّت التطبيق الأول)', qa_pop:'أسئلة العملاء' });
 Object.assign(I18N.ar, { pharma_tile:'زيارات شركات الأدوية', pharma_name:'الإسم', pharma_company:'الشركة', pharma_job:'الوظيفة', pharma_msg:'الرسالة', pharma_ph:'اكتب رسالتك (حتى 50 كلمة)', pharma_send:'إرسال', pharma_sent:'تم إرسال طلب الزيارة', e_pharma:'اكتب الإسم والشركة والوظيفة', e_pharma_words:'الرسالة لازم تكون 50 كلمة أو أقل', n_pharma:'زيارة شركة أدوية' });
+Object.assign(I18N.ar, { add_admin:'إضافة مدير', ad_name:'اسم المدير', ad_phone:'موبايل المدير (اسم المستخدم)', ad_confirm_q:'تأكيد إضافة المدير؟', ad_added:'تم إضافة المدير' });
+Object.assign(I18N.ar, { chpw_tile:'تغيير كلمة السر', pw_cur:'كلمة السر الحالية', pw_new:'كلمة السر الجديدة', pw_new2:'تأكيد كلمة السر الجديدة', pw_changed:'تم تغيير كلمة السر', e_pw_form:'املأ كل الحقول (الجديدة 8 على الأقل)', e_pw_match:'كلمتا السر الجديدتان غير متطابقتين', rst_title:'إعادة تعيين كلمة سر مستخدم', rst_phone:'موبايل المستخدم', rst_confirm_q:'تأكيد تغيير كلمة سر المستخدم؟', rst_done:'تم تغيير كلمة السر لـ' });
+Object.assign(I18N.ar, { forgot_pw:'نسيت كلمة السر؟', forgot_title:'إرسال طلب إعادة تعيين كلمة السر', forgot_note:'هيتفتح واتساب برسالة جاهزة للعيادة فيها رقم حسابك، دوس إرسال هناك.', forgot_send:'إرسال', forgot_msg:'برجاء إعادة تعيين كلمة السر' });
+Object.assign(I18N.ar, { forgot_phone:'رقم الموبايل المسجّل بيه الحساب', forgot_need:'اكتب رقم الموبايل (11 رقم)' });
 Object.assign(I18N.en, { an_title:'Publish an announcement', an_ph:'Write the announcement text here…', an_publish:'Publish', an_published:'Announcement published and notification sent', an_open:'Show announcements', an_popup:'Announcements', an_none:'No announcements', an_wa:'Ask on WhatsApp', an_wa_msg:'I would like to know about the offer: “%s”', an_del_q:'Delete this announcement?', an_deleted:'Announcement deleted', an_min:'Write the announcement (at least 3 characters)', an_recent:'Recent announcements' });
 Object.assign(I18N.en, { push_already:'Notifications are already enabled ✅', push_unsupported:'Notifications are not supported on this device (install the app first)', qa_pop:'Clients’ questions' });
 Object.assign(I18N.en, { pharma_tile:'Pharma company visits', pharma_name:'Name', pharma_company:'Company', pharma_job:'Job title', pharma_msg:'Message', pharma_ph:'Write your message (up to 50 words)', pharma_send:'Send', pharma_sent:'Visit request sent', e_pharma:'Enter your name, company and job title', e_pharma_words:'The message must be 50 words or fewer', n_pharma:'Pharma company visit' });
+Object.assign(I18N.en, { add_admin:'Add admin', ad_name:'Admin name', ad_phone:'Admin mobile (username)', ad_confirm_q:'Confirm adding this admin?', ad_added:'Admin added' });
+Object.assign(I18N.en, { chpw_tile:'Change password', pw_cur:'Current password', pw_new:'New password', pw_new2:'Confirm new password', pw_changed:'Password changed', e_pw_form:'Fill all fields (new password at least 8)', e_pw_match:'The new passwords do not match', rst_title:'Reset a user’s password', rst_phone:'User mobile', rst_confirm_q:'Confirm changing this user’s password?', rst_done:'Password changed for' });
+Object.assign(I18N.en, { forgot_pw:'Forgot password?', forgot_title:'Send a password reset request', forgot_note:'WhatsApp will open with a ready message (with your account number) to the clinic, just press send there.', forgot_send:'Send', forgot_msg:'برجاء إعادة تعيين كلمة السر' });
+Object.assign(I18N.en, { forgot_phone:'Mobile number of your account', forgot_need:'Enter your mobile number (11 digits)' });
 const SERVER_ERR_EN = {
+  'كلمة السر لازم تكون 8 حروف أو أرقام على الأقل': 'Password must be at least 8 characters',
+  'كلمة السر الحالية غير صحيحة': 'Current password is incorrect', 'كلمة السر الجديدة لازم تختلف عن الحالية': 'The new password must be different from the current one', 'المستخدم غير موجود': 'User not found', 'المستخدم ده لسه ما سجلش حساب': 'This user has not created an account yet', 'مينفعش تغيّر كلمة سر مدير تاني': 'You cannot change another admin’s password',
+  'اسم المدير مطلوب': 'Admin name is required',
   'اكتب الإسم والشركة والوظيفة': 'Enter your name, company and job title', 'الرسالة لازم تكون 50 كلمة أو أقل': 'The message must be 50 words or fewer', 'طلبات كتير في وقت قصير، حاول بعد شوية': 'Too many requests in a short time, please try again shortly',
   'اسم المستهلك مطلوب': 'Consumable name is required', 'الوحدة مطلوبة': 'Unit is required', 'سعر المستهلك غير صحيح': 'Invalid consumable price', 'المستهلك غير موجود': 'Consumable not found', 'اسم الجلسة مطلوب': 'Session name is required', 'سعر الجلسة غير صحيح': 'Invalid session price', 'الجلسة غير موجودة': 'Session not found', 'نوع الحجز غير صحيح': 'Invalid booking type', 'نص الإعلان مطلوب': 'Announcement text is required', 'نص الإعلان طويل جداً': 'Announcement is too long', 'الإعلان غير موجود': 'Announcement not found', 'التاريخ غير صحيح': 'Invalid date', 'الكمية غير صحيحة': 'Invalid quantity', 'بيانات غير صحيحة': 'Invalid data', 'سعر الاستشارة غير صحيح': 'Invalid consultation price', 'سعر المتابعة غير صحيح': 'Invalid follow-up price', 'نسبة الكشف غير صحيحة': 'Invalid exam percentage', 'نسبة الجلسات غير صحيحة': 'Invalid sessions percentage',
   'لازم الإسم ثلاثي': 'Please enter your full three-part name',
@@ -1121,32 +1133,81 @@ function addDoctorConfirm(d) {
   };
 }
 $('aAddDoc').onclick = () => addDoctorForm();
-function addAssistantForm(v) {
-  v = v || {};
-  openModal('<h2 style="margin-top:0">' + esc(t('add_assistant')) + '</h2>' +
-    '<label for="sName">' + esc(t('as_name')) + '</label><input id="sName" autocomplete="off" value="' + esc(v.name || '') + '">' +
-    '<label for="sPhone">' + esc(t('as_phone')) + '</label><input id="sPhone" data-phone maxlength="11" type="tel" inputmode="numeric" dir="ltr" placeholder="01XXXXXXXXX" value="' + esc(v.phone || '') + '">' +
+const STAFF_ADD = {
+  assistant: { title: 'add_assistant', name: 'as_name', phone: 'as_phone', q: 'as_confirm_q', done: 'as_added', act: 'addAssistant' },
+  admin: { title: 'add_admin', name: 'ad_name', phone: 'ad_phone', q: 'ad_confirm_q', done: 'ad_added', act: 'addAdmin' }
+};
+function addAssistantForm(v, role) {
+  v = v || {}; role = role || 'assistant'; const K = STAFF_ADD[role];
+  openModal('<h2 style="margin-top:0">' + esc(t(K.title)) + '</h2>' +
+    '<label for="sName">' + esc(t(K.name)) + '</label><input id="sName" autocomplete="off" value="' + esc(v.name || '') + '">' +
+    '<label for="sPhone">' + esc(t(K.phone)) + '</label><input id="sPhone" data-phone maxlength="11" type="tel" inputmode="numeric" dir="ltr" placeholder="01XXXXXXXXX" value="' + esc(v.phone || '') + '">' +
     '<label for="sPass">' + esc(t('password')) + '</label><input id="sPass" type="password" autocomplete="new-password" value="' + esc(v.password || '') + '">' +
     '<p class="err" id="sErr" role="alert"></p><button class="btn" id="sSave">' + esc(t('d_save')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
   const ph = $('sPhone'); ph.addEventListener('input', () => { ph.value = ph.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''); });
   $('sSave').onclick = () => {
     const d = { name: $('sName').value.trim(), phone: ph.value, password: $('sPass').value };
     if (d.name.length < 2 || d.phone.length < 11 || d.password.length < 8) { $('sErr').textContent = t('e_as_form'); return; }
-    addAssistantConfirm(d);
+    addAssistantConfirm(d, role);
   };
 }
-function addAssistantConfirm(d) {
-  openModal('<h2 style="margin-top:0">' + esc(t('as_confirm_q')) + '</h2>' +
-    [['as_name', d.name], ['as_phone', d.phone]].map(r => '<div class="kv"><span>' + esc(t(r[0])) + '</span><span>' + esc(r[1]) + '</span></div>').join('') +
+function addAssistantConfirm(d, role) {
+  role = role || 'assistant'; const K = STAFF_ADD[role];
+  openModal('<h2 style="margin-top:0">' + esc(t(K.q)) + '</h2>' +
+    [[K.name, d.name], [K.phone, d.phone]].map(r => '<div class="kv"><span>' + esc(t(r[0])) + '</span><span>' + esc(r[1]) + '</span></div>').join('') +
     '<p class="err" id="sErr" role="alert"></p><button class="btn" id="sYes">' + esc(t('d_confirm')) + '</button><button class="btn ghost" style="margin-top:10px" id="sBack">' + esc(t('q_back')) + '</button>');
-  $('sBack').onclick = () => addAssistantForm(d);
+  $('sBack').onclick = () => addAssistantForm(d, role);
   $('sYes').onclick = async () => {
     $('sYes').disabled = true;
-    try { await api('addAssistant', { name: d.name, staffPhone: d.phone, staffPassword: d.password }); openModal('<h2 style="margin-top:0">' + esc(t('as_added')) + '</h2><p>' + esc(d.name) + '</p><button class="btn" style="margin-top:14px" onclick="closeModal()">' + esc(t('close')) + '</button>'); }
+    try { await api(K.act, { name: d.name, staffPhone: d.phone, staffPassword: d.password }); openModal('<h2 style="margin-top:0">' + esc(t(K.done)) + '</h2><p>' + esc(d.name) + '</p><button class="btn" style="margin-top:14px" onclick="closeModal()">' + esc(t('close')) + '</button>'); }
     catch (e) { $('sErr').textContent = errText(e); $('sYes').disabled = false; }
   };
 }
 $('aAddAsst').onclick = () => addAssistantForm();
+$('aAddAdmin').onclick = () => addAssistantForm({}, 'admin');
+
+/* Change my own password (every role): current + new + confirm. The saved session is updated so the app keeps working. */
+function changePwForm() {
+  openModal('<h2 style="margin-top:0">' + esc(t('chpw_tile')) + '</h2>' +
+    '<label for="cpOld">' + esc(t('pw_cur')) + '</label><input id="cpOld" type="password" autocomplete="current-password">' +
+    '<label for="cpNew">' + esc(t('pw_new')) + '</label><input id="cpNew" type="password" autocomplete="new-password">' +
+    '<label for="cpNew2">' + esc(t('pw_new2')) + '</label><input id="cpNew2" type="password" autocomplete="new-password">' +
+    '<p class="err" id="cpErr" role="alert"></p><button class="btn" id="cpSave">' + esc(t('d_save')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  $('cpSave').onclick = async () => {
+    const cur = $('cpOld').value, np = $('cpNew').value, np2 = $('cpNew2').value;
+    if (!cur || np.length < 8) { $('cpErr').textContent = t('e_pw_form'); return; }
+    if (np !== np2) { $('cpErr').textContent = t('e_pw_match'); return; }
+    $('cpSave').disabled = true;
+    try {
+      await api('changePassword', { currentPassword: cur, newPassword: np });
+      const s = Session.get(); if (s) Session.set(s.phone, np, s.user);      // keep the logged-in session valid with the new password
+      closeModal(); toast(t('pw_changed'));
+    } catch (e) { $('cpErr').textContent = errText(e); $('cpSave').disabled = false; }
+  };
+}
+
+/* Admin: set a new password for any user who forgot theirs (by phone). Cannot touch another admin. */
+function resetPwForm(v) {
+  v = v || {};
+  openModal('<h2 style="margin-top:0">' + esc(t('rst_title')) + '</h2>' +
+    '<label for="rpPhone">' + esc(t('rst_phone')) + '</label><input id="rpPhone" data-phone maxlength="11" type="tel" inputmode="numeric" dir="ltr" placeholder="01XXXXXXXXX" value="' + esc(v.phone || '') + '">' +
+    '<label for="rpPass">' + esc(t('pw_new')) + '</label><input id="rpPass" type="password" autocomplete="new-password" value="' + esc(v.password || '') + '">' +
+    '<p class="err" id="rpErr" role="alert"></p><button class="btn" id="rpSave">' + esc(t('d_save')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  const ph = $('rpPhone'); ph.addEventListener('input', () => { ph.value = ph.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''); });
+  $('rpSave').onclick = () => {
+    const d = { phone: ph.value, password: $('rpPass').value };
+    if (d.phone.length < 11 || d.password.length < 8) { $('rpErr').textContent = t('e_as_form'); return; }
+    openModal('<h2 style="margin-top:0">' + esc(t('rst_confirm_q')) + '</h2><div class="kv"><span>' + esc(t('rst_phone')) + '</span><span dir="ltr">' + esc(d.phone) + '</span></div>' +
+      '<p class="err" id="rpErr" role="alert"></p><button class="btn" id="rpYes">' + esc(t('d_confirm')) + '</button><button class="btn ghost" style="margin-top:10px" id="rpBack">' + esc(t('q_back')) + '</button>');
+    $('rpBack').onclick = () => resetPwForm(d);
+    $('rpYes').onclick = async () => {
+      $('rpYes').disabled = true;
+      try { const r = await api('resetPassword', { targetPhone: d.phone, newPassword: d.password }); openModal('<h2 style="margin-top:0">' + esc(t('rst_done')) + '</h2><p>' + esc(r.name) + '</p><button class="btn" style="margin-top:14px" onclick="closeModal()">' + esc(t('close')) + '</button>'); }
+      catch (e) { $('rpErr').textContent = errText(e); $('rpYes').disabled = false; }
+    };
+  };
+}
+$('aResetPw').onclick = () => resetPwForm();
 let nTok = 0, nAnchor = null;
 const nView = html => { $('npop').innerHTML = html; };
 function closeNotifs() { nTok++; $('npopBg').classList.remove('open'); }
@@ -1231,7 +1292,8 @@ const ICONS = {
   doctors:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2.5.7 4 2.5 4 5"/>',
   logout:'<path d="M9 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M16 17l5-5-5-5M21 12H9"/>',
   cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-  pharma:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M12 11v5M9.5 13.5h5"/>'
+  pharma:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M12 11v5M9.5 13.5h5"/>',
+  key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>'
 };
 const ico = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[k] + '</svg>';
 let lastFocus = null, clinicWa = null;
@@ -1337,7 +1399,7 @@ function renderDrawer() {
       (u ? '' : '<button class="btn" data-act="signin">' + esc(t('login_title')) + '</button>') +
       tile('doctor', 'doctor', 'doctor_login') + tile('assistant', 'assistant', 'assistant_login') + tile('admin', 'admin', 'admin_login') +
       '<div class="d-sep"></div>' + tile('privacy', 'privacy', 'privacy') + tile('contact', 'contact', 'contact') + tile('pharma', 'pharma', 'pharma_tile') + tile('doctors', 'doctors', 'doctors') +
-      (u ? '<div class="d-sep"></div>' + (Push.canShow() ? tile('push', 'bell', 'push_enable') : '') + tile('logout', 'logout', 'logout') : '') +
+      (u ? '<div class="d-sep"></div>' + tile('chpw', 'key', 'chpw_tile') + (Push.canShow() ? tile('push', 'bell', 'push_enable') : '') + tile('logout', 'logout', 'logout') : '') +
     '</nav><div class="foot">powered by APP|DAM</div>';
 }
 function openDrawer() {
@@ -1361,11 +1423,26 @@ async function openWhatsApp(msg) {
   catch (e) { toast(t('wa_fail')); }
 }
 
+/* "Forgot password?": opens WhatsApp (the clinic number from the contact link) with a ready message asking to reset the password. */
+function forgotPwModal() {
+  const typed = ($('mPhone') || $('lPhone') || {}).value || '';      // whatever he already typed in the login form
+  openModal('<h2 style="margin-top:0">' + esc(t('forgot_title')) + '</h2><p>' + esc(t('forgot_note')) + '</p>' +
+    '<label for="fpPhone">' + esc(t('forgot_phone')) + '</label><input id="fpPhone" data-phone maxlength="11" type="tel" inputmode="numeric" dir="ltr" placeholder="01XXXXXXXXX" value="' + esc(typed.replace(/\D/g, '').slice(0, 11)) + '">' +
+    '<p class="err" id="fpErr" role="alert"></p>' +
+    '<button class="btn" id="fpSend">' + esc(t('forgot_send')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  const ph = $('fpPhone'); ph.addEventListener('input', () => { ph.value = ph.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''); });
+  $('fpSend').onclick = () => {
+    if (ph.value.length < 11) { $('fpErr').textContent = t('forgot_need'); return; }
+    openWhatsApp(t('forgot_msg') + '\n' + 'رقم الحساب: ' + ph.value); closeModal();
+  };
+}
+
 function loginModal(role, onDone) {
   openModal('<h2 style="margin-top:0">' + esc(role ? t(role + '_login') : t('login_title')) + '</h2>' +
     '<label for="mPhone">' + esc(t('phone')) + '</label><input id="mPhone" data-phone maxlength="11" type="tel" inputmode="numeric" autocomplete="username" dir="ltr" placeholder="01XXXXXXXXX">' +
     '<label for="mPass">' + esc(t('password')) + '</label><input id="mPass" type="password" autocomplete="current-password">' +
     '<p class="err" id="mErr" role="alert"></p><button class="btn" id="mBtn">' + esc(t('login_btn')) + '</button>' +
+    '<div style="text-align:center;margin-top:8px"><button class="link" type="button" onclick="forgotPwModal()">' + esc(t('forgot_pw')) + '</button></div>' +
     (role ? '' : '<div style="text-align:center;margin-top:8px"><button class="link" type="button" id="mReg">' + esc(t('create_account')) + '</button></div>'));
   if (!role) $('mReg').onclick = () => { window.afterReg = onDone || null; closeModal(); closeDrawer(); Router.go('register'); };
   const ph = $('mPhone'); ph.addEventListener('input', () => { ph.value = ph.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''); });
@@ -1395,6 +1472,7 @@ $('drawer').addEventListener('click', e => {
   else if (role === 'pharma') { closeDrawer(); pharmaModal(); }
   else if (role === 'doctors') { closeDrawer(); Router.go('doctors'); }
   else if (role === 'push') Push.enable();
+  else if (role === 'chpw') { closeDrawer(); changePwForm(); }
   else if (role === 'logout') { Session.clear(); closeDrawer(); Router.go('home', null, true); }
 });
 $('drawer').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'avatar') { e.preventDefault(); $('fileIn').click(); } });
