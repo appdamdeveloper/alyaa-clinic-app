@@ -90,15 +90,19 @@ function publicUser_(u) {
 }
 
 function findUser_(phone) {
-  const list = readAll_('Users');
+  return findUserIn_(readAll_('Users'), phone);
+}
+
+/** Same as findUser_ but on an already-read Users list (saves a second sheet read). */
+function findUserIn_(list, phone) {
   const strip = function (x) { return String(x).replace(/^0+/, ''); };   // tolerant to a lost leading 0
   for (let i = 0; i < list.length; i++) if (strip(list[i].phone) === strip(phone)) return list[i];
   return null;
 }
 
 /** Verifies phone+password sent with a request, optionally restricts roles. Use in every protected handler. */
-function auth_(req, roles) {
-  const u = findUser_(normPhone_(req.phone));
+function auth_(req, roles, users) {
+  const u = users ? findUserIn_(users, normPhone_(req.phone)) : findUser_(normPhone_(req.phone));
   if (!u || hash_(String(req.password || ''), String(u.salt)) !== String(u.passwordHash)) throw new Error('رقم الموبايل أو كلمة المرور غير صحيحة');
   if (roles && roles.indexOf(u.role) === -1) throw new Error('غير مصرح لك بهذه العملية');
   return u;
@@ -892,9 +896,11 @@ function normName_(s) {
 }
 
 /** admin / assistant: every patient. doctor: only patients who have a reservation or a visit with him.
- *  {q?: search text (name or phone), limit?: 1-200 (default 100)}. Sorted by name. Never returns hashes. */
+ *  {q?: search text (name or phone), limit?: 1-200 (default 100), all?: true = every match, no limit (the app caches it and searches locally)}.
+ *  Sorted by name. Never returns hashes. Users is read once (auth + list). */
 HANDLERS.listPatients = function (req) {
-  const u = auth_(req, ['admin', 'assistant', 'doctor']);
+  const users = readAll_('Users');
+  const u = auth_(req, ['admin', 'assistant', 'doctor'], users);
   let allowed = null;   // null = no restriction
   if (u.role === 'doctor') {
     const did = String(u.doctorId || '');
@@ -907,7 +913,7 @@ HANDLERS.listPatients = function (req) {
   const qName = normName_(q), qDigits = stripZ_(normPhone_(q));
   const limit = Math.max(1, Math.min(200, Number(req.limit) || 100));
   const out = [];
-  readAll_('Users').forEach(function (p) {
+  users.forEach(function (p) {
     if (String(p.role) !== 'patient') return;
     if (allowed && !allowed[stripZ_(p.phone)]) return;
     if (q) {
@@ -919,6 +925,7 @@ HANDLERS.listPatients = function (req) {
               pulses: Number(p.pulses) || 0, points: Number(p.points) || 0, claimed: !!String(p.passwordHash || '') });
   });
   out.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ar'); });
+  if (req.all) return { total: out.length, items: out, all: true };
   return { total: out.length, items: out.slice(0, limit) };
 };
 
