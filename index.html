@@ -188,6 +188,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 #loader i{display:block;width:44px;height:44px;border-radius:50%;border:3px solid rgba(217,168,91,.28);border-top-color:var(--gold);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .ld{display:flex;align-items:center;gap:8px}.dots{display:inline-flex;gap:5px;align-items:center;height:1em;position:relative;top:-2px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--gold);opacity:.25;animation:dotB 1.1s infinite ease-in-out}.dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}
+.dots.sm{gap:3px;margin-inline-start:8px;vertical-align:middle;top:0}.dots.sm i{width:5px;height:5px}
 @keyframes dotB{0%,70%,100%{opacity:.25;transform:translateY(0)}35%{opacity:1;transform:translateY(-4px)}}@keyframes dotF{0%,100%{opacity:.25}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.dots i{animation-name:dotF;animation-duration:1.6s}}
 @media (prefers-reduced-motion:reduce){#loader i{animation-duration:2.6s}}
@@ -627,6 +628,13 @@ const $ = id => document.getElementById(id);
 /* Loading line with animated dots: ldHtml() or ldHtml('bk_loading', 'css'). */
 const DOTS = '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>';
 const ldHtml = (key, style) => '<p class="ld" role="status"' + (style ? ' style="' + style + '"' : '') + '>' + esc(t(key || 'loading')) + DOTS + '</p>';
+/* Small dots next to something that is being refreshed quietly in the background: busy(el, true|false). */
+function busy(el, on) {
+  if (!el) return;
+  const d = el.querySelector(':scope > .dots.sm');
+  if (on && !d) el.insertAdjacentHTML('beforeend', '<span class="dots sm" aria-hidden="true"><i></i><i></i><i></i></span>');
+  if (!on && d) d.remove();
+}
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -1003,7 +1011,8 @@ Router.hooks.home = async () => {
   $('loginCard').classList.toggle('hidden', !!s); $('welcomeCard').classList.toggle('hidden', !s);
   if (s) $('wName').textContent = t('welcome') + ' ' + ((s.user && s.user.name) || '');
   if (doctorsCache.length) renderHomeDoctors(doctorsCache);
-  fetchDoctors().then(l => { if (l) renderHomeDoctors(l); }).catch(() => {});
+  else { $('docsHome').classList.remove('hidden'); $('dcards').innerHTML = ldHtml(); }
+  fetchDoctors().then(() => renderHomeDoctors(doctorsCache)).catch(() => { if (!doctorsCache.length) $('docsHome').classList.add('hidden'); });
   try { const d = await api('getHome', {}, false, { silent: true }); setupSlider(d.slides || []); setupQA(d.qa || []); setupAnn(d.announcements || []); } catch (e) {}
 };
 $('lBtn').onclick = async () => {
@@ -1042,7 +1051,9 @@ function renderPortal() {
 Router.hooks.portal = () => {
   const s = Session.get(); if (!s) { Router.go('home', null, true); return; }
   renderPortal();
-  refreshSession().then(renderPortal);          // fresh balances from the server
+  const st = s.user.role === 'patient' ? [$('stPulses'), $('stPoints')] : [];
+  st.forEach(x => busy(x.parentNode, true));
+  refreshSession().then(renderPortal).finally(() => st.forEach(x => busy(x.parentNode, false)));   // fresh balances from the server
   if (['patient', 'admin', 'doctor', 'assistant'].includes(s.user.role)) loadNotifs().catch(() => {});
   if (s.user.role === 'doctor') loadDoctorQueue();
 };
@@ -1311,7 +1322,7 @@ const ICONS = {
   key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>'
 };
 const ico = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[k] + '</svg>';
-let lastFocus = null, clinicWa = null;
+let lastFocus = null, clinicWa = LC.get('wa');
 
 /* ========== Bottom navigation (Step 10b): Home / Portal / role-based third button ========== */
 Object.assign(ICONS, {
@@ -1431,7 +1442,10 @@ document.querySelectorAll('[data-menu]').forEach(b => b.onclick = openDrawer);
 $('scrim').onclick = closeDrawer;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('modal').classList.contains('open')) dismissModal(); else closeDrawer(); } });
 
-async function loadClinicWa() { if (!clinicWa) clinicWa = (await api('getClinicPhone', {}, false, { silent: true })).phone; return clinicWa; }
+/* Clinic WhatsApp number: saved on the device so the button opens at once; refreshed quietly once per app open. */
+function fetchClinicWa() { return api('getClinicPhone', {}, false, { silent: true }).then(r => { clinicWa = r.phone; LC.set('wa', clinicWa); return clinicWa; }); }
+async function loadClinicWa() { if (!clinicWa) await fetchClinicWa(); return clinicWa; }
+setTimeout(() => fetchClinicWa().catch(() => {}), 3000);
 async function openWhatsApp(msg) {
   try { const url = 'https://wa.me/' + await loadClinicWa() + '?text=' + encodeURIComponent(typeof msg === 'string' ? msg : t('wa_msg'));
     if (!window.open(url, '_blank', 'noopener')) location.href = url; }
@@ -1581,8 +1595,9 @@ function renderDocs(openId) {
 async function loadDoctors(openId) {
   const shown = doctorsCache.length > 0;     // show the saved list instantly, then refresh it in the background
   if (shown) renderDocs(openId); else $('docList').innerHTML = ldHtml();
+  const h = $('doctors').querySelector('h1'); if (shown) busy(h, true);
   try {
-    const l = await fetchDoctors();
+    const l = await fetchDoctors().finally(() => busy(h, false));
     if (!l && shown) return;                 // unchanged: keep the screen as it is
     const open = $('docList').querySelector('.doc.open');
     renderDocs(open ? open.dataset.id : openId);
@@ -1682,7 +1697,8 @@ async function loadPatients(q, silent, openPhone, refresh) {
   if (patAll && !patNoAll) { showPatients(q, openPhone); if (!refresh) return; }
   try {
     if (!patNoAll) {
-      const changed = await patFetchAll();
+      const h = $('patients').querySelector('h1'); if (patAll) busy(h, true);
+      const changed = await patFetchAll().finally(() => busy(h, false));
       if (changed !== null && patAll) {
         if (!$('patients').classList.contains('active')) return;
         if (changed || id === patReq && !$('patList').querySelector('.doc')) {
@@ -2477,7 +2493,8 @@ var accData = null;
 const accDayLabel = d => { try { const x = new Date(d + 'T12:00:00'); return x.toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
 async function loadAccounts() {
   $('accErr').textContent = '';
-  try { accData = await api('getClinicAccounts', {}, true, { silent: true }); } catch (e) { $('accErr').textContent = errText(e); return; }
+  if (!accData) { $('accRev').innerHTML = DOTS; $('accNet').innerHTML = DOTS; }
+  try { accData = await api('getClinicAccounts', {}, true, { silent: true }); } catch (e) { $('accErr').textContent = errText(e); if (!accData) { $('accRev').textContent = '0'; $('accNet').textContent = '0'; } return; }
   $('accRev').textContent = fmtNum(accData.totals.revenue); $('accNet').textContent = fmtNum(accData.totals.net);
   $('accDate').textContent = t('acc_today') + ' — ' + accDayLabel(accData.day);
 }
@@ -2541,6 +2558,7 @@ function renderChartShell() {
 }
 async function loadChart() {
   const req = ++accChartReq;
+  if ($('accSel')) $('accSel').innerHTML = DOTS;
   try {
     const r = await api('getRevenueSeries', { scale: accScale }, true, { silent: true });
     if (req !== accChartReq) return;
@@ -2697,7 +2715,7 @@ function renderDaPeriods() {
   $('daPeriods').innerHTML = ['day', 'week', 'month'].map(k => '<button type="button" class="chip' + (k === daPeriod ? ' on' : '') + '" data-dp="' + k + '" aria-pressed="' + (k === daPeriod) + '">' + esc(t('dp_' + k)) + '</button>').join('');
 }
 async function loadDocAccounts() {
-  const req = ++daReq; $('daErr').textContent = ''; $('daRev').textContent = '…'; $('daNet').textContent = '…'; $('daBody').innerHTML = '';
+  const req = ++daReq; $('daErr').textContent = ''; $('daRev').innerHTML = DOTS; $('daNet').innerHTML = DOTS; $('daBody').innerHTML = '';
   renderDaPeriods();
   try {
     const d = await api('getMyAccounts', { period: daPeriod }, true, { silent: true });
@@ -2753,10 +2771,11 @@ $('annBar').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key ==
 
 /* Admin composer (bottom of the admin portal) */
 async function loadAdminAnn() {
+  if (!$('anList').firstChild) $('anList').innerHTML = ldHtml('loading', 'margin:12px 0 0');
   try {
     const r = await api('listAnnouncements', {}, false, { silent: true }), box = $('anList');
     box.innerHTML = r.items.length ? '<h3 style="margin:14px 0 2px;font-size:14px">' + esc(t('an_recent')) + '</h3>' + r.items.map(a => '<div class="an-row"><span dir="auto">' + esc(a.text) + '<small>' + esc(annDate(a.createdAt)) + '</small></span><button type="button" data-andel="' + esc(a.id) + '" aria-label="×">' + X_SVG + '</button></div>').join('') : '';
-  } catch (e) {}
+  } catch (e) { if ($('anList').querySelector('.ld')) $('anList').innerHTML = ''; }
 }
 $('anText').addEventListener('input', () => { $('anCnt').textContent = $('anText').value.length + '/300'; });
 $('anPub').onclick = async () => {
