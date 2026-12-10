@@ -514,10 +514,6 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
   <h1 data-i18n="dx_title"></h1>
   <div class="dx-wrap">
     <div id="dxPatient"></div>
-    <label for="dxWeight" data-i18n="dx_weight"></label><input id="dxWeight" type="text" inputmode="decimal" dir="ltr" maxlength="20" autocomplete="off">
-    <label for="dxSys"><span data-i18n="dx_bp"></span> — <span data-i18n="dx_sys"></span>: <b id="dxSysV" dir="ltr"></b></label><input id="dxSys" type="range" min="50" max="260" step="1" value="120">
-    <label for="dxDia"><span data-i18n="dx_bp"></span> — <span data-i18n="dx_dia"></span>: <b id="dxDiaV" dir="ltr"></b></label><input id="dxDia" type="range" min="30" max="160" step="1" value="80">
-    <label for="dxSugar"><span data-i18n="dx_sugar"></span>: <b id="dxSugarV" dir="ltr"></b></label><input id="dxSugar" type="range" min="20" max="800" step="1" value="100">
     <label for="dxDiag" data-i18n="dx_diag"></label><textarea id="dxDiag" maxlength="2000" data-i18n-ph="dx_diag_ph"></textarea>
     <label data-i18n="dx_rx"></label><div class="dx-imgs" id="dxRx"></div>
     <label data-i18n="dx_extra"></label><div class="dx-imgs" id="dxExtra"></div>
@@ -1830,7 +1826,7 @@ $('sBook').onclick = () => Router.go('doctors');
 
 /* ========== Step 11b: Diagnose (add a visit) ========== */
 var dxPatient = null, dxRx = null, dxExtra = [], dxSlot = null;
-var dxResId = '', dxChoice = { visitType: '', sessions: [] }, dxSessAll = null, dxConsAll = null, dxSessPick = new Set(), dxQty = {}, dxOpen = { s: false, c: false };
+var dxDocName = '', dxResId = '', dxChoice = { visitType: '', sessions: [] }, dxSessAll = null, dxConsAll = null, dxSessPick = new Set(), dxQty = {}, dxOpen = { s: false, c: false };
 /* Expandable tiles at the bottom of the visit page: Sessions (only if the client asked for one; the doctor ticks what was REALLY done) + Consumables (+/-). Prices are recomputed by the server. */
 function dxRenderEx() {
   const box = $('dxEx'), askedIds = new Set((dxChoice.sessions || []).map(x => x.id));
@@ -1878,7 +1874,6 @@ function shrinkImage(file) {
     img.src = url;
   });
 }
-function dxVals() { $('dxSysV').textContent = $('dxSys').value; $('dxDiaV').textContent = $('dxDia').value; $('dxSugarV').textContent = $('dxSugar').value; }
 function dxThumb(b64, onDel) {
   const d = document.createElement('div'); d.className = 'dx-th';
   const im = document.createElement('img'); im.alt = ''; im.src = 'data:image/jpeg;base64,' + b64;
@@ -1897,18 +1892,18 @@ function renderDxImgs() {
 function renderDxPatient() {
   const p = dxPatient; if (!p) return;
   $('dxPatient').innerHTML = '<div class="kv"><span>' + esc(t('dx_patient')) + '</span><span>' + esc(p.name) + '</span></div>' +
-    '<div class="kv"><span>' + esc(t('age')) + '</span><span>' + esc(p.age) + '</span></div>';
+    '<div class="kv"><span>' + esc(t('age')) + '</span><span>' + esc(p.age) + '</span></div>' +
+    (dxDocName ? '<div class="kv"><span>' + esc(t('rs_doctor')) + '</span><span>' + esc(dxDocName) + '</span></div>' : '');
 }
 Router.hooks.diagnose = params => {
   const s = Session.get();
-  if (!s || s.user.role !== 'doctor' || !(params && params.patient)) { Router.go('home', null, true); return; }
+  const ok = s && (s.user.role === 'doctor' || (s.user.role === 'assistant' && params && params.reservationId));   // assistant: from a waiting reservation
+  if (!ok || !(params && params.patient)) { Router.go('home', null, true); return; }
   dxPatient = params.patient; dxRx = null; dxExtra = []; $('dxErr').textContent = '';
-  dxResId = params.reservationId || ''; dxChoice = params.choice || { visitType: '', sessions: [] }; dxLoadEx();
-  $('dxWeight').value = ''; $('dxDiag').value = '';
-  $('dxSys').value = 120; $('dxDia').value = 80; $('dxSugar').value = 100;
-  dxVals(); renderDxPatient(); renderDxImgs(); $('dxSave').disabled = false;
+  dxResId = params.reservationId || ''; dxDocName = params.doctorName || ''; dxChoice = params.choice || { visitType: '', sessions: [] }; dxLoadEx();
+  $('dxDiag').value = '';
+  renderDxPatient(); renderDxImgs(); $('dxSave').disabled = false;
 };
-['dxSys', 'dxDia', 'dxSugar'].forEach(id => $(id).addEventListener('input', dxVals));
 $('dxFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f || !/^image\//.test(f.type)) { toast(t('e_photo')); return; }
@@ -1920,14 +1915,12 @@ $('dxFile').onchange = async e => {
 };
 $('dxBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else Router.go('portal', null, true); };
 $('dxSave').onclick = async () => {
-  const sys = +$('dxSys').value, dia = +$('dxDia').value, diag = $('dxDiag').value.trim(), w = $('dxWeight').value.trim();
+  const diag = $('dxDiag').value.trim();
   const err = m => { $('dxErr').textContent = t(m); };
-  if (w.length > 20) return err('e_dx_weight');
-  if (dia >= sys) return err('e_dx_bp');
   if (diag.length < 2) return err('e_dx_diag');
   $('dxErr').textContent = ''; $('dxSave').disabled = true;
   try {
-    const body = { patientPhone: dxPatient.phone, weight: w, bpSys: sys, bpDia: dia, sugar: +$('dxSugar').value, diagnosis: diag,
+    const body = { patientPhone: dxPatient.phone, diagnosis: diag,
       images: dxExtra.map(d => ({ data: d, mime: 'image/jpeg' })) };
     if (dxRx) body.prescription = { data: dxRx, mime: 'image/jpeg' };
     body.reservationId = dxResId; body.sessionIds = [...dxSessPick];
@@ -1976,11 +1969,13 @@ function reservationPopup(it) {
   openModal('<h2 style="margin-top:0">' + esc(p.name || p.phone) + '</h2>' + kv('phone', p.phone, 'ltr') + kv('age', p.age) + kv('rs_doctor', it.doctorName) + kv('rs_status', t('rs_' + it.status)) +
     kv('rs_time', fmtTime(it.createdAt)) + (choiceText(it.choice) ? kv('q_choice', choiceText(it.choice)) : '') + (it.status === 'waiting' ? kv('rs_pos', it.position) : '') +
     '<button class="btn" style="margin-top:14px" id="rsHist">' + esc(t('p_history')) + '</button>' +
+    (it.status === 'waiting' && (Session.get() || { user: {} }).user.role === 'assistant' ? '<button class="btn" style="margin-top:10px" id="rsVisit">' + esc(t('add_visit')) + '</button>' : '') +
     (it.status === 'waiting' ? '<button class="btn ghost" style="margin-top:10px" id="rsDone">' + esc(t('fin_visit')) + '</button><button class="btn ghost" style="margin-top:10px" id="rsCancel">' + esc(t('cancel_res')) + '</button>' : '') +
     '<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
   $('rsHist').onclick = () => { closeModal(); Router.go('history', { phone: p.phone }); };
   const after = msg => { closeModal(); toast(t(msg)); loadReservations(); };
   if (it.status !== 'waiting') return;
+  if ($('rsVisit')) $('rsVisit').onclick = () => { closeModal(); Router.go('diagnose', { patient: p, reservationId: it.reservationId, choice: it.choice, doctorName: it.doctorName }); };
   $('rsDone').onclick = () => confirmModal(t('fin_q').replace('%s', p.name || p.phone), '', 'confirm',
     async () => { await api('finishReservation', { reservationId: it.reservationId }); after('res_done'); }, () => reservationPopup(it));
   $('rsCancel').onclick = () => confirmModal(t('cancel_q'), p.name || p.phone, 'confirm',
@@ -2051,8 +2046,8 @@ function renderHistory(r) {
     '<div class="doc-b">' +
     '<div class="kv"><span>' + esc(t('h_doctor')) + '</span><span>' + esc(v.doctorName) + '</span></div>' +
     (v.weight ? '<div class="kv"><span>' + esc(t('h_weight')) + '</span><span dir="ltr">' + esc(v.weight) + '</span></div>' : '') +
-    '<div class="kv"><span>' + esc(t('h_bp')) + '</span><span dir="ltr">' + esc(v.bpSys + '/' + v.bpDia) + '</span></div>' +
-    '<div class="kv"><span>' + esc(t('h_sugar')) + '</span><span dir="ltr">' + esc(v.sugar) + '</span></div>' +
+    (String(v.bpSys || '') ? '<div class="kv"><span>' + esc(t('h_bp')) + '</span><span dir="ltr">' + esc(v.bpSys + '/' + v.bpDia) + '</span></div>' : '') +
+    (String(v.sugar || '') ? '<div class="kv"><span>' + esc(t('h_sugar')) + '</span><span dir="ltr">' + esc(v.sugar) + '</span></div>' : '') +
     '<div class="hi-h">' + esc(t('h_diag')) + '</div><div class="hi-diag" dir="auto">' + esc(v.diagnosis) + '</div>' +
     (v.prescriptionUrl ? '<div class="hi-h">' + esc(t('h_rx')) + '</div><div class="hi-imgs">' + imgBtn(v.prescriptionUrl) + '</div>' : '') +
     (v.images.length ? '<div class="hi-h">' + esc(t('h_imgs')) + '</div><div class="hi-imgs">' + v.images.map(imgBtn).join('') + '</div>' : '') +

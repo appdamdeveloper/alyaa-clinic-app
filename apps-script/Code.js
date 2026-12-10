@@ -1157,20 +1157,34 @@ function visitInt_(v, lo, hi, msg) {
   return n;
 }
 
-/** Doctor only (for a patient that has a reservation/visit with him — patientFor_).
- *  {patientPhone, weight(text<=20), bpSys, bpDia, sugar, diagnosis, prescription?:{data,mime}, images?:[{data,mime}] (max 3)}
+/** Doctor (for a patient that has a reservation/visit with him — patientFor_), or assistant (for a WAITING reservation:
+ *  reservationId is required and gives the doctor). The app no longer sends weight / blood pressure / sugar; they are
+ *  optional here (validated only if sent) so old visits and older app versions keep working.
+ *  {patientPhone, reservationId?, diagnosis, weight?, bpSys?, bpDia?, sugar?, prescription?:{data,mime}, images?:[{data,mime}] (max 3)}
  *  Images are already shrunk to ~20% in the browser; here they are only validated and saved to Drive (saveImage_).
  *  In one Lock: appends the Visits row (doctorName is stored so history survives a deleted doctor), gives the patient +3 points,
  *  and closes the patient's WAITING reservation(s) with this doctor as 'done' (automatic "تم الكشف"). */
 HANDLERS.addVisit = function (req) {
-  const u = auth_(req, ['doctor']);
-  const did = String(u.doctorId || '');
+  const u = auth_(req, ['doctor', 'assistant']);
+  let did = String(u.doctorId || '');
+  if (u.role === 'assistant') {
+    const rid = String(req.reservationId || '');
+    const r = rid && readAll_('Reservations').filter(function (x) { return String(x.id) === rid; })[0];
+    if (!r) throw new Error('الحجز غير موجود');
+    if (String(r.status) !== 'waiting') throw new Error('الحجز مش منتظر');
+    if (stripZ_(r.patientPhone) !== stripZ_(normPhone_(req.patientPhone))) throw new Error('الحجز غير موجود');
+    did = String(r.doctorId);
+  }
   if (!did) throw new Error('الطبيب غير موجود');
   const weight = String(req.weight || '').trim();
   if (weight.length > 20) throw new Error('الوزن غير صحيح');
-  const sys = visitInt_(req.bpSys, 50, 260, 'ضغط الدم غير صحيح'), dia = visitInt_(req.bpDia, 30, 160, 'ضغط الدم غير صحيح');
-  if (dia >= sys) throw new Error('ضغط الدم غير صحيح');
-  const sugar = visitInt_(req.sugar, 20, 800, 'السكر غير صحيح');
+  const has = function (v) { return String(v == null ? '' : v).trim() !== ''; };
+  let sys = '', dia = '', sugar = '';
+  if (has(req.bpSys) || has(req.bpDia)) {
+    sys = visitInt_(req.bpSys, 50, 260, 'ضغط الدم غير صحيح'); dia = visitInt_(req.bpDia, 30, 160, 'ضغط الدم غير صحيح');
+    if (dia >= sys) throw new Error('ضغط الدم غير صحيح');
+  }
+  if (has(req.sugar)) sugar = visitInt_(req.sugar, 20, 800, 'السكر غير صحيح');
   const diagnosis = String(req.diagnosis || '').trim();
   if (diagnosis.length < 2) throw new Error('اكتب التشخيص');
   if (diagnosis.length > 2000) throw new Error('التشخيص طويل جداً');
