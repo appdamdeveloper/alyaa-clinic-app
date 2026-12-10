@@ -1,0 +1,55 @@
+name: Apps Script - Push & Deploy
+
+# Pushes apps-script/ to Apps Script and updates the existing web app
+# deployment (same URL) whenever apps-script/ changes on main.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps-script/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-script
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install clasp
+        run: npm install -g @google/clasp@3
+
+      - name: Configure clasp
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: |
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > apps-script/.clasp.json
+
+      - name: Check code exists
+        run: |
+          if [ ! -f apps-script/appsscript.json ]; then
+            echo "::error::apps-script/appsscript.json is missing. Run 'Apps Script - Pull code' first."
+            exit 1
+          fi
+
+      - name: Push code
+        working-directory: apps-script
+        run: clasp push --force
+
+      - name: Update deployment (new version, same URL)
+        working-directory: apps-script
+        env:
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+        run: clasp update-deployment "$DEPLOYMENT_ID" --description "${GITHUB_SHA::7}"
