@@ -2,6 +2,17 @@ name: Android app (AAB)
 
 on:
   workflow_dispatch:
+    inputs:
+      play_track:
+        description: 'Upload the AAB to Google Play (none = build only)'
+        type: choice
+        default: none
+        options: [none, internal, alpha, beta, production]
+      play_status:
+        description: 'Release status on Google Play (draft = you press Release in Play Console yourself)'
+        type: choice
+        default: completed
+        options: [completed, draft]
   push:
     branches: [main]
     paths: ['android/**', '.github/workflows/android-build.yml']
@@ -56,3 +67,21 @@ jobs:
         with:
           name: AAB-for-Google-Play-${{ github.run_number }}
           path: out/*.aab
+
+      # Google Play: needs the PLAY_SERVICE_ACCOUNT_JSON secret (a Google Cloud service account invited in Play Console).
+      - name: Upload to Google Play
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.play_track != 'none' }}
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_JSON" ]; then echo "::error::Secret PLAY_SERVICE_ACCOUNT_JSON is missing"; exit 1; fi
+          printf '%s' "$PLAY_JSON" > "$RUNNER_TEMP/play.json"
+          echo "PLAY_JSON_FILE=$RUNNER_TEMP/play.json" >> "$GITHUB_ENV"
+      - uses: r0adkll/upload-google-play@v1
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.play_track != 'none' }}
+        with:
+          serviceAccountJson: ${{ env.PLAY_JSON_FILE }}
+          packageName: com.dralyaa.clinic
+          releaseFiles: out/*.aab
+          track: ${{ inputs.play_track }}
+          status: ${{ inputs.play_status }}
