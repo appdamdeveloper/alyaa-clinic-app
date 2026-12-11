@@ -272,6 +272,9 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 .bk-s i{flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--gold);display:grid;place-items:center;color:var(--on-gold);font-style:normal;font-size:12px;line-height:1}
 .bk-s.on{border-color:var(--gold)}.bk-s.on i{background:var(--gold)}
 .nitem .q-ch{display:block;color:var(--gold);font-size:12px;margin-top:2px}
+.nitem.rs{position:relative;padding-inline-end:118px}
+.rs-doc{position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);max-width:104px;padding:5px 9px;border-radius:10px;background:var(--grad-gold);color:var(--on-gold);font-size:12px;font-weight:700;line-height:1.3;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-grp{margin:14px 2px 2px;font-size:13.5px;font-weight:700;color:var(--title)}.rs-grp:first-child{margin-top:4px}
 
 /* ===== Clinic accounts: diagnose expandable tiles (stage 5) ===== */
 .dx-ex{border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-top:12px;overflow:hidden}
@@ -776,6 +779,8 @@ Object.assign(I18N.ar, { login_id:'اسم المستخدم أو رقم المو�
 Object.assign(I18N.en, { login_id:'Username or mobile number', login_id_ph:'01XXXXXXXXX or username', e_login:'Enter your username or mobile number and password',
   d_phone:'Doctor mobile (optional)', d_user:'Username (optional)', d_user_note:'The doctor can sign in with the mobile or the username. At least one is required.',
   e_doc_form:'Fill all fields correctly (password at least 8, mobile 11 digits if given)', e_doc_id:'Enter a mobile number or a username (at least 3 characters)' });
+Object.assign(I18N.ar, { rs_queue_of:'طابور %s', rs_changed:'الحجز ده اتقفل (خلص كشف أو اتلغى)' });
+Object.assign(I18N.en, { rs_queue_of:'%s queue', rs_changed:'This booking was closed (finished or cancelled)' });
 Object.assign(I18N.ar, { cs_kind:'المستهلك ده خاص بـ', cs_k_session:'الجلسات', cs_k_laser:'الليزر', cs_kind_note:'تكلفته بتتخصم من قيمة الجلسات أو الليزر قبل حساب نسبة الطبيب.' });
 Object.assign(I18N.en, { cs_kind:'Used for', cs_k_session:'Sessions', cs_k_laser:'Laser', cs_kind_note:'Its cost comes out of the sessions or laser value before the doctor\'s %.' });
 Object.assign(I18N.ar, { rq_doc:'الطبيب اللي عمل الليزر', rq_doc_ph:'اختار الطبيب', e_rq_doc:'اختار الطبيب', lz_manual:'خصم يدوي من الرصيد' });
@@ -2166,21 +2171,39 @@ function fillRsFilters() {
   ssel.value = sv;
 }
 function renderReservations(r) {
-  rsItems = r.items;
+  // waiting + all doctors: grouped by doctor (each doctor's own queue, in order) so it never reads as one mixed queue
+  const grouped = ($('rsStatus').value || 'waiting') === 'waiting' && !$('rsDoc').value;
+  rsItems = grouped ? r.items.slice().sort((a, b) => String(a.doctorName).localeCompare(String(b.doctorName), 'ar') || String(a.doctorId).localeCompare(String(b.doctorId)) || (a.future - b.future) || String(a.day).localeCompare(String(b.day)) || a.position - b.position) : r.items;
   $('rsCount').textContent = r.items.length ? t('rs_count') + ': ' + r.total : '';
-  $('rsList').innerHTML = r.items.length ? r.items.map((it, i) =>
-    '<button class="nitem" data-rs="' + i + '"><b>' + esc((it.status === 'waiting' ? it.position + '. ' : '') + (it.patient.name || it.patient.phone)) + '</b>' +
-    '<small>' + esc(it.doctorName + ' · ' + t('rs_' + it.status) + (it.future && it.status === 'waiting' ? ' · ' + t('bk_day') + ': ' + dayLabel(it.day) : '') + (it.laser ? ' · ' + t('vt_laser') + ' ' + it.laser.pulses : '') + ' · ' + fmtTime(it.createdAt)) + '</small></button>').join('')
+  let lastDoc = null;
+  $('rsList').innerHTML = rsItems.length ? rsItems.map((it, i) =>
+    (grouped && it.doctorId !== lastDoc ? '<div class="rs-grp">' + esc(t('rs_queue_of').replace('%s', (lastDoc = it.doctorId, it.doctorName))) + '</div>' : '') +
+    '<button class="nitem rs" data-rs="' + i + '"><span class="rs-doc">' + esc(it.doctorName) + '</span><b>' + esc((it.status === 'waiting' ? it.position + '. ' : '') + (it.patient.name || it.patient.phone)) + '</b>' +
+    '<small>' + esc(t('rs_' + it.status) + (it.future && it.status === 'waiting' ? ' · ' + t('bk_day') + ': ' + dayLabel(it.day) : '') + (it.laser ? ' · ' + t('vt_laser') + ' ' + it.laser.pulses : '') + ' · ' + fmtTime(it.createdAt)) + '</small></button>').join('')
     : '<p>' + esc(t('rs_none')) + '</p>';
 }
-async function loadReservations() {
+/* quiet = refresh in the background (keeps the list on screen). The list is refreshed every 20s while the screen is open and when the app
+   comes back to the front, so a client the doctor finished never stays "waiting" here. */
+async function loadReservations(quiet) {
   const id = ++rsReq;
-  $('rsList').innerHTML = ldHtml(); $('rsCount').textContent = '';
+  if (!quiet) { $('rsList').innerHTML = ldHtml(); $('rsCount').textContent = ''; }
   try {
     const r = await api('listReservations', { doctorId: $('rsDoc').value, status: $('rsStatus').value || 'waiting' }, true, { silent: true });
-    if (id === rsReq) renderReservations(r);
-  } catch (e) { if (id === rsReq) $('rsList').innerHTML = '<p class="err">' + esc(errText(e)) + '</p>'; }
+    if (id === rsReq) { renderReservations(r); rsSyncPopup(); }
+    return r;
+  } catch (e) { if (id === rsReq && !quiet) $('rsList').innerHTML = '<p class="err">' + esc(errText(e)) + '</p>'; }
 }
+let rsOpenId = '';
+/* the reservation popup that is open shows the fresh status (e.g. the doctor just finished him) */
+function rsSyncPopup() {
+  if (!rsOpenId || !$('modal').classList.contains('open') || !$('rsHist')) return;
+  const it = rsItems.filter(x => x.reservationId === rsOpenId)[0];
+  if (it && it.status !== rsOpenStatus) reservationPopup(it);
+  else if (!it && rsOpenStatus === 'waiting') { rsOpenStatus = 'gone'; const st = $('rsStatusKv'); if (st) st.textContent = t('rs_changed'); ['rsVisit', 'rsDone', 'rsCancel'].forEach(k => { if ($(k)) $(k).remove(); }); }
+}
+let rsOpenStatus = '';
+setInterval(() => { if ($('reservations').classList.contains('active') && document.visibilityState === 'visible') loadReservations(true); }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('reservations').classList.contains('active')) loadReservations(true); });
 Router.hooks.reservations = async () => {
   const s = Session.get();
   if (!s || ['admin', 'assistant'].indexOf(s.user.role) === -1) { Router.go('home', null, true); return; }
@@ -2193,7 +2216,8 @@ const laserKv = l => l ? '<div class="kv"><span>' + esc(t('lz_used')) + '</span>
   '<div class="kv"><span>' + esc(t('lz_desk')) + '</span><span>' + esc(l.desk) + '</span></div>' : '';
 function reservationPopup(it) {
   const p = it.patient, kv = (k, v, d) => '<div class="kv"><span>' + esc(t(k)) + '</span><span' + (d ? ' dir="' + d + '"' : '') + '>' + esc(v) + '</span></div>';
-  openModal('<h2 style="margin-top:0">' + esc(p.name || p.phone) + '</h2>' + kv('phone', p.phone, 'ltr') + kv('age', p.age) + kv('rs_doctor', it.doctorName) + kv('rs_status', t('rs_' + it.status)) +
+  rsOpenId = it.reservationId; rsOpenStatus = it.status;
+  openModal('<h2 style="margin-top:0">' + esc(p.name || p.phone) + '</h2>' + kv('phone', p.phone, 'ltr') + kv('age', p.age) + kv('rs_doctor', it.doctorName) + kv('rs_status', t('rs_' + it.status)).replace('<span>' + esc(t('rs_' + it.status)) + '</span>', '<span id="rsStatusKv">' + esc(t('rs_' + it.status)) + '</span>') +
     kv('rs_time', fmtTime(it.createdAt)) + (it.day && it.status === 'waiting' ? kv('bk_day', dayLabel(it.day)) : '') + (choiceText(it.choice) ? kv('q_choice', choiceText(it.choice)) : '') + (it.status === 'waiting' ? kv(it.future ? 'pos_that_day' : 'rs_pos', it.position) : '') + laserKv(it.laser) +
     '<button class="btn" style="margin-top:14px" id="rsHist">' + esc(t('p_history')) + '</button>' +
     (it.status === 'waiting' && (Session.get() || { user: {} }).user.role === 'assistant' ? '<button class="btn" style="margin-top:10px" id="rsVisit">' + esc(t('add_visit')) + '</button>' : '') +
@@ -2208,7 +2232,7 @@ function reservationPopup(it) {
   $('rsCancel').onclick = () => confirmModal(t('cancel_q'), p.name || p.phone, 'confirm',
     async () => { await api('cancelReservation', { reservationId: it.reservationId }); after('res_cancelled'); }, () => reservationPopup(it));
 }
-$('rsList').addEventListener('click', e => { const b = e.target.closest('[data-rs]'); if (b) reservationPopup(rsItems[+b.dataset.rs]); });
+$('rsList').addEventListener('click', e => { const b = e.target.closest('[data-rs]'); if (b) { reservationPopup(rsItems[+b.dataset.rs]); loadReservations(true); } });   // fresh status right behind the popup
 $('rsBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else Router.go('portal', null, true); };
 $('aRes').onclick = $('sRes').onclick = () => Router.go('reservations');
 
