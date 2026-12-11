@@ -253,6 +253,20 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .chip{flex:1 1 auto;min-width:76px;padding:9px 12px;min-height:40px;border-radius:11px;border:1px solid var(--line);background:none;color:var(--title);font:inherit;font-size:14px;font-weight:700;cursor:pointer;text-align:center}
 .chip.on{background:var(--grad-gold);color:var(--on-gold);border-color:transparent}
+#calBg{position:fixed;inset:0;z-index:140;display:none;align-items:center;justify-content:center;padding:16px;background:var(--pop-dim);-webkit-backdrop-filter:blur(var(--pop-blur));backdrop-filter:blur(var(--pop-blur))}#calBg.open{display:flex}
+.cal{background:var(--sheet);border:1px solid var(--line);border-radius:20px;box-shadow:var(--pop-shadow);width:min(360px,100%);padding:16px}
+.cal h3{margin:0 0 10px;color:var(--title);font-size:16px;text-align:center}
+.cal-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.cal-hd b{color:var(--title);font-size:15px}
+.cal-nav{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--gold);font:inherit;font-size:18px;cursor:pointer;display:grid;place-items:center}.cal-nav:disabled{opacity:.3;cursor:default}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal-g .wd{font-size:11.5px;color:var(--muted);padding:4px 0}
+.cal-g button{aspect-ratio:1;border:0;border-radius:50%;background:none;color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+.cal-g button.td{border:1px solid var(--gold);color:var(--gold);font-weight:700}
+.cal-g button.on{background:var(--grad-gold);color:var(--on-gold);font-weight:700;border:0}
+.cal-g button:disabled{color:var(--muted);opacity:.35;cursor:default}
+.cal .row2{margin-top:12px}
+.pick-day{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:40px;margin-top:4px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--text);font:inherit;font-size:14px;cursor:pointer;text-align:start}
+.pick-day.empty{color:var(--muted)}.pick-day svg{width:18px;height:18px;color:var(--gold);flex:none}
 .bk-sess{display:grid;gap:6px;margin-top:8px}
 .bk-s{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--text);font:inherit;font-size:14px;text-align:start;cursor:pointer}
 .bk-s i{flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--gold);display:grid;place-items:center;color:var(--on-gold);font-style:normal;font-size:12px;line-height:1}
@@ -618,6 +632,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 
 <div id="scrim"></div>
 <aside id="drawer" role="dialog" aria-modal="true" aria-hidden="true"></aside>
+<div id="calBg" role="dialog" aria-modal="true"></div>
 <input type="file" id="fileIn" accept="image/*" class="hidden">
 <input type="file" id="dxFile" accept="image/*" class="hidden">
 <div id="modal"><div class="sheet" id="modalBody"></div></div>
@@ -761,6 +776,8 @@ Object.assign(I18N.ar, { login_id:'اسم المستخدم أو رقم المو�
 Object.assign(I18N.en, { login_id:'Username or mobile number', login_id_ph:'01XXXXXXXXX or username', e_login:'Enter your username or mobile number and password',
   d_phone:'Doctor mobile (optional)', d_user:'Username (optional)', d_user_note:'The doctor can sign in with the mobile or the username. At least one is required.',
   e_doc_form:'Fill all fields correctly (password at least 8, mobile 11 digits if given)', e_doc_id:'Enter a mobile number or a username (at least 3 characters)' });
+Object.assign(I18N.ar, { day_today:'النهارده', day_tomorrow:'بكرة', bk_day:'موعد الحجز', bk_other_day:'يوم تاني', pos_that_day:'رقمك في اليوم ده', pharma_day:'يوم الزيارة', pharma_day_ph:'اختار يوم الزيارة', e_pharma_day:'اختار يوم الزيارة من التقويم' });
+Object.assign(I18N.en, { day_today:'Today', day_tomorrow:'Tomorrow', bk_day:'Booking day', bk_other_day:'Another day', pos_that_day:'Your number that day', pharma_day:'Visit day', pharma_day_ph:'Choose the visit day', e_pharma_day:'Choose the visit day from the calendar' });
 Object.assign(I18N.ar, { me_tile:'حسابي', me_name:'الاسم', me_user:'اسم المستخدم (اختياري)', me_user_ph:'تقدر تدخل بيه بدل رقم الموبايل', me_phone:'رقم الموبايل', me_phone_add:'أضف رقم موبايل (اختياري)', me_age:'السن', me_addr:'العنوان',
   me_note:'رقم الموبايل مينفعش يتغير. اسم المستخدم لازم يكون مش مستخدم لحد تاني.', me_note_np:'حسابك ملوش رقم موبايل. لو ضفت رقم هتقدر تدخل بيه، ولازم يكون مش مسجل لحد تاني.',
   me_e_name:'الاسم مطلوب', me_e_name3:'لازم الإسم ثلاثي', me_e_user:'اسم المستخدم 3 حروف على الأقل وفيه حروف مش أرقام بس', me_e_phone:'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01', me_e_need:'لازم يكون لحسابك اسم مستخدم أو رقم موبايل', me_saved:'تم حفظ بياناتك' });
@@ -960,6 +977,7 @@ const Router = {
 let exitArmed = false;
 addEventListener('popstate', e => {
   const n = e.state && typeof e.state.n === 'number' ? e.state.n : 0, keep = () => { try { history.pushState({ n: Router.stack.length }, ''); } catch (x) {} };
+  if ($('calBg').classList.contains('open')) { calClose(null); keep(); return; }
   if ($('modal').classList.contains('open')) { dismissModal(); keep(); return; }
   if ($('npopBg').classList.contains('open')) { closeNotifs(); keep(); return; }
   if ($('drawer').classList.contains('open')) { closeDrawer(); keep(); return; }
@@ -1153,11 +1171,11 @@ function notifDetail(n) {
   else if (n.type === 'inquiry') body = '<p style="color:var(--muted);margin:0">' + esc(n.patientName) + '</p><p style="margin-top:2px">' + esc(n.question) + '</p>' +
     (n.inqStatus === 'answered' ? '<p style="color:var(--muted);margin:10px 0 0">' + esc(t('the_ans')) + '</p><p style="color:var(--text);margin-top:2px">' + esc(n.answer) + '</p>'
       : '<textarea id="ansText" rows="3" maxlength="1000" placeholder="' + esc(t('ans_ph')) + '"></textarea><p class="err" id="ansErr" role="alert"></p><button class="btn" id="ansBtn">' + esc(t('send_reply')) + '</button>');
-  else if (n.type === 'pharma') body = '<div class="kv"><span>' + esc(t('pharma_name')) + '</span><span>' + esc(n.name) + '</span></div><div class="kv"><span>' + esc(t('pharma_company')) + '</span><span>' + esc(n.company) + '</span></div><div class="kv"><span>' + esc(t('pharma_job')) + '</span><span>' + esc(n.job) + '</span></div>' + (n.message ? '<p dir="auto" style="margin-top:10px;white-space:pre-wrap">' + esc(n.message) + '</p>' : '');
+  else if (n.type === 'pharma') body = '<div class="kv"><span>' + esc(t('pharma_name')) + '</span><span>' + esc(n.name) + '</span></div><div class="kv"><span>' + esc(t('pharma_company')) + '</span><span>' + esc(n.company) + '</span></div><div class="kv"><span>' + esc(t('pharma_job')) + '</span><span>' + esc(n.job) + '</span></div>' + (n.visitDay ? '<div class="kv"><span>' + esc(t('pharma_day')) + '</span><span>' + esc(fmtDay(n.visitDay)) + '</span></div>' : '') + (n.message ? '<p dir="auto" style="margin-top:10px;white-space:pre-wrap">' + esc(n.message) + '</p>' : '');
   else if (n.type === 'pkg') body = '<div class="kv"><span>' + esc(t('n_from')) + '</span><span>' + esc(n.fromName) + '</span></div><div class="kv"><span>' + esc(t('n_phone')) + '</span><span dir="ltr">' + esc(n.fromPhone) + '</span></div><div class="kv"><span>' + esc(t('n_pkgname')) + '</span><span>' + esc(pkgName(n.pkg)) + ' · ' + esc(t('pkg_pulses').replace('%s', n.amount)) + '</span></div><div class="kv"><span>' + esc(t('n_status')) + '</span><span>' + esc(t('st_' + n.status)) + '</span></div>';
   else body = '<div class="kv"><span>' + esc(t('n_from')) + '</span><span>' + esc(n.fromName) + '</span></div><div class="kv"><span>' + esc(t('n_amount')) + '</span><span>' + esc(n.amount) + '</span></div><div class="kv"><span>' + esc(t('n_status')) + '</span><span>' + esc(t('st_' + n.status)) + '</span></div>';
   nView('<h2 style="margin-top:0">' + esc(nTitle(n)) + '</h2>' + body + '<div id="nActions"></div><button class="btn ghost" style="margin-top:14px" id="nBack">' + esc(t('q_back')) + '</button>');
-  $('nBack').onclick = notifList;
+  $('nBack').onclick = () => notifList();
   if ($('nQueue')) $('nQueue').onclick = () => { closeNotifs(); if (!$('portal').classList.contains('active')) Router.go('portal'); setTimeout(() => $('pQueue').click(), 50); };
   if (n.type === 'inquiry' && n.inqStatus !== 'answered') $('ansBtn').onclick = async () => {
     const a = $('ansText').value.trim(); $('ansErr').textContent = '';
@@ -1382,10 +1400,11 @@ function confirmModal(title, msg, yesKey, onYes, onBack) {
 }
 function queueDetail(it, canBack, items) {
   openModal('<h2 style="margin-top:0">' + esc(it.doctorName) + '</h2>' +
-    '<div class="kv"><span>' + esc(t('q_pos')) + '</span><span>' + esc(it.position) + '</span></div>' +
+    (it.day ? '<div class="kv"><span>' + esc(t('bk_day')) + '</span><span>' + esc(dayLabel(it.day)) + '</span></div>' : '') +
+    '<div class="kv"><span>' + esc(t(it.future ? 'pos_that_day' : 'q_pos')) + '</span><span>' + esc(it.position) + '</span></div>' +
     '<div class="kv"><span>' + esc(t('q_ahead')) + '</span><span>' + esc(it.ahead) + '</span></div>' +
     (choiceText(it.choice) ? '<div class="kv"><span>' + esc(t('q_choice')) + '</span><span>' + esc(choiceText(it.choice)) + '</span></div>' : '') +
-    (it.ahead === 0 ? '<p style="color:var(--text);margin-top:10px"><b>' + esc(t('q_next')) + '</b></p>' : '') +
+    (it.ahead === 0 && !it.future ? '<p style="color:var(--text);margin-top:10px"><b>' + esc(t('q_next')) + '</b></p>' : '') +
     (canBack ? '<button class="btn ghost" style="margin-top:14px" id="qBack">' + esc(t('q_back')) + '</button>' : '') +
     '<button class="btn ghost" style="margin-top:10px" id="qCancel">' + esc(t('cancel_res')) + '</button>' +
     '<button class="btn" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
@@ -1396,7 +1415,7 @@ function queueDetail(it, canBack, items) {
 }
 function queuePicker(items) {
   openModal('<h2 style="margin-top:0">' + esc(t('q_pick')) + '</h2>' +
-    items.map((it, i) => '<button class="btn ghost" style="margin-top:8px" data-q="' + i + '">' + esc(it.doctorName) + '</button>').join('') +
+    items.map((it, i) => '<button class="btn ghost" style="margin-top:8px" data-q="' + i + '">' + esc(it.doctorName + (it.future ? ' · ' + dayLabel(it.day) : '')) + '</button>').join('') +
     '<button class="btn" style="margin-top:14px" onclick="closeModal()">' + esc(t('close')) + '</button>');
   document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => queueDetail(items[+b.dataset.q], true, items));
 }
@@ -1508,20 +1527,26 @@ function pharmaModal() {
     '<label for="phName">' + esc(t('pharma_name')) + '</label><input id="phName" maxlength="60" dir="auto" autocomplete="off">' +
     '<label for="phCo">' + esc(t('pharma_company')) + '</label><input id="phCo" maxlength="80" dir="auto" autocomplete="off">' +
     '<label for="phJob">' + esc(t('pharma_job')) + '</label><input id="phJob" maxlength="60" dir="auto" autocomplete="off">' +
+    '<label for="phDay">' + esc(t('pharma_day')) + '</label><button type="button" class="pick-day empty" id="phDay"><span>' + esc(t('pharma_day_ph')) + '</span>' + CAL_ICO + '</button>' +
     '<label for="phMsg">' + esc(t('pharma_msg')) + '</label><textarea id="phMsg" rows="4" dir="auto" placeholder="' + esc(t('pharma_ph')) + '"></textarea>' +
     '<small id="phCnt" style="color:var(--muted)">0/' + PHARMA_WORDS + '</small>' +
     '<p class="err" id="phErr" role="alert"></p>' +
     '<button class="btn" id="phSend">' + esc(t('pharma_send')) + '</button>' +
     '<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
-  const msg = $('phMsg');
+  const msg = $('phMsg'); let phDay = '';
+  $('phDay').onclick = async () => {
+    const d = await pickDay({ min: todayYmd(), max: ymdAdd(todayYmd(), 60), value: phDay, title: t('pharma_day') });
+    if (d && $('phDay')) { phDay = d; $('phDay').classList.remove('empty'); $('phDay').firstChild.textContent = dayLabel(d); }
+  };
   msg.addEventListener('input', () => {
     if (wordCount(msg.value) > PHARMA_WORDS) msg.value = msg.value.trim().split(/\s+/).slice(0, PHARMA_WORDS).join(' ');
     $('phCnt').textContent = wordCount(msg.value) + '/' + PHARMA_WORDS;
   });
   $('phSend').onclick = async () => {
-    const d = { name: $('phName').value.trim().replace(/\s+/g, ' '), company: $('phCo').value.trim().replace(/\s+/g, ' '), job: $('phJob').value.trim().replace(/\s+/g, ' '), message: msg.value.trim() };
+    const d = { name: $('phName').value.trim().replace(/\s+/g, ' '), company: $('phCo').value.trim().replace(/\s+/g, ' '), job: $('phJob').value.trim().replace(/\s+/g, ' '), message: msg.value.trim(), visitDay: phDay };
     $('phErr').textContent = '';
     if (d.name.length < 2 || d.company.length < 2 || d.job.length < 2) { $('phErr').textContent = t('e_pharma'); return; }
+    if (!phDay) { $('phErr').textContent = t('e_pharma_day'); return; }
     if (wordCount(d.message) > PHARMA_WORDS) { $('phErr').textContent = t('e_pharma_words'); return; }
     $('phSend').disabled = true;
     try { await api('sendPharmaVisit', d, false); closeModal(); toast(t('pharma_sent')); }
@@ -2070,7 +2095,7 @@ function renderReservations(r) {
   $('rsCount').textContent = r.items.length ? t('rs_count') + ': ' + r.total : '';
   $('rsList').innerHTML = r.items.length ? r.items.map((it, i) =>
     '<button class="nitem" data-rs="' + i + '"><b>' + esc((it.status === 'waiting' ? it.position + '. ' : '') + (it.patient.name || it.patient.phone)) + '</b>' +
-    '<small>' + esc(it.doctorName + ' · ' + t('rs_' + it.status) + ' · ' + fmtTime(it.createdAt)) + '</small></button>').join('')
+    '<small>' + esc(it.doctorName + ' · ' + t('rs_' + it.status) + (it.future && it.status === 'waiting' ? ' · ' + t('bk_day') + ': ' + dayLabel(it.day) : '') + ' · ' + fmtTime(it.createdAt)) + '</small></button>').join('')
     : '<p>' + esc(t('rs_none')) + '</p>';
 }
 async function loadReservations() {
@@ -2091,7 +2116,7 @@ $('rsDoc').onchange = $('rsStatus').onchange = loadReservations;
 function reservationPopup(it) {
   const p = it.patient, kv = (k, v, d) => '<div class="kv"><span>' + esc(t(k)) + '</span><span' + (d ? ' dir="' + d + '"' : '') + '>' + esc(v) + '</span></div>';
   openModal('<h2 style="margin-top:0">' + esc(p.name || p.phone) + '</h2>' + kv('phone', p.phone, 'ltr') + kv('age', p.age) + kv('rs_doctor', it.doctorName) + kv('rs_status', t('rs_' + it.status)) +
-    kv('rs_time', fmtTime(it.createdAt)) + (choiceText(it.choice) ? kv('q_choice', choiceText(it.choice)) : '') + (it.status === 'waiting' ? kv('rs_pos', it.position) : '') +
+    kv('rs_time', fmtTime(it.createdAt)) + (it.day && it.status === 'waiting' ? kv('bk_day', dayLabel(it.day)) : '') + (choiceText(it.choice) ? kv('q_choice', choiceText(it.choice)) : '') + (it.status === 'waiting' ? kv(it.future ? 'pos_that_day' : 'rs_pos', it.position) : '') +
     '<button class="btn" style="margin-top:14px" id="rsHist">' + esc(t('p_history')) + '</button>' +
     (it.status === 'waiting' && (Session.get() || { user: {} }).user.role === 'assistant' ? '<button class="btn" style="margin-top:10px" id="rsVisit">' + esc(t('add_visit')) + '</button>' : '') +
     (it.status === 'waiting' ? '<button class="btn ghost" style="margin-top:10px" id="rsDone">' + esc(t('fin_visit')) + '</button><button class="btn ghost" style="margin-top:10px" id="rsCancel">' + esc(t('cancel_res')) + '</button>' : '') +
@@ -2285,6 +2310,47 @@ Router.hooks.privacy = async () => {
 $('privOpen').onclick = () => window.open(PRIVACY_URL, '_blank', 'noopener');
 $('privBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else Router.go('home', null, true); };
 
+/* ========== Days + calendar popup (app style) ==========
+   Days are 'yyyy-mm-dd' in the clinic's time zone (Cairo), the same as the server. */
+const CLINIC_TZ = 'Africa/Cairo';
+const todayYmd = () => new Date().toLocaleDateString('en-CA', { timeZone: CLINIC_TZ });
+const ymdAdd = (ymd, n) => { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const locale = () => lang === 'en' ? 'en-GB' : 'ar-EG';
+const fmtDay = ymd => ymd ? new Date(ymd + 'T12:00:00Z').toLocaleDateString(locale(), { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }) : '';
+const dayLabel = ymd => ymd === todayYmd() ? t('day_today') : ymd === ymdAdd(todayYmd(), 1) ? t('day_tomorrow') + ' · ' + fmtDay(ymd) : fmtDay(ymd);
+const CAL_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+let calDone = null;
+function calClose(v) { $('calBg').classList.remove('open'); $('calBg').innerHTML = ''; const f = calDone; calDone = null; if (f) f(v); }
+/* pickDay({min, max, value, title}) -> Promise<'yyyy-mm-dd' | null>. Days outside [min, max] can't be chosen. Opens above any popup. */
+function pickDay(o) {
+  if (calDone) calClose(null);
+  return new Promise(res => {
+    calDone = res;
+    let sel = o.value || '', view = (sel || o.min).slice(0, 7);
+    const draw = () => {
+      const [y, m] = view.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      const startDow = (first.getUTCDay() + 1) % 7;              // week starts on Saturday
+      const wd = [...Array(7)].map((_, i) => new Date(Date.UTC(2024, 0, 6 + i)).toLocaleDateString(locale(), { timeZone: 'UTC', weekday: 'narrow' }));   // 6 Jan 2024 = Saturday
+      let cells = wd.map(w => '<span class="wd">' + esc(w) + '</span>').join('') + '<span></span>'.repeat(startDow);
+      for (let d = 1; d <= days; d++) {
+        const k = view + '-' + String(d).padStart(2, '0'), off = k < o.min || k > o.max;
+        cells += '<button type="button" data-d="' + k + '"' + (off ? ' disabled' : '') + ' class="' + (k === sel ? 'on' : k === todayYmd() ? 'td' : '') + '" aria-pressed="' + (k === sel) + '">' + d.toLocaleString(locale()) + '</button>';
+      }
+      const title = first.toLocaleDateString(locale(), { timeZone: 'UTC', month: 'long', year: 'numeric' });
+      const prevOk = view > o.min.slice(0, 7), nextOk = view < o.max.slice(0, 7);
+      $('calBg').innerHTML = '<div class="cal">' + (o.title ? '<h3>' + esc(o.title) + '</h3>' : '') +
+        '<div class="cal-hd"><button type="button" class="cal-nav" id="calPrev" aria-label="prev"' + (prevOk ? '' : ' disabled') + '>' + (document.dir === 'rtl' ? '›' : '‹') + '</button><b>' + esc(title) + '</b>' +
+        '<button type="button" class="cal-nav" id="calNext" aria-label="next"' + (nextOk ? '' : ' disabled') + '>' + (document.dir === 'rtl' ? '‹' : '›') + '</button></div>' +
+        '<div class="cal-g">' + cells + '</div>' +
+        '<div class="row2"><button class="btn" id="calOk"' + (sel ? '' : ' disabled') + '>' + esc(t('confirm')) + '</button><button class="btn ghost" id="calNo">' + esc(t('cancel')) + '</button></div></div>';
+      const shift = n => { const d = new Date(Date.UTC(y, m - 1 + n, 1)); view = d.toISOString().slice(0, 7); draw(); };
+      $('calPrev').onclick = () => shift(-1); $('calNext').onclick = () => shift(1);
+      $('calOk').onclick = () => calClose(sel); $('calNo').onclick = () => calClose(null);
+    };
+    $('calBg').onclick = e => { const b = e.target.closest('[data-d]'); if (b && !b.disabled) { sel = b.dataset.d; draw(); } else if (e.target === $('calBg')) calClose(null); };
+    draw(); $('calBg').classList.add('open');
+  });
+}
 const choiceText = ch => ch ? [ch.visitType ? t('vt_' + ch.visitType) : ''].concat((ch.sessions || []).map(x => x.name)).filter(Boolean).join('، ') : '';
 const VISIT_TYPES = ['exam', 'consult', 'follow'];
 /* Session names for the booking popup, saved on the device (names only, no prices) so the "sessions" choice shows at once.
@@ -2297,11 +2363,13 @@ function fetchBkSessions() {
 }
 /* Booking choice popup: ONE of exam/consult/follow (tap again to un-select) + optional sessions (several). onConfirm({visitType, sessionIds}) may throw. */
 async function bookChoice(title, feeLine, onConfirm, onCancel) {
-  let vt = '', sessOn = false, sessions = bkSessCache; const picked = new Set();
+  let vt = '', sessOn = false, sessions = bkSessCache, day = todayYmd(); const picked = new Set();
   openModal('<h2 style="margin-top:0">' + esc(title) + '</h2>' + (feeLine || '') +
     '<label>' + esc(t('bk_type')) + '</label><div class="chips" id="bkTypes">' + VISIT_TYPES.map(k => '<button type="button" class="chip" data-vt="' + k + '" aria-pressed="false">' + esc(t('vt_' + k)) + '</button>').join('') +
     '<button type="button" class="chip' + (sessions && !sessions.length ? ' hidden' : '') + '" id="bkSessChip" aria-pressed="false">' + esc(t('vt_session')) + '</button></div>' +
     '<div id="bkSess" class="bk-sess hidden"></div>' +
+    '<label>' + esc(t('bk_day')) + '</label><div class="chips" id="bkDays"><button type="button" class="chip" id="bkToday">' + esc(t('day_today')) + '</button>' +
+    '<button type="button" class="chip" id="bkOther">' + esc(t('bk_other_day')) + '</button></div>' +
     '<p class="err" id="bkErr" role="alert"></p><div class="row2"><button class="btn" id="bkYes" disabled>' + esc(t('confirm')) + '</button><button class="btn ghost" id="bkNo">' + esc(t('cancel')) + '</button></div>');
   const sync = () => {
     document.querySelectorAll('#bkTypes [data-vt]').forEach(b => { const on = b.dataset.vt === vt; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
@@ -2309,6 +2377,15 @@ async function bookChoice(title, feeLine, onConfirm, onCancel) {
     $('bkSess').classList.toggle('hidden', !sessOn);
     $('bkSess').innerHTML = sessions ? sessions.map(x => '<button type="button" class="bk-s' + (picked.has(x.id) ? ' on' : '') + '" data-sid="' + esc(x.id) + '" aria-pressed="' + picked.has(x.id) + '"><i>' + (picked.has(x.id) ? '✓' : '') + '</i><span>' + esc(x.name) + '</span></button>').join('') : ldHtml('bk_loading');
     $('bkYes').disabled = !(vt || picked.size);
+    const isT = day === todayYmd();
+    $('bkToday').classList.toggle('on', isT); $('bkToday').setAttribute('aria-pressed', isT);
+    $('bkOther').classList.toggle('on', !isT); $('bkOther').setAttribute('aria-pressed', !isT);
+    $('bkOther').innerHTML = isT ? CAL_ICO.replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px;margin-inline-end:6px"') + esc(t('bk_other_day')) : esc(dayLabel(day));
+  };
+  $('bkToday').onclick = () => { day = todayYmd(); sync(); };
+  $('bkOther').onclick = async () => {
+    const d = await pickDay({ min: todayYmd(), max: ymdAdd(todayYmd(), 7), value: day, title: t('bk_day') });
+    if (d && $('bkOther')) { day = d; sync(); }
   };
   $('bkTypes').addEventListener('click', e => {
     const b = e.target.closest('[data-vt]');
@@ -2319,7 +2396,7 @@ async function bookChoice(title, feeLine, onConfirm, onCancel) {
   $('bkNo').onclick = onCancel || closeModal;
   $('bkYes').onclick = async () => {
     $('bkYes').disabled = true; $('bkErr').textContent = '';
-    try { await onConfirm({ visitType: vt, sessionIds: [...picked] }); } catch (e) { $('bkErr').textContent = errText(e); sync(); }
+    try { await onConfirm({ visitType: vt, sessionIds: [...picked], day: day }); } catch (e) { $('bkErr').textContent = errText(e); sync(); }
   };
   sync();
   try { sessions = await fetchBkSessions(); } catch (e) { if (!sessions) sessions = []; }   // fresh list in the background
@@ -2330,7 +2407,8 @@ async function bookChoice(title, feeLine, onConfirm, onCancel) {
 }
 function showBooked(r, forStaff) {
   openModal('<h2 style="margin-top:0">' + esc(t('booked')) + '</h2><p style="color:var(--text)">' + esc(r.doctorName) + (forStaff ? ' — ' + esc(r.patientName) : '') + '</p>' +
-    '<div class="kv"><span>' + esc(t('your_pos')) + '</span><span>' + esc(r.position) + '</span></div><div class="kv"><span>' + esc(t('ahead')) + '</span><span>' + esc(r.ahead) + '</span></div>' +
+    (r.day ? '<div class="kv"><span>' + esc(t('bk_day')) + '</span><span>' + esc(dayLabel(r.day)) + '</span></div>' : '') +
+    '<div class="kv"><span>' + esc(t(r.day && !r.today ? 'pos_that_day' : 'your_pos')) + '</span><span>' + esc(r.position) + '</span></div><div class="kv"><span>' + esc(t('ahead')) + '</span><span>' + esc(r.ahead) + '</span></div>' +
     '<button class="btn" style="margin-top:14px" onclick="closeModal()">' + esc(t('close')) + '</button>');
   const open = document.querySelector('.doc.open'); loadDoctors(open && open.dataset.id);
 }
@@ -2340,13 +2418,13 @@ function bookDoctor(id) {
   const role = s.user.role;
   if (role === 'patient') {
     bookChoice(t('book_confirm').replace('%s', d.name), '<div class="kv"><span>' + esc(t('fee')) + '</span><span>' + esc(d.fee) + ' ' + esc(t('egp')) + '</span></div>',
-      async ch => showBooked(await api('book', { doctorId: id, visitType: ch.visitType, sessionIds: ch.sessionIds }), false));
+      async ch => showBooked(await api('book', { doctorId: id, visitType: ch.visitType, sessionIds: ch.sessionIds, day: ch.day }), false));
   } else if (role === 'assistant' || role === 'admin') staffBook(d);
   else toast(t('doc_cannot_book'));
 }
 function staffBook(d) {
   const title = '<h2 style="margin-top:0">' + esc(t('book_with').replace('%s', d.name)) + '</h2>';
-  const doBook = async (phone) => { bookChoice(t('book_with').replace('%s', d.name), '', async ch => showBooked(await api('book', { doctorId: d.doctorId, patientPhone: phone, visitType: ch.visitType, sessionIds: ch.sessionIds }), true)); };
+  const doBook = async (phone) => { bookChoice(t('book_with').replace('%s', d.name), '', async ch => showBooked(await api('book', { doctorId: d.doctorId, patientPhone: phone, visitType: ch.visitType, sessionIds: ch.sessionIds, day: ch.day }), true)); };
   const step1 = () => {
     openModal(title + '<label for="spPhone">' + esc(t('patient_phone')) + '</label><input id="spPhone" data-phone maxlength="11" type="tel" inputmode="numeric" dir="ltr" placeholder="01XXXXXXXXX"><p class="err" id="spErr" role="alert"></p><button class="btn" id="spGo">' + esc(t('search')) + '</button>');
     bindDigits($('spPhone')); $('spPhone').focus();

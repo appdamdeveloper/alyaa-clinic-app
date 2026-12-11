@@ -8,7 +8,7 @@
 const SCHEMA = {
   Users: ['phone', 'name', 'age', 'address', 'role', 'passwordHash', 'salt', 'avatarUrl', 'pulses', 'points', 'doctorId', 'createdAt', 'username'],   // username: optional sign-in name (doctors); a doctor without a mobile gets an internal 11-digit id starting with 9 as phone
   Doctors: ['doctorId', 'phone', 'name', 'specialty', 'fee', 'days', 'hours', 'photoUrl', 'createdAt', 'feeConsult', 'feeFollow', 'pctFee', 'pctSession'],   // fee = سعر الكشف
-  Reservations: ['id', 'doctorId', 'patientPhone', 'createdAt', 'status', 'visitType', 'sessions'],   // visitType: exam|consult|follow|'' ; sessions: JSON [{id,name}]
+  Reservations: ['id', 'doctorId', 'patientPhone', 'createdAt', 'status', 'visitType', 'sessions', 'day'],   // visitType: exam|consult|follow|'' ; sessions: JSON [{id,name}] ; day: yyyy-MM-dd booked for ('' = old rows: the day it was made)
   Visits: ['id', 'patientPhone', 'doctorId', 'date', 'weight', 'bpSys', 'bpDia', 'sugar', 'diagnosis', 'prescriptionUrl', 'img1', 'img2', 'img3', 'doctorName'],
   Inquiries: ['id', 'patientPhone', 'question', 'answer', 'status', 'createdAt', 'answeredAt'],
   Requests: ['id', 'type', 'patientPhone', 'amount', 'fromPhone', 'status', 'createdAt'],
@@ -18,7 +18,7 @@ const SCHEMA = {
   Consumables: ['id', 'name', 'price', 'unit', 'imageUrl', 'createdAt'],
   Sessions: ['id', 'name', 'price', 'createdAt'],
   Announcements: ['id', 'text', 'createdAt'],
-  PharmaVisits: ['id', 'name', 'company', 'job', 'message', 'createdAt'],   // visit requests from pharma reps (public form)
+  PharmaVisits: ['id', 'name', 'company', 'job', 'message', 'createdAt', 'visitDay'],   // visit requests from pharma reps (public form)
   /* One row per completed visit. EVERYTHING is a snapshot (prices, percentages, names) so later price changes never alter old accounts. */
   /* Pre-computed per-day aggregates (one row per clinic day, kept up to date after every completed visit + a nightly rebuild) so reports open instantly. */
   DailyStats: ['day', 'visits', 'revenue', 'net', 'doctorShare', 'consumables', 'payload'],
@@ -412,18 +412,38 @@ HANDLERS.setClinicPhone = function (req) {
 
 function stripZ_(x) { return String(x).replace(/^0+/, ''); }
 
-/** Waiting reservations of a doctor, oldest first (= queue order). */
-function waitingFor_(doctorId) {
+/* Booking days: a reservation is for one clinic day (yyyy-MM-dd, Cairo). Today's queue = waiting reservations whose day is today or
+   earlier (an unserved one from a past day stays at the front until staff close or cancel it). Future ones wait for their day. */
+const BOOK_DAYS_AHEAD_ = 7, PHARMA_DAYS_AHEAD_ = 60;
+function todayKey_() { return Utilities.formatDate(new Date(), CLINIC_TZ_, 'yyyy-MM-dd'); }
+function dayPlus_(n) { return Utilities.formatDate(new Date(Date.now() + n * 86400000), CLINIC_TZ_, 'yyyy-MM-dd'); }
+function resDay_(r) { return String(r.day || '') || dayKey_(r.createdAt); }
+const byDayThenTime_ = function (a, b) { return resDay_(a).localeCompare(resDay_(b)) || String(a.createdAt).localeCompare(String(b.createdAt)); };
+/** A requested day ('' = today) checked against [today, today + ahead]. */
+function cleanDay_(raw, ahead, required) {
+  const d = String(raw || '').trim(), today = todayKey_();
+  if (!d) { if (required) throw new Error('اختار اليوم'); return today; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < today || d > dayPlus_(ahead)) throw new Error('اليوم غير صحيح، اختار يوم من النهارده لحد ' + ahead + ' يوم قدام');
+  return d;
+}
+
+/** ALL waiting reservations of a doctor (any day), in order: day, then booking time. */
+function allWaitingFor_(doctorId) {
   return readAll_('Reservations')
     .filter(function (r) { return String(r.doctorId) === String(doctorId) && String(r.status) === 'waiting'; })
-    .sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); });
+    .sort(byDayThenTime_);
+}
+/** TODAY's queue of a doctor (waiting reservations for today or an earlier day), in queue order. */
+function waitingFor_(doctorId) {
+  const today = todayKey_();
+  return allWaitingFor_(doctorId).filter(function (r) { return resDay_(r) <= today; });
 }
 
 /** Public: doctors list (no login phone exposed) + how many are waiting for each. */
 HANDLERS.getDoctors = function () {
-  const waiting = {};
+  const waiting = {}, today = todayKey_();
   readAll_('Reservations').forEach(function (r) {
-    if (String(r.status) === 'waiting') waiting[r.doctorId] = (waiting[r.doctorId] || 0) + 1;
+    if (String(r.status) === 'waiting' && resDay_(r) <= today) waiting[r.doctorId] = (waiting[r.doctorId] || 0) + 1;
   });
   return readAll_('Doctors').filter(function (d) { return String(d.doctorId); }).map(function (d) {
     return { doctorId: String(d.doctorId), name: d.name, specialty: d.specialty, fee: d.fee, days: d.days, hours: d.hours,
@@ -465,16 +485,18 @@ HANDLERS.book = function (req) {
   const p = u.role === 'patient' ? u : findUser_(normPhone_(req.patientPhone));
   if (!p || String(p.role) !== 'patient') throw new Error('المريض غير مسجل');
   const ch = bookingChoice_(req);
+  const day = cleanDay_(req.day, BOOK_DAYS_AHEAD_, false), today = todayKey_(), isToday = day === today;
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   let position;
   try {
-    if (waitingFor_(doctorId).some(function (r) { return stripZ_(r.patientPhone) === stripZ_(p.phone); })) throw new Error('في حجز قائم بالفعل لنفس المريض مع الطبيب ده');
-    appendRow_('Reservations', { id: newId_(), doctorId: doctorId, patientPhone: String(p.phone), createdAt: new Date().toISOString(), status: 'waiting', visitType: ch.visitType, sessions: JSON.stringify(ch.sessions) });
-    position = waitingFor_(doctorId).map(function (r) { return stripZ_(r.patientPhone); }).indexOf(stripZ_(p.phone)) + 1;
+    if (allWaitingFor_(doctorId).some(function (r) { return stripZ_(r.patientPhone) === stripZ_(p.phone); })) throw new Error('في حجز قائم بالفعل لنفس المريض مع الطبيب ده');
+    appendRow_('Reservations', { id: newId_(), doctorId: doctorId, patientPhone: String(p.phone), createdAt: new Date().toISOString(), status: 'waiting', visitType: ch.visitType, sessions: JSON.stringify(ch.sessions), day: day });
+    const line = isToday ? waitingFor_(doctorId) : allWaitingFor_(doctorId).filter(function (r) { return resDay_(r) === day; });
+    position = line.map(function (r) { return stripZ_(r.patientPhone); }).indexOf(stripZ_(p.phone)) + 1;
   } finally { lock.releaseLock(); }
-  notifyQueue_(doctorId);                                   // booked as 1st or 2nd in line: tell him now
-  return { doctorName: doc.name, patientName: p.name, position: position, ahead: position - 1 };
+  if (isToday) notifyQueue_(doctorId);                      // booked as 1st or 2nd in line: tell him now
+  return { doctorName: doc.name, patientName: p.name, position: position, ahead: position - 1, day: day, today: isToday };
 };
 
 HANDLERS.lookupPatient = function (req) {
@@ -561,8 +583,9 @@ HANDLERS.sendPharmaVisit = function (req) {
   const message = String(req.message || '').trim().replace(/[ \t]+/g, ' ').slice(0, 600);
   if (name.length < 2 || company.length < 2 || job.length < 2) throw new Error('اكتب الإسم والشركة والوظيفة');
   if ((message.match(/\S+/g) || []).length > 50) throw new Error('الرسالة لازم تكون 50 كلمة أو أقل');
+  const visitDay = cleanDay_(req.visitDay, PHARMA_DAYS_AHEAD_, true);
   const cache = CacheService.getScriptCache();
-  const dupKey = 'ph_' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, [name, company, job, message].join('|'), Utilities.Charset.UTF_8));
+  const dupKey = 'ph_' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, [name, company, job, message, visitDay].join('|'), Utilities.Charset.UTF_8));
   if (cache.get(dupKey)) return { id: '' };
   const n = +(cache.get('ph_rl') || 0);
   if (n >= 10) throw new Error('طلبات كتير في وقت قصير، حاول بعد شوية');
@@ -572,13 +595,13 @@ HANDLERS.sendPharmaVisit = function (req) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    appendRow_('PharmaVisits', { id: id, name: name, company: company, job: job, message: message, createdAt: now });
+    appendRow_('PharmaVisits', { id: id, name: name, company: company, job: job, message: message, createdAt: now, visitDay: visitDay });
     staff = readAll_('Users').filter(function (x) { return ['admin', 'doctor', 'assistant'].indexOf(String(x.role)) > -1; });
     staff.forEach(function (a) {
       appendRow_('Notifications', { id: newId_(), toPhone: String(a.phone), type: 'pharma', refId: id, read: 'false', createdAt: now });
     });
   } finally { lock.releaseLock(); }
-  pushTo_(staff.map(function (a) { return String(a.phone); }), 'زيارة شركة أدوية', name + ' — ' + company);
+  pushTo_(staff.map(function (a) { return String(a.phone); }), 'زيارة شركة أدوية', name + ' — ' + company + ' — ' + visitDay);
   return { id: id };
 };
 
@@ -587,12 +610,18 @@ HANDLERS.sendPharmaVisit = function (req) {
 /** Patient's own waiting reservations: one entry per doctor with his position and how many are ahead of him. */
 HANDLERS.myQueue = function (req) {
   const u = auth_(req, ['patient']);
-  const me = stripZ_(u.phone), out = [];
+  const me = stripZ_(u.phone), out = [], today = todayKey_();
   readAll_('Doctors').forEach(function (d) {
     if (!String(d.doctorId)) return;
-    const rows = waitingFor_(d.doctorId), order = rows.map(function (r) { return stripZ_(r.patientPhone); });
-    const i = order.indexOf(me);
-    if (i >= 0) out.push({ doctorId: String(d.doctorId), doctorName: d.name, specialty: d.specialty, position: i + 1, ahead: i, total: order.length, reservationId: String(rows[i].id), choice: resChoice_(rows[i]) });
+    const all = allWaitingFor_(d.doctorId);
+    all.forEach(function (r) {
+      if (stripZ_(r.patientPhone) !== me) return;
+      const day = resDay_(r), future = day > today;
+      const line = future ? all.filter(function (x) { return resDay_(x) === day; }) : all.filter(function (x) { return resDay_(x) <= today; });
+      const i = line.indexOf(r);
+      out.push({ doctorId: String(d.doctorId), doctorName: d.name, specialty: d.specialty, position: i + 1, ahead: i, total: line.length,
+                 reservationId: String(r.id), choice: resChoice_(r), day: future ? day : today, future: future });
+    });
   });
   return { items: out };
 };
@@ -636,7 +665,7 @@ HANDLERS.getNotifications = function (req) {
       o.amount = r.amount || ''; o.status = r.status || ''; o.fromName = nameOf(r.fromPhone);    } else if (o.type === 'pharma') {
       if (!pharma) pharma = byId(readAll_('PharmaVisits'));
       const v = pharma[o.refId] || {};
-      o.name = v.name || ''; o.company = v.company || ''; o.job = v.job || ''; o.message = v.message || '';
+      o.name = v.name || ''; o.company = v.company || ''; o.job = v.job || ''; o.message = v.message || ''; o.visitDay = String(v.visitDay || '');
       o.patientName = o.name + ' — ' + o.company;
     } else if (o.type === 'queue_now' || o.type === 'queue_next') {
       if (!resv) { resv = byId(readAll_('Reservations')); docs = {}; readAll_('Doctors').forEach(function (d) { docs[String(d.doctorId)] = d.name; }); }
@@ -1024,7 +1053,7 @@ HANDLERS.deleteDoctor = function (req) {
   try {
     const d = doctorById_(id);
     if (!d) throw new Error('الطبيب غير موجود');
-    if (waitingFor_(id).length > 0) throw new Error('فيه حجوزات منتظرة مع الطبيب ده');
+    if (allWaitingFor_(id).length > 0) throw new Error('فيه حجوزات منتظرة مع الطبيب ده');
     const strip = function (x) { return String(x).replace(/^0+/, ''); };
     deleteRowsWhere_('Doctors', function (r) { return String(r[0]) === id; });
     deleteRowsWhere_('Users', function (r) { return String(r[4]) === 'doctor' && strip(r[0]) === strip(d.phone); });
@@ -1334,9 +1363,10 @@ function appendBilling_(resId, visitId, doc, did, phone, calc) {
 
 /** The waiting reservation this visit belongs to: the given id if it matches, else the patient's first waiting one with this doctor. */
 function pickReservation_(did, phone, reservationId) {
-  const rows = waitingFor_(did).filter(function (r) { return stripZ_(r.patientPhone) === stripZ_(phone); });
+  const rows = allWaitingFor_(did).filter(function (r) { return stripZ_(r.patientPhone) === stripZ_(phone); });
   if (reservationId) { const m = rows.filter(function (r) { return String(r.id) === String(reservationId); })[0]; if (m) return m; }
-  return rows[0] || null;
+  const today = todayKey_();
+  return rows.filter(function (r) { return resDay_(r) <= today; })[0] || null;
 }
 
 /** "تم الكشف" pressed WITHOUT a diagnose: bill only the visit type the client booked (no sessions / consumables known). Never breaks the main action. */
@@ -1424,6 +1454,7 @@ HANDLERS.addVisit = function (req) {
     waitingFor_(did).forEach(function (r) {
       if (stripZ_(r.patientPhone) === stripZ_(p.phone)) { setCellById_('Reservations', r.id, 'status', 'done'); closed++; }
     });
+    if (resv && resDay_(resv) > todayKey_()) { setCellById_('Reservations', resv.id, 'status', 'done'); closed++; }   // visit added from a reservation for a later day
   } finally { lock.releaseLock(); }
   if (closed) notifyQueue_(did);
   return { id: id, points: points, closed: closed };
@@ -1578,17 +1609,18 @@ HANDLERS.listReservations = function (req) {
   const docs = {}; readAll_('Doctors').forEach(function (d) { docs[String(d.doctorId)] = d.name; });
   const users = {}; readAll_('Users').forEach(function (u) { if (String(u.role) === 'patient') users[stripZ_(u.phone)] = u; });
   const all = readAll_('Reservations').filter(function (r) { return String(r.id); });
-  const pos = {}, seen = {};                                         // queue position of each waiting reservation inside its doctor's queue
+  const pos = {}, seen = {}, today = todayKey_();                    // position of each waiting reservation in its doctor's line for its day (today's queue for today / past days)
   all.filter(function (r) { return String(r.status) === 'waiting'; })
-     .sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); })
-     .forEach(function (r) { const k = String(r.doctorId); seen[k] = (seen[k] || 0) + 1; pos[String(r.id)] = seen[k]; });
+     .sort(byDayThenTime_)
+     .forEach(function (r) { const d = resDay_(r), k = String(r.doctorId) + '|' + (d <= today ? today : d); seen[k] = (seen[k] || 0) + 1; pos[String(r.id)] = seen[k]; });
   let rows = all.filter(function (r) { return (!did || String(r.doctorId) === did) && (status === 'all' || String(r.status) === status); });
-  rows.sort(function (a, b) { const c = String(a.createdAt).localeCompare(String(b.createdAt)); return status === 'waiting' ? c : -c; });
+  if (status === 'waiting') rows.sort(byDayThenTime_);
+  else rows.sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
   const items = rows.slice(0, limit).map(function (r) {
     const p = users[stripZ_(r.patientPhone)];
     return {
       reservationId: String(r.id), doctorId: String(r.doctorId), doctorName: docs[String(r.doctorId)] || '', status: String(r.status), createdAt: String(r.createdAt),
-      position: pos[String(r.id)] || 0, choice: resChoice_(r),
+      position: pos[String(r.id)] || 0, choice: resChoice_(r), day: resDay_(r) > today ? resDay_(r) : today, future: resDay_(r) > today,
       patient: p ? { phone: String(p.phone), name: p.name, age: p.age, address: p.address } : { phone: String(r.patientPhone), name: '', age: '', address: '' }
     };
   });
