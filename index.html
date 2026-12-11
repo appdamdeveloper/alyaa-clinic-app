@@ -2600,8 +2600,11 @@ function staffBook(d) {
 /* ========== Boot ========== */
 setTheme('dark'); initPw(document); applyLang(); refreshSession();
 try { history.replaceState({ n: 0 }, ''); history.pushState({ n: 1 }, ''); } catch (e) {}   // n:0 = guard entry so Back at the root can be intercepted
-Router.go('splash');
-setTimeout(() => Router.go('home', null, true), CONFIG.SPLASH_MS);
+/* Inside the Android app (Trusted Web Activity) Android already shows the logo screen, so the web splash is skipped: no second logo
+   and no old page then logo when the app is reopened. The TWA opens the page with referrer android-app://<package>. */
+const IN_TWA = (() => { try { if (/^android-app:\/\//.test(document.referrer)) sessionStorage.setItem('clinic_twa', '1'); return sessionStorage.getItem('clinic_twa') === '1'; } catch (e) { return false; } })();
+if (IN_TWA) Router.go('home', null, true);
+else { Router.go('splash'); setTimeout(() => Router.go('home', null, true), CONFIG.SPLASH_MS); }
 
 /* ========== PWA: service worker + install + push ========== */
 const FB_VER = '10.12.2';
