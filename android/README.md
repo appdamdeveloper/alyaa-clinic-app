@@ -1,11 +1,12 @@
 # تطبيق أندرويد (Dr Alyaa clinic)
 
-التطبيق ده **Trusted Web Activity**: بيفتح موقع التطبيق (https://appdamdeveloper.github.io/alyaa-clinic-app/) ملء الشاشة جوه Chrome.
+التطبيق ده تطبيق أندرويد بيعرض موقع التطبيق (https://appdamdeveloper.github.io/alyaa-clinic-app/) جوه WebView خاص بيه (من غير Chrome)،
+وإشعاراته native من Firebase (محتاج سر `GOOGLE_SERVICES_JSON` = محتوى ملف google-services.json من Firebase، أو الملف نفسه في android/app/).
 أي تعديل في `index.html` بيظهر في تطبيق أندرويد لوحده، من غير ما نرفع نسخة جديدة على المتجر.
 
 - اسم الحزمة (package): `com.dralyaa.clinic` (مينفعش يتغير بعد أول رفع على Google Play).
 - البناء: GitHub ← Actions ← "Android app (AAB)" ← Run workflow. الملفات (.aab للمتجر و .apk للتجربة) بتنزل من أسفل صفحة الـ run في Artifacts.
-- الأسرار المطلوبة في الريبو: `ANDROID_KEYSTORE_B64` و `ANDROID_KEYSTORE_PASSWORD`.
+- الأسرار المطلوبة في الريبو: `ANDROID_KEYSTORE_B64` و `ANDROID_KEYSTORE_PASSWORD` و `GOOGLE_SERVICES_JSON` (للإشعارات).
 
 ## إخفاء شريط العنوان (Digital Asset Links)
 عشان التطبيق يفتح من غير شريط الرابط فوق، لازم الملف ده يكون موجود على

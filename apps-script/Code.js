@@ -2310,7 +2310,7 @@ function pushTo_(phones, title, body) {
     const url = 'https://fcm.googleapis.com/v1/projects/' + sa.project_id + '/messages:send';
     const reqs = tokens.map(function (tk) {
       const msg = { token: tk, notification: { title: title, body: body },
-        android: { priority: 'high', ttl: '86400s', notification: { sound: 'default', default_vibrate_timings: true, notification_priority: 'PRIORITY_MAX', visibility: 'PUBLIC' } },
+        android: { priority: 'high', ttl: '86400s', notification: { channel_id: 'clinic', sound: 'default', default_vibrate_timings: true, notification_priority: 'PRIORITY_MAX', visibility: 'PUBLIC' } },
         webpush: { headers: { Urgency: 'high', TTL: '86400' }, notification: { icon: app + 'icon-192.png', dir: 'rtl', lang: 'ar',
           vibrate: [300, 150, 300, 150, 500], requireInteraction: true, silent: false } } };
       if (app) msg.webpush.fcm_options = { link: app };

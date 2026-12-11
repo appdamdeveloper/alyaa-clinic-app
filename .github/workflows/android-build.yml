@@ -24,6 +24,14 @@ jobs:
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
 
+      - name: Firebase config (push notifications)
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GSJ" ]; then printf '%s' "$GSJ" > android/app/google-services.json; echo "google-services.json written from the secret"
+          elif [ -f android/app/google-services.json ]; then echo "google-services.json found in the repo"
+          else echo "::warning::No GOOGLE_SERVICES_JSON secret: the app is built WITHOUT push notifications"; fi
+
       - name: Build AAB + APK
         working-directory: android
         env:

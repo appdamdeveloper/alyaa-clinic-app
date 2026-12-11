@@ -650,6 +650,8 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 <div id="toast" role="status"></div>
 
 <script>
+/* true inside the Android app (it shows this page in its own WebView and adds window.AndroidApp) */
+const NATIVE = !!(window.AndroidApp && window.AndroidApp.version);
 const CONFIG = {
   /* Push (Firebase Cloud Messaging): fill from Firebase console > Project settings > General (web app) and Cloud Messaging > Web Push certificates. Empty = push disabled. */
   FIREBASE: { apiKey: 'AIzaSyCGJzzoJWDkbqb1LPSxoLroCUAStGXLMoY', authDomain: 'alyaa-clinic-app.firebaseapp.com', projectId: 'alyaa-clinic-app', messagingSenderId: '785560797332', appId: '1:785560797332:web:007c5910d2f04805a77481' }, VAPID_KEY: 'BKwJMS0go99sHXNko_caR-euifoMHJ1jED3PTq6cQ85F6bs3XuQ8ntlj2m_u_WcS2XUKFHHOudigcAkyvU5KnaY',
@@ -890,6 +892,7 @@ let themePref = store.get('clinic_theme') === 'light' ? 'light' : 'dark', introT
 function setTheme(m) {
   document.documentElement.dataset.theme = m;
   $('metaTheme').setAttribute('content', m === 'light' ? '#fffaf0' : '#17120e');
+  if (NATIVE) try { AndroidApp.setTheme(m === 'light'); } catch (e) {}
   $('themeBtn').setAttribute('aria-checked', m === 'light');
 }
 $('themeBtn').onclick = () => {
@@ -2623,22 +2626,33 @@ setTheme('dark'); initPw(document); applyLang(); refreshSession();
 try { history.replaceState({ n: 0 }, ''); history.pushState({ n: 1 }, ''); } catch (e) {}   // n:0 = guard entry so Back at the root can be intercepted
 /* Inside the Android app (Trusted Web Activity) Android already shows the logo screen, so the web splash is skipped: no second logo
    and no old page then logo when the app is reopened. The TWA opens the page with referrer android-app://<package>. */
-const IN_TWA = (() => { try { if (/^android-app:\/\//.test(document.referrer)) sessionStorage.setItem('clinic_twa', '1'); return sessionStorage.getItem('clinic_twa') === '1'; } catch (e) { return false; } })();
+const IN_TWA = NATIVE || (() => { try { if (/^android-app:\/\//.test(document.referrer)) sessionStorage.setItem('clinic_twa', '1'); return sessionStorage.getItem('clinic_twa') === '1'; } catch (e) { return false; } })();
 if (IN_TWA) Router.go('home', null, true);
 else { Router.go('splash'); setTimeout(() => Router.go('home', null, true), CONFIG.SPLASH_MS); }
 
 /* ========== PWA: service worker + install + push ========== */
 const FB_VER = '10.12.2';
+/* Inside the Android app (window.AndroidApp) notifications are native (Firebase in the app); in a browser they are web push. */
+const notifPerm = () => NATIVE ? AndroidApp.pushPermission() : (window.Notification ? Notification.permission : 'denied');
 const Push = {
-  cfg() { return !!(CONFIG.FIREBASE.apiKey && CONFIG.FIREBASE.projectId && CONFIG.VAPID_KEY); },
-  supported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; },
+  cfg() { return NATIVE || !!(CONFIG.FIREBASE.apiKey && CONFIG.FIREBASE.projectId && CONFIG.VAPID_KEY); },
+  supported() { return NATIVE ? AndroidApp.pushReady() : ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window); },
   async load() {
     if (window.firebase && firebase.messaging) return;
     for (const f of ['app', 'messaging']) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://www.gstatic.com/firebasejs/' + FB_VER + '/firebase-' + f + '-compat.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
   },
   async sync(manual) {
+    if (NATIVE) {                                         // token comes from the app (onNativePushToken calls sync again when it arrives)
+      try {
+        if (!this.supported() || !Session.get()) return;
+        if (notifPerm() !== 'granted') { if (manual) AndroidApp.askPushPermission(); return; }
+        const tk = AndroidApp.pushToken(); if (!tk) return;
+        store.set('clinic_push_token', tk); await this.regAll(tk, manual); if (manual) toast(t('push_on'));
+      } catch (e) { if (manual) toast(t('push_fail')); }
+      this.ui(); return;
+    }
     try {
-      if (!this.cfg() || !this.supported() || Notification.permission !== 'granted' || !Session.get()) return;
+      if (!this.cfg() || !this.supported() || notifPerm() !== 'granted' || !Session.get()) return;
       await this.load();
       if (!firebase.apps.length) firebase.initializeApp(CONFIG.FIREBASE);
       const m = firebase.messaging(), reg = await navigator.serviceWorker.ready;
@@ -2654,6 +2668,7 @@ const Push = {
   async enable() {              // drawer tile: check first, enable only if needed
     if (!this.supported()) { toast(t('push_unsupported')); return; }
     if (!Session.get()) return;
+    if (NATIVE) { if (notifPerm() === 'granted' && store.get('clinic_push_token')) { toast(t('push_already')); this.sync(); } else AndroidApp.askPushPermission(); return; }
     const perm = Notification.permission;
     if (perm === 'denied') { toast(t('push_denied')); this.ui(); return; }
     if (perm === 'granted' && store.get('clinic_push_token')) { toast(t('push_already')); this.sync(); return; }   // already on: just refresh the token quietly
@@ -2667,7 +2682,7 @@ const Push = {
      Needs no login; the device token is registered by sync() as soon as someone logs in.
      If the browser refuses to prompt without a tap (iOS), it asks on the first touch instead. Max 3 launches, so it never nags. */
   async prompt(retryOnTap) {
-    if (Notification.permission !== 'default') return;
+    if (NATIVE || notifPerm() !== 'default') return;
     const t0 = Date.now(); let p = 'default';
     try { p = await Notification.requestPermission(); } catch (e) {}
     if (p === 'granted') { await this.sync(!!Session.get()); return; }
@@ -2677,7 +2692,7 @@ const Push = {
     } else this.ui();
   },
   auto() {
-    if (!this.cfg() || !this.supported() || Notification.permission !== 'default') return;
+    if (NATIVE || !this.cfg() || !this.supported() || notifPerm() !== 'default') return;
     const n = +store.get('clinic_push_try') || 0; if (n >= 3) return;
     store.set('clinic_push_try', String(n + 1));
     this.prompt(true);
@@ -2703,15 +2718,21 @@ const Push = {
     try { const done = JSON.parse(store.get('clinic_push_reg') || '{}') || {}; delete done[String(a.phone)]; store.set('clinic_push_reg', JSON.stringify(done)); } catch (e) {}
   },
   drop() { this.dropFor(Session.get()); },
-  canAsk() { return !!(Session.get() && this.cfg() && this.supported() && Notification.permission !== 'granted'); },
+  canAsk() { return !!(Session.get() && this.cfg() && this.supported() && notifPerm() !== 'granted'); },
   canShow() { return !!(Session.get() && this.cfg() && this.supported()); },   // drawer tile is always there (it reports "already on")
   ui() { if ($('drawer').classList.contains('open')) renderDrawer(); }
 };
+/* calls from the Android app */
+window.onNativePushToken = () => Push.sync();
+window.onNativePushPermission = p => { if (p === 'granted') Push.sync(true); else toast(t('push_denied')); Push.ui(); };
+window.onNativePush = text => { if (text) toast(text); try { loadNotifs(); } catch (e) {} };
+window.onNativeResume = () => { try { liveCheck(); } catch (e) {} };
+window.onNativeShareFailed = () => toast(t('rp_pdf_fail'));
 const _clr = Session.clear.bind(Session); Session.clear = function () { Push.drop(); _clr(); };
 const _rp = renderPortal; renderPortal = function () { _rp(); Push.sync(); };
 if (Session.get()) Push.sync();
 
-if ('serviceWorker' in navigator) window.addEventListener('load', () => {
+if ('serviceWorker' in navigator && !NATIVE) window.addEventListener('load', () => {
   const q = Push.cfg() ? '?c=' + encodeURIComponent(JSON.stringify(CONFIG.FIREBASE)) : '';
   navigator.serviceWorker.register('sw.js' + q).catch(() => {});
 });
@@ -2719,7 +2740,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => {
 let installEv = null;
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-const showInstall = () => $('installBtn').classList.toggle('hidden', isStandalone() || !(installEv || isIOS));
+const showInstall = () => $('installBtn').classList.toggle('hidden', NATIVE || isStandalone() || !(installEv || isIOS));
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; showInstall(); });
 window.addEventListener('appinstalled', () => { installEv = null; showInstall(); setTimeout(() => Push.auto(), 800); });
 if (isStandalone()) setTimeout(() => Push.auto(), CONFIG.SPLASH_MS + 1500);   // installed app: ask once the home screen is up
@@ -3286,7 +3307,10 @@ async function rpShare() {
   rpBusy = true; const b = $('rpShareBtn'); if (b) b.disabled = true; toast(t('rp_pdf_busy'));
   try {
     const blob = await rpToPdf(rpData), name = 'clinic-report-' + rpData.period + '-' + rpData.to + '.pdf', file = new File([blob], name, { type: 'application/pdf' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    if (NATIVE) {                                          // the Android app shares the file itself (WhatsApp, Drive, ...)
+      const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(blob); });
+      AndroidApp.shareFile(b64, name, 'application/pdf', t('rp_title_' + rpData.period));
+    } else if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: t('rp_title_' + rpData.period) }); } catch (e) { if (!e || e.name !== 'AbortError') throw e; }
     } else {
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -3295,7 +3319,7 @@ async function rpShare() {
   } catch (e) { toast(t('rp_pdf_fail')); }
   finally { rpBusy = false; const b2 = $('rpShareBtn'); if (b2) b2.disabled = false; }
 }
-function rpPrintNow() { if (!rpData) return; $('rpPrint').innerHTML = rpMarkup(rpData); window.print(); }
+function rpPrintNow() { if (!rpData) return; $('rpPrint').innerHTML = rpMarkup(rpData); if (NATIVE) setTimeout(() => AndroidApp.print(t('rp_title_' + rpData.period)), 150); else window.print(); }
 const FAB_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.7l6.8-4.4M8.6 13.3l6.8 4.4"/></svg>';
 const FAB_PRINT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="9" rx="2"/><path d="M7 14h10v7H7z"/></svg>';
 function renderReportFab() {

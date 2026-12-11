@@ -1,6 +1,8 @@
 plugins { id 'com.android.application' }
+// Push notifications need the Firebase file android/app/google-services.json; without it the app is built without push.
+if (file('google-services.json').exists()) apply plugin: 'com.google.gms.google-services'
 
-/* The site the app opens. The app is a Trusted Web Activity: it shows this web app full screen in Chrome. */
+/* The site the app shows (inside its own WebView; no browser). */
 def twa = [
     host     : 'appdamdeveloper.github.io',
     startPath: '/alyaa-clinic-app/',
@@ -15,15 +17,11 @@ android {
 
     defaultConfig {
         applicationId 'com.dralyaa.clinic'
-        minSdk 21
+        minSdk 23
         targetSdk 36
         versionCode runNo
         versionName "1.0.${runNo}"
         resValue 'string', 'app_name', twa.appName
-        resValue 'string', 'launch_url', "https://${twa.host}${twa.startPath}"
-        resValue 'string', 'host', twa.host
-        resValue 'string', 'asset_statements',
-            "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${twa.host}\\\"}}]"
         manifestPlaceholders = [host: twa.host, startPath: twa.startPath]
     }
 
@@ -46,9 +44,12 @@ android {
     }
     lint { checkReleaseBuilds false; abortOnError false }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildFeatures { buildConfig true }
 }
 
 dependencies {
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-messaging'
+    implementation 'androidx.core:core:1.13.1'
     implementation 'com.google.android.play:app-update:2.1.0'   // in-app updates from Google Play
 }
