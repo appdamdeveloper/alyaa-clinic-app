@@ -8,8 +8,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="عيادة د. علياء">
-<title>عيادة د. علياء للتجميل</title>
+<meta name="apple-mobile-web-app-title" content="Dr Alyaa clinic">
+<title>Dr Alyaa clinic</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -195,6 +195,12 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 .sl-it .sl-b{position:absolute;bottom:5px;inset-inline-end:5px;display:flex;gap:4px}
 .sl-it .sl-b button{width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
 .sl-it .sl-b button svg{width:17px;height:17px}.sl-it .sl-b button.del{background:rgba(200,60,60,.85)}.sl-it .sl-b button:disabled{opacity:.35;cursor:default}
+.ad-row,.sw-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-bottom:8px}
+.ad-row .t,.sw-row .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:start}.ad-row small,.sw-row small{color:var(--muted);font-size:12px}
+.ad-row .ib2,.sw-row .ib2{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--title);display:grid;place-items:center;cursor:pointer;padding:0}
+.ad-row .ib2 svg,.sw-row .ib2 svg{width:17px;height:17px}.ad-row .ib2.del,.sw-row .ib2.del{color:var(--err)}
+.sw-row.go{cursor:pointer;font:inherit;color:inherit;width:100%}.sw-row.cur{border-color:var(--gold)}.sw-row .cur-t{color:var(--gold);font-size:12px;font-weight:700}
+.d-sw{margin-top:8px;border:1px solid var(--line);background:none;color:var(--gold);font:inherit;font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 14px;cursor:pointer;min-height:32px}
 .nitem.fresh{animation:nFresh 1.8s ease-out}@keyframes nFresh{from{background:rgba(217,168,91,.3)}}
 @keyframes dotB{0%,70%,100%{opacity:.25;transform:translateY(0)}35%{opacity:1;transform:translateY(-4px)}}@keyframes dotF{0%,100%{opacity:.25}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.ldots i{animation-name:dotF;animation-duration:1.6s}}
@@ -466,7 +472,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
   </div>
   <div id="pAdmin" class="hidden">
     <div class="card"><h1 id="paName"></h1><p data-i18n="r_admin"></p></div>
-    <div class="agroup"><button class="arow" type="button" id="aAddDoc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg></span><span class="at" data-i18n="add_doctor"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAsst"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11v6M9 14h6"/></svg></span><span class="at" data-i18n="add_assistant"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAdmin"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 9v6M9 12h6"/></svg></span><span class="at" data-i18n="add_admin"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aResetPw"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg></span><span class="at" data-i18n="rst_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div><div class="agroup"><button class="arow" type="button" id="aDocs"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v6a4 4 0 0 0 8 0V3M9 13v2a5 5 0 0 0 10 0v-1"/><circle cx="19" cy="12" r="2"/></svg></span><span class="at" data-i18n="all_doctors"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aPatients"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span><span class="at" data-i18n="all_patients"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aRes"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span class="at" data-i18n="rs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="agroup"><button class="arow" type="button" id="aAddDoc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg></span><span class="at" data-i18n="add_doctor"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAsst"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11v6M9 14h6"/></svg></span><span class="at" data-i18n="add_assistant"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAdmin"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 9v6M9 12h6"/></svg></span><span class="at" data-i18n="add_admin"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAdmins"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="at" data-i18n="ad_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aResetPw"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg></span><span class="at" data-i18n="rst_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div><div class="agroup"><button class="arow" type="button" id="aDocs"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v6a4 4 0 0 0 8 0V3M9 13v2a5 5 0 0 0 10 0v-1"/><circle cx="19" cy="12" r="2"/></svg></span><span class="at" data-i18n="all_doctors"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aPatients"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span><span class="at" data-i18n="all_patients"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aRes"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span class="at" data-i18n="rs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
     <div class="agroup" id="aClinicGrp"><button class="arow" type="button" id="aCons"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span class="at" data-i18n="cs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aSess"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-4 3-6 6-10z"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/></svg></span><span class="at" data-i18n="ss_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAcc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="at" data-i18n="acc_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aSlides"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg></span><span class="at" data-i18n="sl_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aWa"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 .8a4 4 0 0 1-1.9-1.9l.8-1-1-2z"/></svg></span><span class="at" data-i18n="wa_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
     <div class="card an-admin" id="anBox"><h2 data-i18n="an_title"></h2><textarea id="anText" maxlength="300" rows="3" data-i18n-ph="an_ph"></textarea><div class="an-foot"><span id="anCnt">0/300</span><button class="btn" type="button" id="anPub" data-i18n="an_publish"></button></div><p class="err" id="anErr" role="alert"></p><div id="anList"></div></div>
     <button class="btn ghost" style="margin-top:14px" id="outBtn3" data-i18n="logout"></button>
@@ -654,7 +660,7 @@ const LC = {
 
 /* ========== i18n (Arabic default) ========== */
 const I18N = {
-  ar: { title:'عيادة د. علياء للتجميل', logo_alt:'عيادة د. علياء للتجميل', lang_toggle:'تغيير اللغة', theme_toggle:'تبديل الوضع الليلي والنهاري',
+  ar: { title:'Dr Alyaa clinic', logo_alt:'عيادة د. علياء للتجميل', lang_toggle:'تغيير اللغة', theme_toggle:'تبديل الوضع الليلي والنهاري',
     login_title:'تسجيل الدخول', phone:'رقم الموبايل', password:'كلمة المرور', login_btn:'دخول', create_account:'إنشاء حساب جديد',
     welcome:'أهلاً', signed_in:'أنت مسجل الدخول.', enter_portal:'دخول البوابة', qa_title:'أسئلة العملاء', doctors:'الأطباء',
     doctors_wip:'صفحة الأطباء لسه تحت التنفيذ', register_title:'إنشاء حساب', full_name:'الاسم ثلاثي', age:'السن', address:'العنوان',
@@ -671,7 +677,7 @@ const I18N = {
  pkg_title:'باقة نبضات الليزر', pkg_bronze:'الباقة البرونزية', pkg_silver:'الباقة الفضية', pkg_gold:'الباقة الذهبية', pkg_diamond:'الباقة الماسية', pkg_pulses:'%s نبضة', pkg_choose:'اختيار', pkg_code:'كود التفعيل (6 أرقام)', pkg_get_code:'احصل على الكود', pkg_activate:'تفعيل', pkg_wa:'السلام عليكم، عايز كود تفعيل %s. رقم موبايلي: %s', pkg_added:'تمت إضافة %s نبضة لرصيدك', e_pkg_code:'اكتب الكود (6 أرقام)', pkg_none:'الباقات غير متاحة حالياً', pkg_req_q:'إرسال طلب الاشتراك', pkg_confirm:'تأكيد', pkg_cancel:'إلغاء', pkg_req_sent:'تم إرسال طلب الاشتراك، هيوصلك إشعار بعد المراجعة', n_pkg:'طلب اشتراك في باقة', n_phone:'رقم الموبايل', n_pkgname:'الباقة',
  my_visits:'زياراتي السابقة', p_history:'سجل الزيارات', hist_title:'سجل العميل', no_visits:'لسه مفيش زيارات مسجلة', h_visits:'الزيارات', h_weight:'الوزن', h_bp:'ضغط الدم', h_sugar:'السكر', h_diag:'التشخيص', h_rx:'الروشتة', h_imgs:'صور مرفقة', h_doctor:'الطبيب', h_view:'عرض الصورة',
  dx_img_wait:'جاري تجهيز الصورة…', e_dx_bp:'ضغط الدم غير صحيح', e_dx_diag:'اكتب التشخيص (حرفين على الأقل)', e_dx_weight:'الوزن غير صحيح', e_dx_max:'الحد الأقصى 3 صور إضافية', dx_patient:'العميل' },
-  en: { title:'Dr. Alyaa Beauty Clinic', logo_alt:'Dr. Alyaa Beauty Clinic', lang_toggle:'Change language', theme_toggle:'Toggle dark and light mode',
+  en: { title:'Dr Alyaa clinic', logo_alt:'Dr. Alyaa Beauty Clinic', lang_toggle:'Change language', theme_toggle:'Toggle dark and light mode',
     login_title:'Sign in', phone:'Phone number', password:'Password', login_btn:'Sign in', create_account:'Create a new account',
     welcome:'Welcome', signed_in:'You are signed in.', enter_portal:'Open my portal', qa_title:'Clients’ questions', doctors:'Doctors',
     doctors_wip:'The doctors page is still under construction', register_title:'Create account', full_name:'Full name (three names)', age:'Age', address:'Address',
@@ -743,6 +749,12 @@ Object.assign(I18N.ar, { sl_title:'صور الرئيسية', sl_note:'الصور
 Object.assign(I18N.en, { sl_title:'Home photos', sl_note:'These photos rotate, in this order, on the home page.', sl_add:'+ Add photo', sl_none:'No photos yet',
   sl_up:'Move earlier', sl_down:'Move later', sl_del:'Delete photo', sl_del_q:'Remove this photo from the home page?', sl_added:'Photo added', sl_deleted:'Photo removed', sl_busy:'Uploading photo',
   wa_title:'Contact WhatsApp number', wa_note:'The number the "Contact" and "Forgot password" buttons open.', wa_num:'Mobile number', wa_saved:'Number saved', e_wa_num:'Enter a valid Egyptian mobile (11 digits starting with 01)' });
+Object.assign(I18N.ar, { ad_title:'كل المديرين', ad_me:'(أنت)', ad_edit:'تعديل المدير', ad_name:'اسم المدير', ad_newpw:'كلمة سر جديدة (اختياري)', ad_newpw_note:'سيبها فاضية لو مش عايز تغيّرها.',
+  ad_del:'حذف', ad_del_q:'حذف المدير %s؟', ad_del_note:'مش هيقدر يدخل التطبيق تاني بالحساب ده.', ad_saved:'تم حفظ البيانات', ad_deleted:'تم حذف المدير', ad_none:'مفيش مديرين',
+  sw_btn:'تبديل الحساب', sw_title:'الحسابات المحفوظة على الموبايل ده', sw_add:'+ إضافة حساب', sw_cur:'الحالي', sw_rm:'إزالة من الموبايل', sw_note:'الحسابات بتتحفظ على الموبايل ده بس. تسجيل الخروج بيشيل الحساب الحالي منها.', sw_done:'تم التبديل إلى %s' });
+Object.assign(I18N.en, { ad_title:'All admins', ad_me:'(you)', ad_edit:'Edit admin', ad_name:'Admin name', ad_newpw:'New password (optional)', ad_newpw_note:'Leave it empty to keep the current password.',
+  ad_del:'Delete', ad_del_q:'Delete admin %s?', ad_del_note:'They will no longer be able to sign in with this account.', ad_saved:'Saved', ad_deleted:'Admin deleted', ad_none:'No admins',
+  sw_btn:'Switch account', sw_title:'Accounts saved on this phone', sw_add:'+ Add account', sw_cur:'Current', sw_rm:'Remove from this phone', sw_note:'Accounts are saved on this phone only. Signing out removes the current one.', sw_done:'Switched to %s' });
 Object.assign(I18N.ar, { rp_share:'مشاركة PDF', rp_print:'طباعة', rp_pdf_busy:'جاري تجهيز ملف PDF…', rp_pdf_fail:'تعذر تجهيز PDF — جرّب الطباعة واختار حفظ كـ PDF', rp_downloaded:'تم تنزيل الملف', rp_gen:'تاريخ الإنشاء' });
 Object.assign(I18N.en, { rp_share:'Share PDF', rp_print:'Print', rp_pdf_busy:'Preparing the PDF…', rp_pdf_fail:'Could not prepare the PDF — try Print and choose Save as PDF', rp_downloaded:'File downloaded', rp_gen:'Generated' });
 Object.assign(I18N.ar, { da_title:'حسابات الطبيب', da_revenue:'إجمالي الإيراد', da_did:'اللي عملته', dp_day:'اليوم', dp_week:'آخر 7 أيام', dp_month:'آخر 30 يوم', da_rev_split:'تفصيل الإيراد', da_fee_rev:'إيراد الكشوفات', da_sess_rev:'إيراد الجلسات', da_my_share:'نسبتك' });
@@ -858,11 +870,19 @@ async function apiRaw(action, data = {}, withAuth = true) {
   if (!json.ok) throw new Error(json.error || 'Error');
   return json.data;
 }
+/* Accounts saved on this device for "Switch account" (max 6). Signing out removes the current account from the list. */
+const Accounts = {
+  KEY: 'clinic_accounts',
+  all() { try { return JSON.parse(localStorage.getItem(this.KEY)) || []; } catch (e) { return []; } },
+  save(list) { store.set(this.KEY, JSON.stringify(list.slice(0, 6))); },
+  put(a) { const l = this.all().filter(x => String(x.phone) !== String(a.phone)); l.unshift(a); this.save(l); },
+  remove(phone) { this.save(this.all().filter(x => String(x.phone) !== String(phone))); }
+};
 const Session = {
   KEY: 'clinic_session',
   get() { try { return JSON.parse(localStorage.getItem(this.KEY)); } catch (e) { return null; } },
-  set(phone, password, user) { store.set(this.KEY, JSON.stringify({ phone, password, user })); renderNav(); },
-  clear() { try { localStorage.removeItem(this.KEY); } catch (e) {} LC.clear('pat_'); LC.clear('ntf_'); LC.clear('adm_'); try { patAll = null; patAllFor = ''; patAllAt = 0; notifs = []; notifsFor = ''; admReset(); } catch (e) {} renderNav(); }
+  set(phone, password, user) { store.set(this.KEY, JSON.stringify({ phone, password, user })); Accounts.put({ phone, password, user }); renderNav(); },
+  clear() { const cur = this.get(); if (cur) Accounts.remove(cur.phone); try { localStorage.removeItem(this.KEY); } catch (e) {} LC.clear('pat_'); LC.clear('ntf_'); LC.clear('adm_'); try { patAll = null; patAllFor = ''; patAllAt = 0; notifs = []; notifsFor = ''; admReset(); } catch (e) {} renderNav(); }
 };
 
 /* ========== UI helpers ========== */
@@ -1454,7 +1474,8 @@ function renderDrawer() {
   $('drawer').innerHTML =
     '<div class="d-head"><div class="avatar' + (u ? ' can' : '') + '" id="avatar"' + av + (u ? ' role="button" tabindex="0" aria-label="' + esc(t('change_photo')) + '"' : '') + '>' +
       (u && u.avatarUrl ? '' : ico('user')) + (u ? '<span class="cam">' + ico('cam') + '</span>' : '') + '</div>' +
-      (u ? '<div class="d-name">' + esc(u.name) + '</div><div class="d-role">' + esc(t('r_' + u.role)) + '</div>' : '') + '</div>' +
+      (u ? '<div class="d-name">' + esc(u.name) + '</div><div class="d-role">' + esc(t('r_' + u.role)) + '</div>' : '') +
+      (u || Accounts.all().length ? '<button type="button" class="d-sw" data-act="switch">' + esc(t('sw_btn')) + '</button>' : '') + '</div>' +
     '<nav class="d-list">' +
       (u ? '' : '<button class="btn" data-act="signin">' + esc(t('login_title')) + '</button>') +
       tile('doctor', 'doctor', 'doctor_login') + tile('assistant', 'assistant', 'assistant_login') + tile('admin', 'admin', 'admin_login') +
@@ -1535,6 +1556,7 @@ $('drawer').addEventListener('click', e => {
   else if (role === 'pharma') { closeDrawer(); pharmaModal(); }
   else if (role === 'doctors') { closeDrawer(); Router.go('doctors'); }
   else if (role === 'push') Push.enable();
+  else if (role === 'switch') switchModal();
   else if (role === 'chpw') { closeDrawer(); changePwForm(); }
   else if (role === 'logout') { Session.clear(); closeDrawer(); Router.go('home', null, true); }
 });
@@ -2636,6 +2658,73 @@ function waModal() {
   };
 }
 $('aWa').onclick = waModal;
+
+/* ========== Switch account (saved on this device) ========== */
+function switchTo(a) {
+  const cur = Session.get();
+  if (cur && String(cur.phone) === String(a.phone)) { closeModal(); return; }
+  if (cur) Push.drop();                                   // this device stops getting the old account's push
+  store.set(Session.KEY, JSON.stringify({ phone: a.phone, password: a.password, user: a.user })); Accounts.put(a); renderNav();
+  closeModal(); closeDrawer(); toast(t('sw_done').replace('%s', a.user.name || a.phone));
+  Router.go('portal', null, true);                        // portal hook refreshes the session, badge, push token and lists
+  prefetchPatients(); prefetchAdmin();
+}
+function switchModal() {
+  const cur = Session.get(), list = Accounts.all();
+  openModal('<h2 style="margin-top:0">' + esc(t('sw_title')) + '</h2>' +
+    list.map((a, i) => { const me = cur && String(cur.phone) === String(a.phone);
+      return '<div class="sw-row' + (me ? ' cur' : '') + '"><button type="button" class="sw-row go" style="border:0;padding:0;margin:0;background:none;flex:1" data-sw="' + i + '"><span class="t"><b>' + esc(a.user.name || a.phone) + '</b><small>' + esc(t('r_' + a.user.role)) + ' · <span dir="ltr">' + esc(a.phone) + '</span></small></span>' +
+        (me ? '<span class="cur-t">' + esc(t('sw_cur')) + '</span>' : '') + '</button>' +
+        (me ? '' : '<button type="button" class="ib2 del" data-swrm="' + i + '" aria-label="' + esc(t('sw_rm')) + '">' + ico('trash') + '</button>') + '</div>'; }).join('') +
+    '<p style="color:var(--muted);font-size:12.5px;margin:4px 0 12px">' + esc(t('sw_note')) + '</p>' +
+    '<button class="btn" id="swAdd">' + esc(t('sw_add')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  $('modalBody').querySelectorAll('[data-sw]').forEach(b => b.onclick = () => switchTo(list[+b.dataset.sw]));
+  $('modalBody').querySelectorAll('[data-swrm]').forEach(b => b.onclick = () => { Accounts.remove(list[+b.dataset.swrm].phone); switchModal(); renderDrawer(); });
+  $('swAdd').onclick = () => {
+    const prev = Session.get(); if (prev) Push.drop();
+    loginModal(null, () => { Router.go('portal', null, true); prefetchPatients(); prefetchAdmin(); });   // a successful sign-in is saved and becomes current
+  };
+}
+
+/* ========== Admin: all admins (edit any, delete any other) ========== */
+let adItems = null;
+function adminsModal() {
+  const render = () => {
+    const box = $('adList'); if (!box) return;
+    box.innerHTML = !adItems ? ldHtml() : !adItems.length ? '<p>' + esc(t('ad_none')) + '</p>' : adItems.map((a, i) =>
+      '<div class="ad-row"><span class="t"><b>' + esc(a.name) + (a.me ? ' <small>' + esc(t('ad_me')) + '</small>' : '') + '</b><small dir="ltr" style="text-align:end">' + esc(a.phone) + '</small></span>' +
+      '<button type="button" class="ib2" data-adedit="' + i + '" aria-label="' + esc(t('ad_edit')) + '">' + ico('edit') + '</button>' +
+      (a.me ? '' : '<button type="button" class="ib2 del" data-addel="' + i + '" aria-label="' + esc(t('ad_del')) + '">' + ico('trash') + '</button>') + '</div>').join('');
+  };
+  openModal('<h2 style="margin-top:0">' + esc(t('ad_title')) + '</h2><div id="adList" style="max-height:55vh;overflow-y:auto"></div><p class="err" id="adErr" role="alert"></p>' +
+    '<button class="btn ghost" style="margin-top:6px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  render();
+  $('adList').addEventListener('click', e => {
+    const ed = e.target.closest('[data-adedit]'), dl = e.target.closest('[data-addel]');
+    if (ed) adminEditForm(adItems[+ed.dataset.adedit]);
+    if (dl) { const a = adItems[+dl.dataset.addel];
+      confirmModal(t('ad_del_q').replace('%s', a.name), t('ad_del_note'), 'ad_del', async () => { await api('deleteAdmin', { targetPhone: a.phone }); adItems = adItems.filter(x => x !== a); toast(t('ad_deleted')); Accounts.remove(a.phone); adminsModal(); }, adminsModal); }
+  });
+  api('listAdmins', {}, true, { silent: true }).then(r => { adItems = r.items; render(); }).catch(er => { if ($('adErr')) $('adErr').textContent = errText(er); if (!adItems) { adItems = []; render(); } });
+}
+function adminEditForm(a) {
+  openModal('<h2 style="margin-top:0">' + esc(t('ad_edit')) + '</h2><p style="color:var(--muted);margin:0" dir="ltr">' + esc(a.phone) + '</p>' +
+    '<label for="adName">' + esc(t('ad_name')) + '</label><input id="adName" maxlength="80" autocomplete="off" value="' + esc(a.name) + '">' +
+    (a.me ? '' : '<label for="adPw">' + esc(t('ad_newpw')) + '</label><input id="adPw" type="password" autocomplete="new-password"><p style="color:var(--muted);font-size:12px;margin:4px 0 0">' + esc(t('ad_newpw_note')) + '</p>') +
+    '<p class="err" id="adEErr" role="alert"></p><div class="row2"><button class="btn" id="adSave">' + esc(t('d_save')) + '</button><button class="btn ghost" id="adBack">' + esc(t('back')) + '</button></div>');
+  $('adBack').onclick = adminsModal;
+  $('adSave').onclick = async () => {
+    const name = $('adName').value.trim(), pw = $('adPw') ? $('adPw').value : '';
+    $('adEErr').textContent = ''; $('adSave').disabled = true;
+    try {
+      await api('updateAdmin', { targetPhone: a.phone, name, newPassword: pw });
+      a.name = name; toast(t('ad_saved'));
+      if (a.me) { const s = Session.get(); Session.set(s.phone, s.password, Object.assign({}, s.user, { name })); renderPortal(); }
+      adminsModal();
+    } catch (e) { $('adEErr').textContent = errText(e); $('adSave').disabled = false; }
+  };
+}
+$('aAdmins').onclick = adminsModal;
 
 /* ========== Clinic accounts · Stage 6b: revenue bar chart (SVG, gold bars with a very soft glow) ========== */
 var accScale = 'week', accSeries = null, accSel = -1, accChartReq = 0, accSeriesC = LC.get('adm_chart') || {};

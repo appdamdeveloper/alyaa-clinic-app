@@ -777,6 +777,57 @@ HANDLERS.addAdmin = function (req) {
   return { name: name };
 };
 
+/* ---------- Admins: list / edit / delete (any admin) ---------- */
+
+/** Admin: every admin account -> {items:[{phone,name,me,createdAt}]} (no hashes). */
+HANDLERS.listAdmins = function (req) {
+  const users = readAll_('Users');
+  const me = auth_(req, ['admin'], users);
+  return { items: users.filter(function (u) { return String(u.role) === 'admin'; }).map(function (u) {
+    return { phone: String(u.phone), name: String(u.name || ''), me: stripZ_(u.phone) === stripZ_(me.phone), createdAt: String(u.createdAt || '') };
+  }).sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); }) };
+};
+
+/** Admin: edit an admin (himself or another). {targetPhone, name, newPassword?}. The phone is the account ID and does not change.
+ *  A new password for himself goes through changePassword (needs the current one), so newPassword is refused for "me". */
+HANDLERS.updateAdmin = function (req) {
+  const me = auth_(req, ['admin']);
+  const phone = normPhone_(req.targetPhone);
+  const name = String(req.name || '').trim().replace(/\s+/g, ' ');
+  const np = String(req.newPassword || '');
+  if (name.length < 2) throw new Error('اسم المدير مطلوب');
+  if (name.length > 80) throw new Error('أحد الحقول طويل جداً');
+  if (np && np.length < 8) throw new Error('كلمة السر لازم تكون 8 حروف أو أرقام على الأقل');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const t = findUser_(phone);
+    if (!t || String(t.role) !== 'admin') throw new Error('المدير غير موجود');
+    const self = stripZ_(t.phone) === stripZ_(me.phone);
+    if (np && self) throw new Error('غيّر كلمة السر بتاعتك من "تغيير كلمة السر"');
+    setUserField_(t.phone, 'name', name);
+    if (np) setPassword_(t.phone, np);
+  } finally { lock.releaseLock(); }
+  return { name: name };
+};
+
+/** Admin: delete ANOTHER admin (never himself, so at least one admin always remains). Also removes his push devices and notifications. */
+HANDLERS.deleteAdmin = function (req) {
+  const me = auth_(req, ['admin']);
+  const ph = stripZ_(normPhone_(req.targetPhone));
+  if (ph === stripZ_(me.phone)) throw new Error('مينفعش تمسح حسابك');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const t = findUser_(ph);
+    if (!t || String(t.role) !== 'admin') throw new Error('المدير غير موجود');
+    deleteRowsWhere_('Users', function (r) { return stripZ_(r[0]) === ph && String(r[4]) === 'admin'; });
+    deleteRowsWhere_('Devices', function (r) { return stripZ_(r[SCHEMA.Devices.indexOf('phone')]) === ph; });
+    deleteRowsWhere_('Notifications', function (r) { return stripZ_(r[SCHEMA.Notifications.indexOf('toPhone')]) === ph; });
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+};
+
 /* ---------- Passwords ---------- */
 
 function setPassword_(phone, password) {
