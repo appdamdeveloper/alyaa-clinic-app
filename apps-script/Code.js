@@ -226,6 +226,15 @@ function appendRow_(name, obj) {
   range.setValues([headers.map(function (h) { return obj[h] === undefined ? '' : String(obj[h]); })]);
 }
 
+/** Appends several rows with ONE write (much faster than appendRow_ in a loop). */
+function appendRows_(name, list) {
+  if (!list.length) return;
+  const headers = SCHEMA[name], sh = sheet_(name);
+  const range = sh.getRange(sh.getLastRow() + 1, 1, list.length, headers.length);
+  range.setNumberFormat('@');
+  range.setValues(list.map(function (obj) { return headers.map(function (h) { return obj[h] === undefined ? '' : String(obj[h]); }); }));
+}
+
 function newId_() { return Utilities.getUuid(); }
 
 /* ---------- Step 4: Home data (public, no auth) ---------- */
@@ -256,7 +265,7 @@ function getAnsweredQA_() {
     .map(function (q) { return { id: q.id, question: q.question, answer: q.answer }; });
 }
 
-HANDLERS.getHome = function () { return { slides: getSlides_(), qa: getAnsweredQA_(), announcements: getAnnouncements_() }; };
+HANDLERS.getHome = function () { return { slides: getSlides_(), qa: getAnsweredQA_(), announcements: getAnnouncements_(), pharmaOpen: pharmaOpen_() }; };
 
 /* Admin manages the home Q&A: edit / delete any shown question, or add his own (an Inquiries row with no client, already answered).
    Delete = status 'hidden' (the client who asked still sees his own question and its answer in his notifications). */
@@ -618,7 +627,18 @@ HANDLERS.sendInquiry = function (req) {
 
 /** Anyone can send: name + company + job + optional message (max 50 words). Saved, then one notification + push for every admin, doctor and assistant.
  *  Anti-spam (no login to rely on): max 10 requests per 10 minutes for the whole clinic, and an identical request within 10 minutes is ignored. */
+/* Pharma visits on/off (admin switch, takes effect at once). Stored in Script Properties. */
+function pharmaOpen_() { return PropertiesService.getScriptProperties().getProperty('PHARMA_OPEN') !== '0'; }
+HANDLERS.getPharmaStatus = function () { return { open: pharmaOpen_() }; };
+HANDLERS.setPharmaOpen = function (req) {
+  auth_(req, ['admin']);
+  const open = req.open === true || req.open === 'true';
+  PropertiesService.getScriptProperties().setProperty('PHARMA_OPEN', open ? '1' : '0');
+  return { open: open };
+};
+
 HANDLERS.sendPharmaVisit = function (req) {
+  if (!pharmaOpen_()) throw new Error('الزيارات غير متاحة حالياً');
   const clean = function (v, max) { return String(v || '').trim().replace(/\s+/g, ' ').slice(0, max); };
   const name = clean(req.name, 60), company = clean(req.company, 80), job = clean(req.job, 60);
   const message = String(req.message || '').trim().replace(/[ \t]+/g, ' ').slice(0, 600);
@@ -638,9 +658,7 @@ HANDLERS.sendPharmaVisit = function (req) {
   try {
     appendRow_('PharmaVisits', { id: id, name: name, company: company, job: job, message: message, createdAt: now, visitDay: visitDay });
     staff = readAll_('Users').filter(function (x) { return ['admin', 'doctor', 'assistant'].indexOf(String(x.role)) > -1; });
-    staff.forEach(function (a) {
-      appendRow_('Notifications', { id: newId_(), toPhone: String(a.phone), type: 'pharma', refId: id, read: 'false', createdAt: now });
-    });
+    appendRows_('Notifications', staff.map(function (a) { return { id: newId_(), toPhone: String(a.phone), type: 'pharma', refId: id, read: 'false', createdAt: now }; }));
   } finally { lock.releaseLock(); }
   pushTo_(staff.map(function (a) { return String(a.phone); }), 'زيارة شركة أدوية', name + ' — ' + company + ' — ' + visitDay);
   return { id: id };
@@ -1714,9 +1732,7 @@ HANDLERS.requestPackage = function (req) {
     const now = new Date().toISOString();
     appendRow_('Requests', { id: id, type: 'pkg_' + key, patientPhone: String(u.phone), amount: String(add), fromPhone: String(u.phone), status: 'pending', createdAt: now });
     admins = readAll_('Users').filter(function (x) { return String(x.role) === 'admin'; });
-    admins.forEach(function (a) {
-      appendRow_('Notifications', { id: newId_(), toPhone: String(a.phone), type: 'pkg', refId: id, read: 'false', createdAt: now });
-    });
+    appendRows_('Notifications', admins.map(function (a) { return { id: newId_(), toPhone: String(a.phone), type: 'pkg', refId: id, read: 'false', createdAt: now }; }));
   } finally { lock.releaseLock(); }
   pushTo_(admins.map(function (a) { return String(a.phone); }), 'طلب اشتراك في باقة', (u.name || '') + ' - ' + u.phone + ' (' + add + ' نبضة)');
   return { id: id };
@@ -2343,19 +2359,23 @@ HANDLERS.registerPush = function (req) {
   const u = auth_(req);
   const token = String(req.token || '');
   if (token.length < 20 || token.length > 4096) throw new Error('بيانات غير صحيحة');
+  // A phone can keep several accounts (switch account): the same token is kept for each of them, so switching never
+  // stops the other accounts' notifications. Nothing is written if this pair is already there.
+  const me = stripZ_(u.phone);
+  if (readAll_('Devices').some(function (d) { return String(d.token) === token && stripZ_(d.phone) === me; })) return { ok: true };
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    deleteRowsWhere_('Devices', function (row) { return String(row[0]) === token; });
-    appendRow_('Devices', { token: token, phone: String(u.phone), createdAt: new Date().toISOString() });
+    if (!readAll_('Devices').some(function (d) { return String(d.token) === token && stripZ_(d.phone) === me; }))
+      appendRow_('Devices', { token: token, phone: String(u.phone), createdAt: new Date().toISOString() });
   } finally { lock.releaseLock(); }
   return { ok: true };
 };
 
 /** Called on logout so the device stops receiving this account's pushes. */
 HANDLERS.unregisterPush = function (req) {
-  auth_(req);
   const token = String(req.token || '');
-  if (token) deleteRowsWhere_('Devices', function (row) { return String(row[0]) === token; });
+  const u = auth_(req), me = stripZ_(u.phone);
+  if (token) deleteRowsWhere_('Devices', function (row) { return String(row[0]) === token && stripZ_(row[1]) === me; });   // only THIS account on this phone
   return { ok: true };
 };

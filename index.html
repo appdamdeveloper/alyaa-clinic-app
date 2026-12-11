@@ -274,6 +274,9 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 .nitem .q-ch{display:block;color:var(--gold);font-size:12px;margin-top:2px}
 .nitem.rs{position:relative;padding-inline-end:118px}
 .rs-doc{position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);max-width:104px;padding:5px 9px;border-radius:10px;background:var(--grad-gold);color:var(--on-gold);font-size:12px;font-weight:700;line-height:1.3;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw{position:relative;flex:none;width:46px;height:26px;border-radius:13px;background:var(--line);transition:background .2s;margin-inline-start:auto}.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .2s}
+[dir=rtl] .sw i{left:auto;right:3px}
+.sw[aria-checked=true]{background:var(--grad-gold)}.sw[aria-checked=true] i{transform:translateX(20px)}[dir=rtl] .sw[aria-checked=true] i{transform:translateX(-20px)}
 .nitem.is-done{background:transparent;border-style:dashed;opacity:.72}.nitem.is-done b{text-decoration:line-through;text-decoration-color:var(--gold)}
 .done-tag{display:inline-block;margin-top:3px;padding:2px 8px;border-radius:8px;border:1px solid var(--gold);color:var(--gold);font-size:11.5px;font-weight:700;width:max-content}
 .rs-grp{margin:14px 2px 2px;font-size:13.5px;font-weight:700;color:var(--title)}.rs-grp:first-child{margin-top:4px}
@@ -492,7 +495,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
   <div id="pAdmin" class="hidden">
     <div class="card"><h1 id="paName"></h1><p data-i18n="r_admin"></p></div>
     <div class="agroup"><button class="arow" type="button" id="aAddDoc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg></span><span class="at" data-i18n="add_doctor"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAsst"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11v6M9 14h6"/></svg></span><span class="at" data-i18n="add_assistant"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAdmin"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 9v6M9 12h6"/></svg></span><span class="at" data-i18n="add_admin"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAdmins"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="at" data-i18n="ad_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aResetPw"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg></span><span class="at" data-i18n="rst_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div><div class="agroup"><button class="arow" type="button" id="aDocs"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v6a4 4 0 0 0 8 0V3M9 13v2a5 5 0 0 0 10 0v-1"/><circle cx="19" cy="12" r="2"/></svg></span><span class="at" data-i18n="all_doctors"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aPatients"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span><span class="at" data-i18n="all_patients"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aRes"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span class="at" data-i18n="rs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
-    <div class="agroup" id="aClinicGrp"><button class="arow" type="button" id="aCons"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span class="at" data-i18n="cs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aSess"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-4 3-6 6-10z"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/></svg></span><span class="at" data-i18n="ss_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAcc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="at" data-i18n="acc_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aSlides"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg></span><span class="at" data-i18n="sl_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aWa"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 .8a4 4 0 0 1-1.9-1.9l.8-1-1-2z"/></svg></span><span class="at" data-i18n="wa_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aPkgs"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.5 2.5M16.5 16.5L19 19M19 5l-2.5 2.5M7.5 16.5L5 19"/></svg></span><span class="at" data-i18n="pk_admin"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="agroup" id="aClinicGrp"><button class="arow" type="button" id="aCons"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span class="at" data-i18n="cs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aSess"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-4 3-6 6-10z"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/></svg></span><span class="at" data-i18n="ss_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAcc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="at" data-i18n="acc_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aSlides"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg></span><span class="at" data-i18n="sl_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aWa"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 .8a4 4 0 0 1-1.9-1.9l.8-1-1-2z"/></svg></span><span class="at" data-i18n="wa_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aPharma" role="switch"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 11v5M9.5 13.5h5"/></svg></span><span class="at" data-i18n="pharma_sw"></span><span class="sw" id="aPharmaSw" aria-checked="true"><i></i></span></button><button class="arow" type="button" id="aPkgs"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.5 2.5M16.5 16.5L19 19M19 5l-2.5 2.5M7.5 16.5L5 19"/></svg></span><span class="at" data-i18n="pk_admin"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
     <div class="card an-admin" id="anBox"><h2 data-i18n="an_title"></h2><textarea id="anText" maxlength="300" rows="3" data-i18n-ph="an_ph"></textarea><div class="an-foot"><span id="anCnt">0/300</span><button class="btn" type="button" id="anPub" data-i18n="an_publish"></button></div><p class="err" id="anErr" role="alert"></p><div id="anList"></div></div>
     <button class="btn ghost" style="margin-top:14px" id="outBtn3" data-i18n="logout"></button>
   </div>
@@ -781,6 +784,8 @@ Object.assign(I18N.ar, { login_id:'اسم المستخدم أو رقم المو�
 Object.assign(I18N.en, { login_id:'Username or mobile number', login_id_ph:'01XXXXXXXXX or username', e_login:'Enter your username or mobile number and password',
   d_phone:'Doctor mobile (optional)', d_user:'Username (optional)', d_user_note:'The doctor can sign in with the mobile or the username. At least one is required.',
   e_doc_form:'Fill all fields correctly (password at least 8, mobile 11 digits if given)', e_doc_id:'Enter a mobile number or a username (at least 3 characters)' });
+Object.assign(I18N.ar, { pharma_sw:'زيارات شركات الأدوية', pharma_closed:'الزيارات غير متاحة حالياً', pharma_on:'الزيارات متاحة دلوقتي', pharma_off:'الزيارات اتقفلت' });
+Object.assign(I18N.en, { pharma_sw:'Pharma company visits', pharma_closed:'Visits are not available at the moment', pharma_on:'Visits are open now', pharma_off:'Visits are closed' });
 Object.assign(I18N.ar, { done_tag:'تم الكشف', q_empty_now:'مفيش حد منتظر دلوقتي' });
 Object.assign(I18N.en, { done_tag:'Done', q_empty_now:'No one is waiting now' });
 Object.assign(I18N.ar, { qa_add:'+ إضافة سؤال', qa_edit:'تعديل السؤال', qa_q:'السؤال', qa_a:'الإجابة', qa_del_q:'حذف السؤال ده من الرئيسية؟', qa_deleted:'تم حذف السؤال', qa_saved:'تم حفظ السؤال',
@@ -1139,7 +1144,7 @@ Router.hooks.home = async () => {
   if (doctorsCache.length) renderHomeDoctors(doctorsCache);
   else { $('docsHome').classList.remove('hidden'); $('dcards').innerHTML = ldHtml(); }
   fetchDoctors().then(() => renderHomeDoctors(doctorsCache)).catch(() => { if (!doctorsCache.length) $('docsHome').classList.add('hidden'); });
-  try { const d = await api('getHome', {}, false, { silent: true }); setupSlider(d.slides || []); setupQA(d.qa || []); setupAnn(d.announcements || []); } catch (e) {}
+  try { const d = await api('getHome', {}, false, { silent: true }); setupSlider(d.slides || []); setupQA(d.qa || []); setupAnn(d.announcements || []); if (d.pharmaOpen !== undefined) setPharmaOpen(d.pharmaOpen); } catch (e) {}
 };
 $('lBtn').onclick = async () => {
   const phone = loginId($('lPhone').value), password = $('lPass').value, err = $('lErr'); err.textContent = '';
@@ -1600,7 +1605,17 @@ $('bn').addEventListener('click', e => {
 /* Pharma-company visit request: open to everyone (no account). Message max 50 words (also enforced on the server). */
 const PHARMA_WORDS = 50;
 const wordCount = v => (String(v).match(/\S+/g) || []).length;
+/* Pharma visits on/off (admin switch). The last known state is saved on the device so the tile reacts at once,
+   and it is re-checked every time the tile is pressed (the server also refuses a visit while closed). */
+let pharmaOpen = LC.get('pharma_open') !== false;
+function setPharmaOpen(v) { pharmaOpen = v !== false; LC.set('pharma_open', pharmaOpen); if ($('aPharmaSw')) $('aPharmaSw').setAttribute('aria-checked', pharmaOpen); }
+function pharmaClosedModal() { openModal('<h2 style="margin-top:0">' + esc(t('pharma_tile')) + '</h2><p style="color:var(--text)">' + esc(t('pharma_closed')) + '</p><button class="btn" style="margin-top:12px" onclick="closeModal()">' + esc(t('close')) + '</button>'); }
 function pharmaModal() {
+  if (!pharmaOpen) { pharmaClosedModal(); api('getPharmaStatus', {}, false, { silent: true }).then(r => { setPharmaOpen(r.open); if (r.open && $('modal').classList.contains('open') && !$('phName')) { closeModal(); pharmaModal(); } }).catch(() => {}); return; }
+  api('getPharmaStatus', {}, false, { silent: true }).then(r => { setPharmaOpen(r.open); if (!r.open && $('phName')) pharmaClosedModal(); }).catch(() => {});
+  pharmaForm();
+}
+function pharmaForm() {
   openModal('<h2 style="margin-top:0">' + esc(t('pharma_tile')) + '</h2>' +
     '<label for="phName">' + esc(t('pharma_name')) + '</label><input id="phName" maxlength="60" dir="auto" autocomplete="off">' +
     '<label for="phCo">' + esc(t('pharma_company')) + '</label><input id="phCo" maxlength="80" dir="auto" autocomplete="off">' +
@@ -1628,7 +1643,7 @@ function pharmaModal() {
     if (wordCount(d.message) > PHARMA_WORDS) { $('phErr').textContent = t('e_pharma_words'); return; }
     $('phSend').disabled = true;
     try { await api('sendPharmaVisit', d, false); closeModal(); toast(t('pharma_sent')); }
-    catch (e) { $('phErr').textContent = errText(e); $('phSend').disabled = false; }
+    catch (e) { if (/غير متاحة/.test(e.message || '')) { setPharmaOpen(false); pharmaClosedModal(); return; } $('phErr').textContent = errText(e); $('phSend').disabled = false; }
   };
 }
 
@@ -2630,7 +2645,7 @@ const Push = {
       const tk = await m.getToken({ vapidKey: CONFIG.VAPID_KEY, serviceWorkerRegistration: reg });
       if (!tk) throw new Error('no token');
       store.set('clinic_push_token', tk);
-      await api('registerPush', { token: tk }, true, { silent: true });
+      await this.regAll(tk, manual);
       if (!this.bound) { this.bound = true; m.onMessage(p => { const n = p.notification || {}; toast((n.title || '') + (n.body ? ' — ' + n.body : '')); try { loadNotifs(); } catch (e) {} }); }
       if (manual) toast(t('push_on'));
     } catch (e) { if (manual) toast(t('push_fail')); }
@@ -2667,7 +2682,27 @@ const Push = {
     store.set('clinic_push_try', String(n + 1));
     this.prompt(true);
   },
-  drop() { const tk = store.get('clinic_push_token'); if (tk && Session.get()) api('unregisterPush', { token: tk }, true, { silent: true }).catch(() => {}); },
+  /* Every account saved on this phone (switch account) keeps getting its notifications here. Each account is (re)registered
+     when the token changes, or once a day (the server writes nothing if it already has it). */
+  async regAll(tk, force) {
+    let done = {}; try { done = JSON.parse(store.get('clinic_push_reg') || '{}') || {}; } catch (e) {}
+    const day = 864e5, now = Date.now(), cur = Session.get(), list = Accounts.all();
+    if (cur && !list.some(a => String(a.phone) === String(cur.phone))) list.unshift(cur);
+    for (const a of list) {
+      const k = String(a.phone), d = done[k];
+      if (!force && d && d.tk === tk && now - d.at < day) continue;
+      try { await apiRaw('registerPush', { token: tk, phone: a.phone, password: a.password }, false); done[k] = { tk: tk, at: now }; }
+      catch (e) { if (cur && String(cur.phone) === k) throw e; }          // another saved account failing (password changed) never blocks this one
+    }
+    store.set('clinic_push_reg', JSON.stringify(done));
+  },
+  /* this phone stops getting ONE account's notifications (sign out, or "remove from this phone") */
+  dropFor(a) {
+    const tk = store.get('clinic_push_token'); if (!tk || !a) return;
+    apiRaw('unregisterPush', { token: tk, phone: a.phone, password: a.password }, false).catch(() => {});
+    try { const done = JSON.parse(store.get('clinic_push_reg') || '{}') || {}; delete done[String(a.phone)]; store.set('clinic_push_reg', JSON.stringify(done)); } catch (e) {}
+  },
+  drop() { this.dropFor(Session.get()); },
   canAsk() { return !!(Session.get() && this.cfg() && this.supported() && Notification.permission !== 'granted'); },
   canShow() { return !!(Session.get() && this.cfg() && this.supported()); },   // drawer tile is always there (it reports "already on")
   ui() { if ($('drawer').classList.contains('open')) renderDrawer(); }
@@ -2990,12 +3025,19 @@ function pkgForm(p) {
   };
 }
 $('aPkgs').onclick = pkgAdminModal;
+setPharmaOpen(pharmaOpen);
+$('aPharma').onclick = async () => {
+  const want = !pharmaOpen; setPharmaOpen(want);                        // flips at once; goes back if the server refuses
+  try { setPharmaOpen((await api('setPharmaOpen', { open: want }, true, { silent: true })).open); toast(t(want ? 'pharma_on' : 'pharma_off')); }
+  catch (e) { setPharmaOpen(!want); toast(errText(e)); }
+};
+api('getPharmaStatus', {}, false, { silent: true }).then(r => setPharmaOpen(r.open)).catch(() => {});
 
 /* ========== Switch account (saved on this device) ========== */
 function switchTo(a) {
   const cur = Session.get();
   if (cur && String(cur.phone) === String(a.phone)) { closeModal(); return; }
-  if (cur) Push.drop();                                   // this device stops getting the old account's push
+  // the old account stays saved on this phone, so it keeps getting its notifications here (no Push.drop)
   store.set(Session.KEY, JSON.stringify({ phone: a.phone, password: a.password, user: a.user })); Accounts.put(a); renderNav();
   closeModal(); closeDrawer(); toast(t('sw_done').replace('%s', a.user.name || a.phone));
   Router.go('portal', null, true);                        // portal hook refreshes the session, badge, push token and lists
@@ -3011,7 +3053,7 @@ function switchModal() {
     '<p style="color:var(--muted);font-size:12.5px;margin:4px 0 12px">' + esc(t('sw_note')) + '</p>' +
     '<button class="btn" id="swAdd">' + esc(t('sw_add')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
   $('modalBody').querySelectorAll('[data-sw]').forEach(b => b.onclick = () => switchTo(list[+b.dataset.sw]));
-  $('modalBody').querySelectorAll('[data-swrm]').forEach(b => b.onclick = () => { Accounts.remove(list[+b.dataset.swrm].phone); switchModal(); renderDrawer(); });
+  $('modalBody').querySelectorAll('[data-swrm]').forEach(b => b.onclick = () => { const a = list[+b.dataset.swrm]; Push.dropFor(a); Accounts.remove(a.phone); switchModal(); renderDrawer(); });
   $('swAdd').onclick = () => {
     const prev = Session.get(); if (prev) Push.drop();
     loginModal(null, () => { Router.go('portal', null, true); prefetchPatients(); prefetchAdmin(); });   // a successful sign-in is saved and becomes current
