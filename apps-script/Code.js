@@ -473,6 +473,7 @@ HANDLERS.book = function (req) {
     appendRow_('Reservations', { id: newId_(), doctorId: doctorId, patientPhone: String(p.phone), createdAt: new Date().toISOString(), status: 'waiting', visitType: ch.visitType, sessions: JSON.stringify(ch.sessions) });
     position = waitingFor_(doctorId).map(function (r) { return stripZ_(r.patientPhone); }).indexOf(stripZ_(p.phone)) + 1;
   } finally { lock.releaseLock(); }
+  notifyQueue_(doctorId);                                   // booked as 1st or 2nd in line: tell him now
   return { doctorName: doc.name, patientName: p.name, position: position, ahead: position - 1 };
 };
 
@@ -618,7 +619,7 @@ HANDLERS.getNotifications = function (req) {
   const me = stripZ_(u.phone);
   const byId = function (rows) { const m = {}; rows.forEach(function (r) { m[String(r.id)] = r; }); return m; };
   const inq = byId(readAll_('Inquiries')), reqs = byId(readAll_('Requests'));
-  let pharma = null;   // loaded only when this user has a pharma notification
+  let pharma = null, resv = null, docs = null;   // loaded only when this user has such a notification
   const nameOf = function (phone) { const x = findUser_(normPhone_(phone)); return x ? x.name : ''; };
   const mine = readAll_('Notifications')
     .filter(function (n) { return stripZ_(n.toPhone) === me; })
@@ -637,6 +638,10 @@ HANDLERS.getNotifications = function (req) {
       const v = pharma[o.refId] || {};
       o.name = v.name || ''; o.company = v.company || ''; o.job = v.job || ''; o.message = v.message || '';
       o.patientName = o.name + ' — ' + o.company;
+    } else if (o.type === 'queue_now' || o.type === 'queue_next') {
+      if (!resv) { resv = byId(readAll_('Reservations')); docs = {}; readAll_('Doctors').forEach(function (d) { docs[String(d.doctorId)] = d.name; }); }
+      const r = resv[o.refId] || {};
+      o.doctorName = docs[String(r.doctorId)] || ''; o.status = String(r.status || '');
     } else if (o.type === 'pkg') {
       const r = reqs[o.refId] || {};
       o.amount = r.amount || ''; o.status = r.status || ''; o.fromName = nameOf(r.patientPhone); o.fromPhone = String(r.patientPhone || '');
@@ -1968,14 +1973,30 @@ function pushTo_(phones, title, body) {
 }
 
 /** After a reservation leaves the queue: tell the patient who now has exactly ONE patient ahead (once per reservation, 6h dedupe). */
+/** Queue notices for a doctor's waiting list, after a booking or after a reservation is closed:
+ *  1st in line -> "queue_now" (your turn now), 2nd -> "queue_next" (one client before you).
+ *  Each is sent ONCE per reservation: a row in Notifications (shows inside the app) + a push to the phone. */
 function notifyQueue_(doctorId) {
   try {
     const q = waitingFor_(doctorId);
-    if (q.length < 2) return;
-    const r = q[1], cache = CacheService.getScriptCache(), key = 'qn_' + r.id;
-    if (cache.get(key)) return;
-    cache.put(key, '1', 21600);
-    pushTo_(String(r.patientPhone), 'دورك قرب', 'فاضل عميل واحد قبل دورك. جهّز نفسك.');
+    if (!q.length) return;
+    const doc = doctorById_(doctorId), dn = doc ? String(doc.name || '') : '';
+    const todo = [{ r: q[0], type: 'queue_now', title: 'دورك دلوقتي', body: 'اتفضل، دورك مع ' + dn + ' دلوقتي.' }];
+    if (q.length > 1) todo.push({ r: q[1], type: 'queue_next', title: 'دورك قرب', body: 'فاضل عميل واحد قبل دورك مع ' + dn + '. جهّز نفسك.' });
+    const send = [];
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      const sent = {};
+      readAll_('Notifications').forEach(function (n) { if (String(n.type).indexOf('queue_') === 0) sent[String(n.type) + '|' + String(n.refId)] = 1; });
+      const now = new Date().toISOString();
+      todo.forEach(function (x) {
+        if (sent[x.type + '|' + String(x.r.id)]) return;
+        appendRow_('Notifications', { id: newId_(), toPhone: String(x.r.patientPhone), type: x.type, refId: String(x.r.id), read: 'false', createdAt: now });
+        send.push(x);
+      });
+    } finally { lock.releaseLock(); }
+    send.forEach(function (x) { pushTo_(String(x.r.patientPhone), x.title, x.body); });
   } catch (e) { console.error('notifyQueue_ ' + e); }
 }
 

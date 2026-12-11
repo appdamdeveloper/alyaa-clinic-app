@@ -761,6 +761,8 @@ Object.assign(I18N.ar, { login_id:'اسم المستخدم أو رقم المو�
 Object.assign(I18N.en, { login_id:'Username or mobile number', login_id_ph:'01XXXXXXXXX or username', e_login:'Enter your username or mobile number and password',
   d_phone:'Doctor mobile (optional)', d_user:'Username (optional)', d_user_note:'The doctor can sign in with the mobile or the username. At least one is required.',
   e_doc_form:'Fill all fields correctly (password at least 8, mobile 11 digits if given)', e_doc_id:'Enter a mobile number or a username (at least 3 characters)' });
+Object.assign(I18N.ar, { n_q_now:'دورك دلوقتي', n_q_next:'دورك قرب', n_q_now_b:'اتفضل، دورك مع %s دلوقتي.', n_q_next_b:'فاضل عميل واحد قبل دورك مع %s. جهّز نفسك.' });
+Object.assign(I18N.en, { n_q_now:'Your turn now', n_q_next:'Your turn is close', n_q_now_b:'Please come in, it is your turn with %s now.', n_q_next_b:'One client left before you with %s. Get ready.' });
 Object.assign(I18N.ar, { rp_share:'مشاركة PDF', rp_print:'طباعة', rp_pdf_busy:'جاري تجهيز ملف PDF…', rp_pdf_fail:'تعذر تجهيز PDF — جرّب الطباعة واختار حفظ كـ PDF', rp_downloaded:'تم تنزيل الملف', rp_gen:'تاريخ الإنشاء' });
 Object.assign(I18N.en, { rp_share:'Share PDF', rp_print:'Print', rp_pdf_busy:'Preparing the PDF…', rp_pdf_fail:'Could not prepare the PDF — try Print and choose Save as PDF', rp_downloaded:'File downloaded', rp_gen:'Generated' });
 Object.assign(I18N.ar, { da_title:'حسابات الطبيب', da_revenue:'إجمالي الإيراد', da_did:'اللي عملته', dp_day:'اليوم', dp_week:'آخر 7 أيام', dp_month:'آخر 30 يوم', da_rev_split:'تفصيل الإيراد', da_fee_rev:'إيراد الكشوفات', da_sess_rev:'إيراد الجلسات', da_my_share:'نسبتك' });
@@ -1125,7 +1127,7 @@ async function liveCheck() {
 setInterval(() => liveCheck(), 60000);
 document.addEventListener('visibilitychange', () => liveCheck()); addEventListener('focus', () => liveCheck());
 addEventListener('online', () => { liveFails = 0; liveNext = 0; liveCheck(); });
-const nTitle = n => n.type === 'pharma' ? t('n_pharma') : n.type === 'inquiry' ? t('n_inquiry') + (n.inqStatus === 'answered' ? '' : ' • ' + t('st_new')) : n.type === 'inquiry_reply' ? t('n_reply') : n.type === 'pulses' ? t('n_pulses') : n.type === 'points' ? t('n_points') : n.type === 'pkg' ? t('n_pkg') : n.type;
+const nTitle = n => n.type === 'queue_now' ? t('n_q_now') : n.type === 'queue_next' ? t('n_q_next') : n.type === 'pharma' ? t('n_pharma') : n.type === 'inquiry' ? t('n_inquiry') + (n.inqStatus === 'answered' ? '' : ' • ' + t('st_new')) : n.type === 'inquiry_reply' ? t('n_reply') : n.type === 'pulses' ? t('n_pulses') : n.type === 'points' ? t('n_points') : n.type === 'pkg' ? t('n_pkg') : n.type;
 let nOnList = false;
 function notifList(fresh) {
   nOnList = true; fresh = fresh || [];
@@ -1137,7 +1139,9 @@ function notifList(fresh) {
 function notifDetail(n) {
   nOnList = false;
   let body = '';
-  if (n.type === 'inquiry_reply') body = '<p style="color:var(--muted);margin:0">' + esc(t('your_q')) + '</p><p style="margin-top:2px">' + esc(n.question) + '</p><p style="color:var(--muted);margin:10px 0 0">' + esc(t('the_ans')) + '</p><p style="color:var(--text);margin-top:2px">' + esc(n.answer) + '</p>';
+  if (n.type === 'queue_now' || n.type === 'queue_next') body = '<p style="color:var(--text);margin:0">' + esc(t(n.type === 'queue_now' ? 'n_q_now_b' : 'n_q_next_b').replace('%s', n.doctorName || '')) + '</p>' +
+    (n.status === 'waiting' ? '<button class="btn" style="margin-top:12px" id="nQueue">' + esc(t('track_queue')) + '</button>' : '');
+  else if (n.type === 'inquiry_reply') body = '<p style="color:var(--muted);margin:0">' + esc(t('your_q')) + '</p><p style="margin-top:2px">' + esc(n.question) + '</p><p style="color:var(--muted);margin:10px 0 0">' + esc(t('the_ans')) + '</p><p style="color:var(--text);margin-top:2px">' + esc(n.answer) + '</p>';
   else if (n.type === 'inquiry') body = '<p style="color:var(--muted);margin:0">' + esc(n.patientName) + '</p><p style="margin-top:2px">' + esc(n.question) + '</p>' +
     (n.inqStatus === 'answered' ? '<p style="color:var(--muted);margin:10px 0 0">' + esc(t('the_ans')) + '</p><p style="color:var(--text);margin-top:2px">' + esc(n.answer) + '</p>'
       : '<textarea id="ansText" rows="3" maxlength="1000" placeholder="' + esc(t('ans_ph')) + '"></textarea><p class="err" id="ansErr" role="alert"></p><button class="btn" id="ansBtn">' + esc(t('send_reply')) + '</button>');
@@ -1146,6 +1150,7 @@ function notifDetail(n) {
   else body = '<div class="kv"><span>' + esc(t('n_from')) + '</span><span>' + esc(n.fromName) + '</span></div><div class="kv"><span>' + esc(t('n_amount')) + '</span><span>' + esc(n.amount) + '</span></div><div class="kv"><span>' + esc(t('n_status')) + '</span><span>' + esc(t('st_' + n.status)) + '</span></div>';
   nView('<h2 style="margin-top:0">' + esc(nTitle(n)) + '</h2>' + body + '<div id="nActions"></div><button class="btn ghost" style="margin-top:14px" id="nBack">' + esc(t('q_back')) + '</button>');
   $('nBack').onclick = notifList;
+  if ($('nQueue')) $('nQueue').onclick = () => { closeNotifs(); if (!$('portal').classList.contains('active')) Router.go('portal'); setTimeout(() => $('pQueue').click(), 50); };
   if (n.type === 'inquiry' && n.inqStatus !== 'answered') $('ansBtn').onclick = async () => {
     const a = $('ansText').value.trim(); $('ansErr').textContent = '';
     if (!a) { $('ansErr').textContent = t('e_ans'); return; }
