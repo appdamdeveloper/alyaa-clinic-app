@@ -373,8 +373,8 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 
     <div class="card" id="loginCard">
       <h1 data-i18n="login_title"></h1>
-      <label for="lPhone" data-i18n="phone"></label>
-      <input id="lPhone" data-phone maxlength="11" type="tel" inputmode="numeric" autocomplete="username" placeholder="01XXXXXXXXX" dir="ltr">
+      <label for="lPhone" data-i18n="login_id"></label>
+      <input id="lPhone" maxlength="40" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" data-i18n-ph="login_id_ph" dir="auto">
       <label for="lPass" data-i18n="password"></label>
       <input id="lPass" type="password" autocomplete="current-password">
       <p class="err" id="lErr" role="alert"></p>
@@ -755,6 +755,12 @@ Object.assign(I18N.ar, { ad_title:'كل المديرين', ad_me:'(أنت)', ad_
 Object.assign(I18N.en, { ad_title:'All admins', ad_me:'(you)', ad_edit:'Edit admin', ad_name:'Admin name', ad_newpw:'New password (optional)', ad_newpw_note:'Leave it empty to keep the current password.',
   ad_del:'Delete', ad_del_q:'Delete admin %s?', ad_del_note:'They will no longer be able to sign in with this account.', ad_saved:'Saved', ad_deleted:'Admin deleted', ad_none:'No admins',
   sw_btn:'Switch account', sw_title:'Accounts saved on this phone', sw_add:'+ Add account', sw_cur:'Current', sw_rm:'Remove from this phone', sw_note:'Accounts are saved on this phone only. Signing out removes the current one.', sw_done:'Switched to %s' });
+Object.assign(I18N.ar, { login_id:'اسم المستخدم أو رقم الموبايل', login_id_ph:'01XXXXXXXXX أو اسم المستخدم', e_login:'اكتب اسم المستخدم أو رقم الموبايل وكلمة المرور',
+  d_phone:'موبايل الطبيب (اختياري)', d_user:'اسم المستخدم (اختياري)', d_user_note:'الطبيب يقدر يدخل بالموبايل أو باسم المستخدم. لازم واحد منهم على الأقل.',
+  e_doc_form:'املأ كل الحقول بشكل صحيح (الباسورد 8 على الأقل، والموبايل 11 رقم لو اتكتب)', e_doc_id:'اكتب رقم الموبايل أو اسم المستخدم (3 حروف على الأقل)' });
+Object.assign(I18N.en, { login_id:'Username or mobile number', login_id_ph:'01XXXXXXXXX or username', e_login:'Enter your username or mobile number and password',
+  d_phone:'Doctor mobile (optional)', d_user:'Username (optional)', d_user_note:'The doctor can sign in with the mobile or the username. At least one is required.',
+  e_doc_form:'Fill all fields correctly (password at least 8, mobile 11 digits if given)', e_doc_id:'Enter a mobile number or a username (at least 3 characters)' });
 Object.assign(I18N.ar, { rp_share:'مشاركة PDF', rp_print:'طباعة', rp_pdf_busy:'جاري تجهيز ملف PDF…', rp_pdf_fail:'تعذر تجهيز PDF — جرّب الطباعة واختار حفظ كـ PDF', rp_downloaded:'تم تنزيل الملف', rp_gen:'تاريخ الإنشاء' });
 Object.assign(I18N.en, { rp_share:'Share PDF', rp_print:'Print', rp_pdf_busy:'Preparing the PDF…', rp_pdf_fail:'Could not prepare the PDF — try Print and choose Save as PDF', rp_downloaded:'File downloaded', rp_gen:'Generated' });
 Object.assign(I18N.ar, { da_title:'حسابات الطبيب', da_revenue:'إجمالي الإيراد', da_did:'اللي عملته', dp_day:'اليوم', dp_week:'آخر 7 أيام', dp_month:'آخر 30 يوم', da_rev_split:'تفصيل الإيراد', da_fee_rev:'إيراد الكشوفات', da_sess_rev:'إيراد الجلسات', da_my_share:'نسبتك' });
@@ -878,6 +884,10 @@ const Accounts = {
   put(a) { const l = this.all().filter(x => String(x.phone) !== String(a.phone)); l.unshift(a); this.save(l); },
   remove(phone) { this.save(this.all().filter(x => String(x.phone) !== String(phone))); }
 };
+/* What was typed in the sign-in field: a mobile (Arabic digits -> Latin, spaces/dashes dropped) or a username (kept as typed, trimmed). */
+const loginId = v => { const x = String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim(); return /^[\s+\-()0-9]+$/.test(x) ? x.replace(/\D/g, '') : x.replace(/\s+/g, ' '); };
+/* A doctor without a mobile has an internal 11-digit id starting with 9: show his username instead. */
+const accLabel = u => (u && /^9\d{10}$/.test(String(u.phone)) ? (u.username || '') : String((u && u.phone) || ''));
 const Session = {
   KEY: 'clinic_session',
   get() { try { return JSON.parse(localStorage.getItem(this.KEY)); } catch (e) { return null; } },
@@ -959,7 +969,8 @@ document.addEventListener('input', e => {
   if (v !== el.value) el.value = v;
 }, true);
 
-['lPhone', 'rPhone', 'rAge'].forEach(id => $(id).addEventListener('input', e => {
+/* lPhone is left out: it also takes a username now */
+['rPhone', 'rAge'].forEach(id => $(id).addEventListener('input', e => {
   e.target.value = e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '');
 }));
 
@@ -1045,8 +1056,8 @@ Router.hooks.home = async () => {
   try { const d = await api('getHome', {}, false, { silent: true }); setupSlider(d.slides || []); setupQA(d.qa || []); setupAnn(d.announcements || []); } catch (e) {}
 };
 $('lBtn').onclick = async () => {
-  const phone = $('lPhone').value, password = $('lPass').value, err = $('lErr'); err.textContent = '';
-  if (phone.length < 11 || !password) { err.textContent = t('e_login'); return; }
+  const phone = loginId($('lPhone').value), password = $('lPass').value, err = $('lErr'); err.textContent = '';
+  if (phone.length < 3 || !password) { err.textContent = t('e_login'); return; }
   $('lBtn').disabled = true;
   try { const u = await api('login', { phone, password }, false); Session.set(u.phone, password, u); Router.go('portal', null, true); }
   catch (e) { err.textContent = errText(e); }
@@ -1176,6 +1187,7 @@ function addDoctorForm(v) {
   const f = (id, lbl, val, extra) => '<label for="' + id + '">' + esc(t(lbl)) + '</label><input id="' + id + '" value="' + esc(val || '') + '" ' + (extra || '') + '>';
   openModal('<h2 style="margin-top:0">' + esc(t('add_doctor')) + '</h2>' +
     f('dName', 'd_name', v.name, 'autocomplete="off"') + f('dPhone', 'd_phone', v.phone, 'type="tel" inputmode="numeric" dir="ltr" placeholder="01XXXXXXXXX" data-phone maxlength="11"') +
+    f('dUser', 'd_user', v.username, 'autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" dir="auto"') + '<p style="color:var(--muted);font-size:12px;margin:4px 0 0">' + esc(t('d_user_note')) + '</p>' +
     '<label for="dPass">' + esc(t('password')) + '</label><input id="dPass" type="password" autocomplete="new-password" value="' + esc(v.password || '') + '">' +
     f('dSpec', 'd_spec', v.specialty) + f('dHours', 'd_hours', v.hours, 'placeholder="' + esc(t('d_hours_ph')) + '"') + f('dDays', 'd_days', v.days, 'placeholder="' + esc(t('d_days_ph')) + '"') +
     rateFields('d', v) +
@@ -1183,15 +1195,16 @@ function addDoctorForm(v) {
   const digits = el => el.addEventListener('input', () => { el.value = el.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''); });
   digits($('dPhone')); bindRates('d');
   $('dSave').onclick = () => {
-    const d = { name: $('dName').value.trim(), phone: $('dPhone').value, password: $('dPass').value, specialty: $('dSpec').value.trim(), hours: $('dHours').value.trim(), days: $('dDays').value.trim() }; Object.assign(d, readRates('d'));
-    if (d.name.length < 2 || d.phone.length < 11 || d.password.length < 8 || !d.specialty || !d.hours || !d.days) { $('dErr').textContent = t('e_doc_form'); return; }
+    const d = { name: $('dName').value.trim(), phone: $('dPhone').value, username: $('dUser').value.trim().replace(/\s+/g, ' '), password: $('dPass').value, specialty: $('dSpec').value.trim(), hours: $('dHours').value.trim(), days: $('dDays').value.trim() }; Object.assign(d, readRates('d'));
+    if (!d.phone && d.username.length < 3) { $('dErr').textContent = t('e_doc_id'); return; }
+    if (d.name.length < 2 || (d.phone && d.phone.length !== 11) || d.password.length < 8 || !d.specialty || !d.hours || !d.days) { $('dErr').textContent = t('e_doc_form'); return; }
     if (!ratesOk(d)) { $('dErr').textContent = t('e_doc_rates'); return; }
     addDoctorConfirm(d);
   };
 }
 function addDoctorConfirm(d) {
   openModal('<h2 style="margin-top:0">' + esc(t('d_confirm_q')) + '</h2>' +
-    [['d_name', d.name], ['d_phone', d.phone], ['d_spec', d.specialty], ['d_hours', d.hours], ['d_days', d.days], ['d_fee', d.fee], ['d_fee_consult', d.feeConsult], ['d_fee_follow', d.feeFollow], ['d_pct_fee', d.pctFee + '%'], ['d_pct_session', d.pctSession + '%']].map(r => '<div class="kv"><span>' + esc(t(r[0])) + '</span><span>' + esc(r[1]) + '</span></div>').join('') +
+    [['d_name', d.name], ['d_phone', d.phone || '—'], ['d_user', d.username || '—'], ['d_spec', d.specialty], ['d_hours', d.hours], ['d_days', d.days], ['d_fee', d.fee], ['d_fee_consult', d.feeConsult], ['d_fee_follow', d.feeFollow], ['d_pct_fee', d.pctFee + '%'], ['d_pct_session', d.pctSession + '%']].map(r => '<div class="kv"><span>' + esc(t(r[0])) + '</span><span>' + esc(r[1]) + '</span></div>').join('') +
     '<p class="err" id="dErr" role="alert"></p><button class="btn" id="dYes">' + esc(t('d_confirm')) + '</button><button class="btn ghost" style="margin-top:10px" id="dBack">' + esc(t('q_back')) + '</button>');
   $('dBack').onclick = () => addDoctorForm(d);
   $('dYes').onclick = async () => {
@@ -1523,19 +1536,19 @@ function forgotPwModal() {
 
 function loginModal(role, onDone) {
   openModal('<h2 style="margin-top:0">' + esc(role ? t(role + '_login') : t('login_title')) + '</h2>' +
-    '<label for="mPhone">' + esc(t('phone')) + '</label><input id="mPhone" data-phone maxlength="11" type="tel" inputmode="numeric" autocomplete="username" dir="ltr" placeholder="01XXXXXXXXX">' +
+    '<label for="mPhone">' + esc(t('login_id')) + '</label><input id="mPhone" maxlength="40" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" dir="auto" placeholder="' + esc(t('login_id_ph')) + '">' +
     '<label for="mPass">' + esc(t('password')) + '</label><input id="mPass" type="password" autocomplete="current-password">' +
     '<p class="err" id="mErr" role="alert"></p><button class="btn" id="mBtn">' + esc(t('login_btn')) + '</button>' +
     '<div style="text-align:center;margin-top:8px"><button class="link" type="button" onclick="forgotPwModal()">' + esc(t('forgot_pw')) + '</button></div>' +
     (role ? '' : '<div style="text-align:center;margin-top:8px"><button class="link" type="button" id="mReg">' + esc(t('create_account')) + '</button></div>'));
   if (!role) $('mReg').onclick = () => { window.afterReg = onDone || null; closeModal(); closeDrawer(); Router.go('register'); };
-  const ph = $('mPhone'); ph.addEventListener('input', () => { ph.value = ph.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''); });
+  const ph = $('mPhone');
   const go = async () => {
     const err = $('mErr'); err.textContent = '';
-    if (ph.value.length < 11 || !$('mPass').value) { err.textContent = t('e_login'); return; }
+    if (loginId(ph.value).length < 3 || !$('mPass').value) { err.textContent = t('e_login'); return; }
     $('mBtn').disabled = true;
     try {
-      const u = await api('login', { phone: ph.value, password: $('mPass').value }, false);
+      const u = await api('login', { phone: loginId(ph.value), password: $('mPass').value }, false);
       if (role && u.role !== role) { err.textContent = t('wrong_role').replace('%s', t('r_' + role)); $('mBtn').disabled = false; return; }
       Session.set(u.phone, $('mPass').value, u); closeModal(); closeDrawer(); if (onDone) onDone(u); else Router.go('portal', null, true);
     } catch (e) { err.textContent = errText(e); $('mBtn').disabled = false; }
@@ -2161,13 +2174,16 @@ async function editDoctorForm(d) {
   d = Object.assign({}, d, rt, { rated: true });
   const f = (id, lbl, val, extra) => '<label for="' + id + '">' + esc(t(lbl)) + '</label><input id="' + id + '" value="' + esc(val || '') + '" ' + (extra || '') + '>';
   openModal('<h2 style="margin-top:0">' + esc(t('doc_edit')) + '</h2>' +
-    f('eName', 'd_name', d.name, 'autocomplete="off"') + f('eSpec', 'd_spec', d.specialty) + f('eHours', 'd_hours', d.hours) + f('eDays', 'd_days', d.days) +
+    f('eName', 'd_name', d.name, 'autocomplete="off"') + (d.phone ? '<p style="color:var(--muted);margin:4px 0 0">' + esc(t('d_phone')) + ': <span dir="ltr">' + esc(d.phone) + '</span></p>' : '') +
+    f('eUser', 'd_user', d.username, 'autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" dir="auto"') +
+    f('eSpec', 'd_spec', d.specialty) + f('eHours', 'd_hours', d.hours) + f('eDays', 'd_days', d.days) +
     rateFields('e', d) +
     '<p class="err" id="eErr" role="alert"></p><button class="btn" id="eSave">' + esc(t('d_save')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
   bindRates('e');
   $('eSave').onclick = async () => {
-    const v = { id: d.doctorId, name: $('eName').value.trim(), specialty: $('eSpec').value.trim(), hours: $('eHours').value.trim(), days: $('eDays').value.trim() }; Object.assign(v, readRates('e'));
+    const v = { id: d.doctorId, name: $('eName').value.trim(), username: $('eUser').value.trim().replace(/\s+/g, ' '), specialty: $('eSpec').value.trim(), hours: $('eHours').value.trim(), days: $('eDays').value.trim() }; Object.assign(v, readRates('e'));
     if (v.name.length < 2 || !v.specialty || !v.hours || !v.days) { $('eErr').textContent = t('e_doc_edit'); return; }
+    if (!d.phone && v.username.length < 3) { $('eErr').textContent = t('e_doc_id'); return; }
     if (!ratesOk(v)) { $('eErr').textContent = t('e_doc_rates'); return; }
     $('eSave').disabled = true;
     try { await api('updateDoctor', v); closeModal(); toast(t('d_saved')); loadDoctors(d.doctorId); }
@@ -2673,7 +2689,7 @@ function switchModal() {
   const cur = Session.get(), list = Accounts.all();
   openModal('<h2 style="margin-top:0">' + esc(t('sw_title')) + '</h2>' +
     list.map((a, i) => { const me = cur && String(cur.phone) === String(a.phone);
-      return '<div class="sw-row' + (me ? ' cur' : '') + '"><button type="button" class="sw-row go" style="border:0;padding:0;margin:0;background:none;flex:1" data-sw="' + i + '"><span class="t"><b>' + esc(a.user.name || a.phone) + '</b><small>' + esc(t('r_' + a.user.role)) + ' · <span dir="ltr">' + esc(a.phone) + '</span></small></span>' +
+      return '<div class="sw-row' + (me ? ' cur' : '') + '"><button type="button" class="sw-row go" style="border:0;padding:0;margin:0;background:none;flex:1" data-sw="' + i + '"><span class="t"><b>' + esc(a.user.name || a.phone) + '</b><small>' + esc(t('r_' + a.user.role)) + ' · <span dir="auto">' + esc(accLabel(a.user) || a.phone) + '</span></small></span>' +
         (me ? '<span class="cur-t">' + esc(t('sw_cur')) + '</span>' : '') + '</button>' +
         (me ? '' : '<button type="button" class="ib2 del" data-swrm="' + i + '" aria-label="' + esc(t('sw_rm')) + '">' + ico('trash') + '</button>') + '</div>'; }).join('') +
     '<p style="color:var(--muted);font-size:12.5px;margin:4px 0 12px">' + esc(t('sw_note')) + '</p>' +

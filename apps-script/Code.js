@@ -6,7 +6,7 @@
  */
 
 const SCHEMA = {
-  Users: ['phone', 'name', 'age', 'address', 'role', 'passwordHash', 'salt', 'avatarUrl', 'pulses', 'points', 'doctorId', 'createdAt'],
+  Users: ['phone', 'name', 'age', 'address', 'role', 'passwordHash', 'salt', 'avatarUrl', 'pulses', 'points', 'doctorId', 'createdAt', 'username'],   // username: optional sign-in name (doctors); a doctor without a mobile gets an internal 11-digit id starting with 9 as phone
   Doctors: ['doctorId', 'phone', 'name', 'specialty', 'fee', 'days', 'hours', 'photoUrl', 'createdAt', 'feeConsult', 'feeFollow', 'pctFee', 'pctSession'],   // fee = سعر الكشف
   Reservations: ['id', 'doctorId', 'patientPhone', 'createdAt', 'status', 'visitType', 'sessions'],   // visitType: exam|consult|follow|'' ; sessions: JSON [{id,name}]
   Visits: ['id', 'patientPhone', 'doctorId', 'date', 'weight', 'bpSys', 'bpDia', 'sugar', 'diagnosis', 'prescriptionUrl', 'img1', 'img2', 'img3', 'doctorName'],
@@ -85,7 +85,7 @@ function publicUser_(u) {
   return {
     phone: String(u.phone), name: u.name, age: u.age, address: u.address, role: u.role,
     avatarUrl: u.avatarUrl, pulses: Number(u.pulses) || 0, points: Number(u.points) || 0,
-    doctorId: u.doctorId, createdAt: u.createdAt
+    doctorId: u.doctorId, createdAt: u.createdAt, username: String(u.username || '')
   };
 }
 
@@ -133,19 +133,45 @@ function register_(req) {
   return publicUser_(findUser_(phone));
 }
 
+/** Sign-in name, compared loosely: trimmed, single spaces, lower case, Arabic digits as Latin. */
+function normUser_(s) { return String(s || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).trim().replace(/\s+/g, ' ').toLowerCase(); }
+function findByUsername_(list, name) {
+  const n = normUser_(name); if (!n) return null;
+  for (let i = 0; i < list.length; i++) if (normUser_(list[i].username) === n) return list[i];
+  return null;
+}
+/** Login with a mobile number OR a username ({phone: what was typed, password}). The app then keeps the returned phone (the account id). */
 function login_(req) {
-  return publicUser_(auth_(req));
+  const users = readAll_('Users'), typed = String(req.phone || '');
+  const digits = normPhone_(typed), looksPhone = /^[\s+\-()0-9٠-٩]+$/.test(typed.trim());
+  const u = (looksPhone && digits.length >= 10 ? findUserIn_(users, digits) : null) || findByUsername_(users, typed);
+  if (!u) throw new Error('رقم الموبايل أو كلمة المرور غير صحيحة');
+  return publicUser_(auth_({ phone: u.phone, password: req.password }, null, users));
+}
+/** Validates a username for a new/edited account; throws if taken by someone else (exceptPhone). Returns the cleaned name ('' = none). */
+function cleanUsername_(raw, users, exceptPhone) {
+  const u = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (!u) return '';
+  if (u.length < 3 || u.length > 40) throw new Error('اسم المستخدم لازم يكون من 3 لـ 40 حرف');
+  if (/^[\s+\-()0-9٠-٩]+$/.test(u)) throw new Error('اسم المستخدم لازم يكون فيه حروف مش أرقام بس');
+  const other = findByUsername_(users, u);
+  if (other && stripZ_(other.phone) !== stripZ_(exceptPhone || '')) throw new Error('اسم المستخدم مستخدم بالفعل');
+  return u;
+}
+/** Internal account id for a doctor without a mobile: 11 digits starting with 9 (never an Egyptian 01 mobile). */
+function newInternalPhone_(users) {
+  for (;;) { let p = '9'; for (let i = 0; i < 10; i++) p += Math.floor(Math.random() * 10); if (!findUserIn_(users, p)) return p; }
 }
 
 /** Creates a staff account (admin / doctor / assistant). Used by seedAdmin() now, by admin handlers later. */
-function createStaff_(phone, name, role, password) {
+function createStaff_(phone, name, role, password, username) {
   phone = normPhone_(phone);
   if (findUser_(phone)) throw new Error('الرقم مسجل بالفعل: ' + phone);
   const salt = Utilities.getUuid();
   appendRow_('Users', {
     phone: phone, name: name, age: '', address: '', role: role,
     passwordHash: hash_(password, salt), salt: salt, avatarUrl: '', pulses: 0, points: 0,
-    doctorId: '', createdAt: new Date().toISOString()
+    doctorId: '', createdAt: new Date().toISOString(), username: username || ''
   });
 }
 
@@ -707,10 +733,12 @@ function doctorRates_(req) {
 
 /** Admin only: rates of every doctor (kept out of the public getDoctors, which shows the consultation fee only). */
 HANDLERS.getDoctorRates = function (req) {
-  auth_(req, ['admin']);
+  const users = readAll_('Users');
+  auth_(req, ['admin'], users);
   const out = {};
   readAll_('Doctors').filter(function (d) { return String(d.doctorId); }).forEach(function (d) {
-    out[String(d.doctorId)] = { fee: Number(d.fee) || 0, feeConsult: Number(d.feeConsult) || 0, feeFollow: Number(d.feeFollow) || 0, pctFee: Number(d.pctFee) || 0, pctSession: Number(d.pctSession) || 0 };
+    const acc = findUserIn_(users, String(d.phone)) || {};
+    out[String(d.doctorId)] = { username: String(acc.username || ''), phone: String(d.phone).charAt(0) === '9' ? '' : String(d.phone), fee: Number(d.fee) || 0, feeConsult: Number(d.feeConsult) || 0, feeFollow: Number(d.feeFollow) || 0, pctFee: Number(d.pctFee) || 0, pctSession: Number(d.pctSession) || 0 };
   });
   return { rates: out };
 };
@@ -719,13 +747,14 @@ HANDLERS.getDoctorRates = function (req) {
 HANDLERS.addDoctor = function (req) {
   auth_(req, ['admin']);
   const name = String(req.name || '').trim().replace(/\s+/g, ' ');
-  const phone = normPhone_(req.staffPhone);          // NOT req.phone/password: those are the ADMIN's own credentials used by auth_
+  let phone = normPhone_(req.staffPhone);            // NOT req.phone/password: those are the ADMIN's own credentials used by auth_. Optional now.
   const password = String(req.staffPassword || '');
   const specialty = String(req.specialty || '').trim();
   const days = String(req.days || '').trim();
   const hours = String(req.hours || '').trim();
   if (name.length < 2) throw new Error('اسم الطبيب مطلوب');
-  if (phone.length !== 11) throw new Error('رقم الموبايل لازم يكون 11 رقم');
+  if (phone && !/^01[0125]\d{8}$/.test(phone)) throw new Error('رقم الموبايل لازم يكون 11 رقم');
+  if (!phone && !String(req.username || '').trim()) throw new Error('اكتب رقم الموبايل أو اسم المستخدم');
   if (password.length < 8) throw new Error('كلمة السر لازم تكون 8 حروف أو أرقام على الأقل');
   if (!specialty || !days || !hours) throw new Error('املأ كل الحقول');
   if (name.length > 80 || specialty.length > 80 || days.length > 120 || hours.length > 120) throw new Error('أحد الحقول طويل جداً');
@@ -734,7 +763,10 @@ HANDLERS.addDoctor = function (req) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    createStaff_(phone, name, 'doctor', password);            // throws if the phone is already registered
+    const users = readAll_('Users');
+    const username = cleanUsername_(req.username, users, '');
+    if (!phone) phone = newInternalPhone_(users);
+    createStaff_(phone, name, 'doctor', password, username);  // throws if the phone is already registered
     setUserField_(phone, 'doctorId', doctorId);
     appendRow_('Doctors', { doctorId: doctorId, phone: phone, name: name, specialty: specialty, fee: r.fee, days: days, hours: hours, photoUrl: '', createdAt: new Date().toISOString(), feeConsult: r.feeConsult, feeFollow: r.feeFollow, pctFee: r.pctFee, pctSession: r.pctSession });
   } finally { lock.releaseLock(); }
@@ -910,6 +942,11 @@ HANDLERS.updateDoctor = function (req) {
     setCellById_('Doctors', id, 'days', days);
     setCellById_('Doctors', id, 'hours', hours);
     try { setUserField_(d.phone, 'name', name); } catch (e) { /* login account missing: ignore */ }
+    if (req.username !== undefined) {
+      const users = readAll_('Users'), un = cleanUsername_(req.username, users, d.phone);
+      if (!un && String(d.phone).charAt(0) === '9') throw new Error('الطبيب ده ملوش رقم موبايل، فلازم يكون له اسم مستخدم');
+      setUserField_(d.phone, 'username', un);
+    }
   } finally { lock.releaseLock(); }
   return { ok: true };
 };
