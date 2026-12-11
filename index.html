@@ -776,6 +776,8 @@ Object.assign(I18N.ar, { login_id:'اسم المستخدم أو رقم المو�
 Object.assign(I18N.en, { login_id:'Username or mobile number', login_id_ph:'01XXXXXXXXX or username', e_login:'Enter your username or mobile number and password',
   d_phone:'Doctor mobile (optional)', d_user:'Username (optional)', d_user_note:'The doctor can sign in with the mobile or the username. At least one is required.',
   e_doc_form:'Fill all fields correctly (password at least 8, mobile 11 digits if given)', e_doc_id:'Enter a mobile number or a username (at least 3 characters)' });
+Object.assign(I18N.ar, { rq_doc:'الطبيب اللي عمل الليزر', rq_doc_ph:'اختار الطبيب', e_rq_doc:'اختار الطبيب', lz_manual:'خصم يدوي من الرصيد' });
+Object.assign(I18N.en, { rq_doc:'Doctor who did the laser', rq_doc_ph:'Choose the doctor', e_rq_doc:'Choose the doctor', lz_manual:'Manual deduction from the balance' });
 Object.assign(I18N.ar, { pk_e:'تعديل', pk_d:'حذف', pk_admin:'باقات الليزر', pk_add:'+ إضافة باقة', pk_edit:'تعديل الباقة', pk_name:'اسم الباقة', pk_pulses:'عدد النبضات', pk_price:'السعر (ج.م)', pk_none:'مفيش باقات لسه',
   pk_del_q:'حذف %s؟', pk_del_note:'أرصدة العملاء مش هتتأثر.', pk_deleted:'تم حذف الباقة', pk_saved:'تم حفظ الباقة', e_pk:'اكتب اسم الباقة وعدد النبضات والسعر' });
 Object.assign(I18N.en, { pk_e:'Edit', pk_d:'Delete', pk_admin:'Laser packages', pk_add:'+ Add package', pk_edit:'Edit package', pk_name:'Package name', pk_pulses:'Pulses', pk_price:'Price (EGP)', pk_none:'No packages yet',
@@ -1358,7 +1360,7 @@ function laserLogModal() {
     if (!$('lzList')) return;
     $('lzList').innerHTML = items === null ? ldHtml() : items.length ? items.map(x => '<div class="card" style="margin-top:8px;padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(x.patientName || x.patientPhone) + '</b><span style="color:var(--gold);font-weight:700">' + esc(x.pulses) + ' ' + esc(t('lz_pulse')) + '</span></div>' +
       '<small style="color:var(--muted);display:block"><span dir="ltr">' + esc(x.patientPhone) + '</span> · ' + esc(fmtTime(x.date)) + (x.doctorName ? ' · ' + esc(x.doctorName) : '') + '</small>' +
-      '<small style="display:block;margin-top:2px">' + esc(t('lz_from_bal')) + ': ' + esc(x.covered) + ' · ' + esc(t('lz_desk')) + ': ' + esc(x.desk) + '</small></div>').join('') : '<p>' + esc(t('lz_empty')) + '</p>';
+      '<small style="display:block;margin-top:2px">' + (x.manual ? esc(t('lz_manual')) : esc(t('lz_from_bal')) + ': ' + esc(x.covered) + ' · ' + esc(t('lz_desk')) + ': ' + esc(x.desk)) + '</small></div>').join('') : '<p>' + esc(t('lz_empty')) + '</p>';
     if (loading) $('lzList').insertAdjacentHTML('afterbegin', '<p class="hint" style="margin:0">' + DOTS + '</p>');
   };
   openModal('<h2 style="margin-top:0">' + esc(t('lz_log')) + '</h2><div id="lzList"></div><button class="btn ghost" style="margin-top:14px" onclick="closeModal()">' + esc(t('close')) + '</button>');
@@ -1941,19 +1943,26 @@ function editPatientForm(p) {
 /* ========== Step 9d: deduction request popup (pulses / points) ========== */
 function requestForm(p, type) {
   if (!p) return;
-  const bal = Number(type === 'pulses' ? p.pulses : p.points) || 0;
+  const bal = Number(type === 'pulses' ? p.pulses : p.points) || 0, me = ((Session.get() || {}).user || {}).role;
   openModal('<h2 style="margin-top:0">' + esc(t('rq_title_' + type)) + '</h2><p>' + esc(p.name) + ' <span dir="ltr" style="color:var(--muted)">' + esc(p.phone) + '</span></p>' +
     '<div class="kv"><span>' + esc(t('rq_current')) + '</span><span>' + esc(bal) + '</span></div>' +
+    (type === 'pulses' && me !== 'doctor' ? '<label for="rqDoc">' + esc(t('rq_doc')) + '</label><select id="rqDoc"><option value="">' + esc(t('rq_doc_ph')) + '</option>' +
+      (doctorsCache || []).map(d => '<option value="' + esc(d.doctorId) + '">' + esc(d.name) + '</option>').join('') + '</select>' : '') +
     '<label for="rqAmt">' + esc(t('rq_amount')) + '</label><input id="rqAmt" type="tel" inputmode="numeric" dir="ltr" maxlength="6" autocomplete="off">' +
     '<p class="pinfo">' + esc(t('rq_note')) + '</p>' +
     '<p class="err" id="rqErr" role="alert"></p><button class="btn" id="rqSend">' + esc(t('rq_send')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
   bindDigits($('rqAmt'));
+  if ($('rqDoc')) fetchDoctors().then(() => {                      // fresh list in the background, keeping the choice
+    const sel = $('rqDoc'); if (!sel) return; const v = sel.value;
+    sel.innerHTML = '<option value="">' + esc(t('rq_doc_ph')) + '</option>' + (doctorsCache || []).map(d => '<option value="' + esc(d.doctorId) + '">' + esc(d.name) + '</option>').join(''); sel.value = v;
+  }).catch(() => {});
   $('rqSend').onclick = async () => {
-    const n = parseInt($('rqAmt').value, 10);
+    const n = parseInt($('rqAmt').value, 10), doc = $('rqDoc') ? $('rqDoc').value : '';
+    if ($('rqDoc') && !doc) { $('rqErr').textContent = t('e_rq_doc'); return; }
     if (!(n >= 1)) { $('rqErr').textContent = t('e_rq'); return; }
     if (n > bal) { $('rqErr').textContent = t('e_rq_bal'); return; }
     $('rqSend').disabled = true;
-    try { const r = await api('createRequest', { type: type, patientPhone: p.phone, amount: n }); if (r && r.balance != null) p[type] = r.balance; closeModal(); toast(t('rq_sent').replace('%s', n)); }
+    try { const r = await api('createRequest', { type: type, patientPhone: p.phone, amount: n, doctorId: doc }); if (r && r.balance != null) p[type] = r.balance; closeModal(); toast(t('rq_sent').replace('%s', n)); }
     catch (e) { $('rqErr').textContent = errText(e); $('rqSend').disabled = false; }
   };
 }

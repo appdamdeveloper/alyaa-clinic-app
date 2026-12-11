@@ -1246,13 +1246,27 @@ HANDLERS.createRequest = function (req) {
   if (type === 'points' && u.role === 'doctor') throw new Error('غير مصرح لك بهذه العملية');
   const amount = parseInt(normPhone_(req.amount), 10);
   if (!(amount >= 1 && amount <= 100000)) throw new Error('الكمية غير صحيحة');
+  // pulses: the laser was done by a doctor (the doctor himself, or chosen by admin / assistant): he gets his laser % of the value used
+  let doc = null;
+  if (type === 'pulses') {
+    const did = u.role === 'doctor' ? String(u.doctorId || '') : String(req.doctorId || '');
+    if (!did) throw new Error('اختار الطبيب');
+    doc = doctorById_(did);
+    if (!doc) throw new Error('الطبيب غير موجود');
+  }
   let reqPhone = '', reqId = '', balance = 0;
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     const p0 = patientFor_(u, req.patientPhone), p = findUser_(normPhone_(p0.phone)) || p0;   // fresh balance inside the lock
     if (amount > (Number(p[type]) || 0)) throw new Error('الرصيد غير كافي');
-    if (type === 'pulses') balance = takePulses_(p.phone, amount).balance;
+    if (type === 'pulses') {
+      const taken = takePulses_(p.phone, amount); balance = taken.balance;
+      const pct = Number(doc.pctLaser) || 0, share = r2_(taken.value * pct / 100);
+      appendRow_('Billing', { id: newId_(), reservationId: '', visitId: '', doctorId: String(doc.doctorId), doctorName: String(doc.name), patientPhone: String(p.phone), date: new Date().toISOString(),
+        visitType: 'laser', fee: 0, sessions: '[]', consumables: '[]', sessionsTotal: 0, consumablesTotal: 0, pctFee: Number(doc.pctFee) || 0, pctSession: Number(doc.pctSession) || 0,
+        doctorShare: share, revenue: 0, net: r2_(-share), laserPulses: amount, laserCovered: amount, laserValue: taken.value, pctLaser: pct, laserShare: share });
+    }
     else { balance = (Number(p.points) || 0) - amount; setUserField_(p.phone, 'points', balance); }
     const id = newId_(), now = new Date().toISOString();
     appendRow_('Requests', { id: id, type: type, patientPhone: String(p.phone), amount: String(amount), fromPhone: String(u.phone), status: 'approved', createdAt: now });
@@ -1260,6 +1274,7 @@ HANDLERS.createRequest = function (req) {
     reqPhone = String(p.phone);
     reqId = id;
   } finally { lock.releaseLock(); }
+  if (type === 'pulses') try { refreshDay_(todayKey_()); } catch (e) { /* the nightly rebuild will fix it */ }
   pushTo_(reqPhone, type === 'pulses' ? 'خصم نبضات' : 'خصم نقاط', 'تم خصم ' + amount + (type === 'pulses' ? ' نبضة' : ' نقطة') + ' من رصيدك. رصيدك دلوقتي ' + balance + '.');
   return { id: reqId, balance: balance };
 };
@@ -1756,16 +1771,17 @@ function laserByReservation_() {
   return m;
 }
 
-/** admin / assistant: every laser use recorded by doctors in visits, newest first (max 300).
+/** admin / assistant: every laser use (recorded in a visit, or a manual pulses deduction for a doctor), newest first (max 300).
  *  -> {items:[{date, patientName, patientPhone, doctorName, pulses, covered (from his balance), desk (paid at the desk)}]} */
 HANDLERS.listLaserLog = function (req) {
   const users = readAll_('Users');
   auth_(req, ['admin', 'assistant'], users);
-  const items = readAll_('Visits').filter(function (v) { return (Number(v.laserPulses) || 0) > 0; })
+  const items = readAll_('Billing').filter(function (b) { return String(b.visitType) !== 'pkg' && (Number(b.laserPulses) || 0) > 0; })
     .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 300)
-    .map(function (v) {
-      const p = findUserIn_(users, v.patientPhone) || {}, n = Number(v.laserPulses) || 0, c = Number(v.laserCovered) || 0;
-      return { date: String(v.date), patientName: String(p.name || ''), patientPhone: String(v.patientPhone), doctorName: String(v.doctorName || ''), pulses: n, covered: c, desk: n - c };
+    .map(function (b) {
+      const p = findUserIn_(users, b.patientPhone) || {}, n = Number(b.laserPulses) || 0, c = Number(b.laserCovered) || 0;
+      return { date: String(b.date), patientName: String(p.name || ''), patientPhone: String(b.patientPhone), doctorName: String(b.doctorName || ''), pulses: n, covered: c, desk: n - c,
+               manual: String(b.visitType) === 'laser' };
     });
   return { items: items };
 };
@@ -2029,7 +2045,7 @@ function dayStats_(rows) {
     const shF = r.fee * r.pctFee / 100, shS = Math.max(0, r.doctorShare - shF - r.laserShare);
     d.shareLaser = (d.shareLaser || 0) + r.laserShare; d.laserPulses = (d.laserPulses || 0) + r.laserPulses; st.t.laserShare += r.laserShare; st.t.laserPulses += r.laserPulses;
     d.visits++; d.sessionsCount += sess.length; d.revenue += r.revenue; d.fee += r.fee; d.sessionsRevenue += r.sessionsTotal; d.shareFee += shF; d.shareSession += shS; d.share += r.doctorShare;
-    if (r.visitType === 'exam') { d.exams++; st.types.exam++; } else if (r.visitType === 'consult') { d.consult++; st.types.consult++; } else if (r.visitType === 'follow') { d.follow++; st.types.follow++; } else st.types.sessOnly++;
+    if (r.visitType === 'exam') { d.exams++; st.types.exam++; } else if (r.visitType === 'consult') { d.consult++; st.types.consult++; } else if (r.visitType === 'follow') { d.follow++; st.types.follow++; } else if (r.visitType !== 'laser') st.types.sessOnly++;
     if (r.laserPulses > 0) st.types.laser = (st.types.laser || 0) + 1;
     sess.forEach(function (x) { const a = st.sess[x.id] || (st.sess[x.id] = { name: x.name, count: 0, total: 0 }); a.name = x.name; a.count++; a.total += Number(x.price) || 0; });
     cons.forEach(function (x) { const a = st.cons[x.id] || (st.cons[x.id] = { name: x.name, unit: x.unit, qty: 0, total: 0 }); a.name = x.name; a.unit = x.unit; a.qty += Number(x.qty) || 0; a.total += (Number(x.price) || 0) * (Number(x.qty) || 0); });
