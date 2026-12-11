@@ -1335,13 +1335,10 @@ HANDLERS.doctorQueue = function (req) {
       patient: { phone: String(p.phone), name: p.name, age: p.age, address: p.address, avatarUrl: p.avatarUrl, pulses: Number(p.pulses) || 0, points: Number(p.points) || 0 }
     });
   });
-  // today's finished reservations (newest first), with the laser pulses of each
-  const today = todayKey_(), laserOf = laserByReservation_(), users = readAll_('Users');
-  const done = readAll_('Reservations').filter(function (r) {
-      if (String(r.doctorId) !== did || String(r.status) !== 'done') return false;
-      const b = laserOf[String(r.id)]; return resDay_(r) === today || !!(b && dayKey_(b.date) === today);
-    })
-    .sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); }).slice(0, 60)
+  // today's finished reservations (queue order: they stay in the queue marked as done), with the laser pulses of each
+  const today = todayKey_(), laserOf = laserByReservation_(), billed = billedDayByReservation_(), users = readAll_('Users');
+  const done = readAll_('Reservations').filter(function (r) { return String(r.doctorId) === did && doneToday_(r, billed, today); })
+    .sort(byDayThenTime_).slice(-60)
     .map(function (r) {
       const p = findUserIn_(users, r.patientPhone) || {};
       return { reservationId: String(r.id), choice: resChoice_(r), laser: laserOf[String(r.id)] || null,
@@ -1799,6 +1796,19 @@ HANDLERS.deletePackage = function (req) {
 
 /* ---------- Laser: pulses used in visits ---------- */
 
+/** reservationId -> the day (yyyy-MM-dd) its visit was billed (= when it was finished). */
+function billedDayByReservation_() {
+  const m = {};
+  readAll_('Billing').forEach(function (b) { if (String(b.reservationId)) m[String(b.reservationId)] = dayKey_(b.date); });
+  return m;
+}
+/** A reservation finished TODAY: billed today, or (no bill) booked for today. */
+function doneToday_(r, billed, today) {
+  if (String(r.status) !== 'done') return false;
+  const bd = billed[String(r.id)];
+  return bd ? bd === today : resDay_(r) === today;
+}
+
 /** reservationId -> {pulses, covered, desk, date} from Billing (rows that have laser pulses). */
 function laserByReservation_() {
   const m = {};
@@ -1845,7 +1855,11 @@ HANDLERS.listReservations = function (req) {
      .sort(byDayThenTime_)
      .forEach(function (r) { const d = resDay_(r), k = String(r.doctorId) + '|' + (d <= today ? today : d); seen[k] = (seen[k] || 0) + 1; pos[String(r.id)] = seen[k]; });
   let rows = all.filter(function (r) { return (!did || String(r.doctorId) === did) && (status === 'all' || String(r.status) === status); });
-  if (status === 'waiting') rows.sort(byDayThenTime_);
+  const total = rows.length;
+  if (status === 'waiting' && (req.withDone === true || req.withDone === 'true')) {   // today's finished ones stay in the queue, marked as done
+    const billed = billedDayByReservation_();
+    rows = all.filter(function (r) { return (!did || String(r.doctorId) === did) && doneToday_(r, billed, today); }).sort(byDayThenTime_).concat(rows.sort(byDayThenTime_));
+  } else if (status === 'waiting') rows.sort(byDayThenTime_);
   else rows.sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
   const laserOf = laserByReservation_();
   const items = rows.slice(0, limit).map(function (r) {
@@ -1856,7 +1870,7 @@ HANDLERS.listReservations = function (req) {
       patient: p ? { phone: String(p.phone), name: p.name, age: p.age, address: p.address } : { phone: String(r.patientPhone), name: '', age: '', address: '' }
     };
   });
-  return { total: rows.length, items: items };
+  return { total: total, items: items };
 };
 
 

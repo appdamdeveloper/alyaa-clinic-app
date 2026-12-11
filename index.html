@@ -274,6 +274,8 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 .nitem .q-ch{display:block;color:var(--gold);font-size:12px;margin-top:2px}
 .nitem.rs{position:relative;padding-inline-end:118px}
 .rs-doc{position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);max-width:104px;padding:5px 9px;border-radius:10px;background:var(--grad-gold);color:var(--on-gold);font-size:12px;font-weight:700;line-height:1.3;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nitem.is-done{background:transparent;border-style:dashed;opacity:.72}.nitem.is-done b{text-decoration:line-through;text-decoration-color:var(--gold)}
+.done-tag{display:inline-block;margin-top:3px;padding:2px 8px;border-radius:8px;border:1px solid var(--gold);color:var(--gold);font-size:11.5px;font-weight:700;width:max-content}
 .rs-grp{margin:14px 2px 2px;font-size:13.5px;font-weight:700;color:var(--title)}.rs-grp:first-child{margin-top:4px}
 
 /* ===== Clinic accounts: diagnose expandable tiles (stage 5) ===== */
@@ -779,6 +781,8 @@ Object.assign(I18N.ar, { login_id:'اسم المستخدم أو رقم المو�
 Object.assign(I18N.en, { login_id:'Username or mobile number', login_id_ph:'01XXXXXXXXX or username', e_login:'Enter your username or mobile number and password',
   d_phone:'Doctor mobile (optional)', d_user:'Username (optional)', d_user_note:'The doctor can sign in with the mobile or the username. At least one is required.',
   e_doc_form:'Fill all fields correctly (password at least 8, mobile 11 digits if given)', e_doc_id:'Enter a mobile number or a username (at least 3 characters)' });
+Object.assign(I18N.ar, { done_tag:'تم الكشف', q_empty_now:'مفيش حد منتظر دلوقتي' });
+Object.assign(I18N.en, { done_tag:'Done', q_empty_now:'No one is waiting now' });
 Object.assign(I18N.ar, { qa_add:'+ إضافة سؤال', qa_edit:'تعديل السؤال', qa_q:'السؤال', qa_a:'الإجابة', qa_del_q:'حذف السؤال ده من الرئيسية؟', qa_deleted:'تم حذف السؤال', qa_saved:'تم حفظ السؤال',
   e_qa:'اكتب السؤال والإجابة', qa_empty_admin:'مفيش أسئلة ظاهرة لسه، اضغط هنا وضيف سؤال' });
 Object.assign(I18N.en, { qa_add:'+ Add a question', qa_edit:'Edit question', qa_q:'Question', qa_a:'Answer', qa_del_q:'Remove this question from the home page?', qa_deleted:'Question removed', qa_saved:'Question saved',
@@ -1192,7 +1196,7 @@ async function loadNotifs() {
   unreadAt = Date.now(); const key = ntfKey();
   const r = await api('getNotifications', {}, true, { silent: true });
   if (ntfKey() !== key) return r;                                  // logged out / switched user meanwhile
-  notifs = r.items; notifsFor = key; LC.set(key, r.items); liveLast = r.unread; setBadge(r.unread); return r;
+  notifs = r.items || []; notifsFor = key; LC.set(key, notifs); liveLast = r.unread; setBadge(r.unread); return r;
 }
 /* Live badge: instant through the foreground push (see Push.onMessage) + a light check every 60s while the app is on screen and right when it comes back to the front.
    If the server keeps failing (e.g. Apps Script daily quota reached) the check backs off to once every 5 minutes after 2 failures in a row, and recovers by itself on the first success. */
@@ -2019,11 +2023,12 @@ function deletePatientConfirm(p) {
 let dqItems = [];
 let dqDone = [];
 function renderDoctorQueue() {
-  $('dQueue').innerHTML = (dqItems.length ? dqItems.map((it, i) =>
+  // today's finished clients stay in the queue (on top, in their order), marked "done"; the waiting ones keep their numbers
+  $('dQueue').innerHTML = dqDone.map((it, i) =>
+      '<button class="nitem is-done" data-dqd="' + i + '"><b>' + esc(it.patient.name || it.patient.phone) + '</b><small>' + esc([choiceText(it.laser ? Object.assign({}, it.choice, { laser: false }) : it.choice), it.laser ? t('vt_laser') + ' ' + it.laser.pulses : ''].filter(Boolean).join(' · ')) + '</small><span class="done-tag">✓ ' + esc(t('done_tag')) + '</span></button>').join('') +
+    (dqItems.length ? dqItems.map((it, i) =>
     '<button class="nitem" data-dq="' + i + '"><b>' + esc(it.position + '. ' + it.patient.name) + '</b><small>' + esc(t('age') + ': ' + it.patient.age) + '</small>' + (choiceText(it.choice) ? '<span class="q-ch">' + esc(choiceText(it.choice)) + '</span>' : '') + '</button>').join('')
-    : '<p>' + esc(t('q_empty')) + '</p>') +
-    (dqDone.length ? '<h3 style="margin:16px 0 6px;font-size:14.5px;color:var(--title)">' + esc(t('dq_done_today')) + '</h3>' + dqDone.map((it, i) =>
-      '<button class="nitem" data-dqd="' + i + '"><b>' + esc(it.patient.name || it.patient.phone) + '</b><small>' + esc([choiceText(it.laser ? Object.assign({}, it.choice, { laser: false }) : it.choice), it.laser ? t('vt_laser') + ' ' + it.laser.pulses : ''].filter(Boolean).join(' · ')) + '</small></button>').join('') : '');
+    : '<p>' + esc(t(dqDone.length ? 'q_empty_now' : 'q_empty')) + '</p>');
 }
 function donePatientPopup(it) {
   const p = it.patient;
@@ -2204,13 +2209,14 @@ function fillRsFilters() {
 function renderReservations(r) {
   // waiting + all doctors: grouped by doctor (each doctor's own queue, in order) so it never reads as one mixed queue
   const grouped = ($('rsStatus').value || 'waiting') === 'waiting' && !$('rsDoc').value;
-  rsItems = grouped ? r.items.slice().sort((a, b) => String(a.doctorName).localeCompare(String(b.doctorName), 'ar') || String(a.doctorId).localeCompare(String(b.doctorId)) || (a.future - b.future) || String(a.day).localeCompare(String(b.day)) || a.position - b.position) : r.items;
-  $('rsCount').textContent = r.items.length ? t('rs_count') + ': ' + r.total : '';
+  rsItems = grouped ? r.items.slice().sort((a, b) => String(a.doctorName).localeCompare(String(b.doctorName), 'ar') || String(a.doctorId).localeCompare(String(b.doctorId)) || ((a.status === 'done' ? 0 : 1) - (b.status === 'done' ? 0 : 1)) || (a.future - b.future) || String(a.day).localeCompare(String(b.day)) || a.position - b.position || String(a.createdAt).localeCompare(String(b.createdAt))) : r.items;
+  const nDone = r.items.filter(x => x.status === 'done').length, waitingView = ($('rsStatus').value || 'waiting') === 'waiting';
+  $('rsCount').textContent = r.items.length ? t('rs_count') + ': ' + r.total + (waitingView && nDone ? ' · ' + t('done_tag') + ': ' + nDone : '') : '';
   let lastDoc = null;
   $('rsList').innerHTML = rsItems.length ? rsItems.map((it, i) =>
     (grouped && it.doctorId !== lastDoc ? '<div class="rs-grp">' + esc(t('rs_queue_of').replace('%s', (lastDoc = it.doctorId, it.doctorName))) + '</div>' : '') +
-    '<button class="nitem rs" data-rs="' + i + '"><span class="rs-doc">' + esc(it.doctorName) + '</span><b>' + esc((it.status === 'waiting' ? it.position + '. ' : '') + (it.patient.name || it.patient.phone)) + '</b>' +
-    '<small>' + esc(t('rs_' + it.status) + (it.future && it.status === 'waiting' ? ' · ' + t('bk_day') + ': ' + dayLabel(it.day) : '') + (it.laser ? ' · ' + t('vt_laser') + ' ' + it.laser.pulses : '') + ' · ' + fmtTime(it.createdAt)) + '</small></button>').join('')
+    '<button class="nitem rs' + (it.status === 'done' ? ' is-done' : '') + '" data-rs="' + i + '"><span class="rs-doc">' + esc(it.doctorName) + '</span><b>' + esc((it.status === 'waiting' ? it.position + '. ' : '') + (it.patient.name || it.patient.phone)) + '</b>' +
+    '<small>' + esc(t('rs_' + it.status) + (it.future && it.status === 'waiting' ? ' · ' + t('bk_day') + ': ' + dayLabel(it.day) : '') + (it.laser ? ' · ' + t('vt_laser') + ' ' + it.laser.pulses : '') + ' · ' + fmtTime(it.createdAt)) + '</small>' + (it.status === 'done' ? '<span class="done-tag">✓ ' + esc(t('done_tag')) + '</span>' : '') + '</button>').join('')
     : '<p>' + esc(t('rs_none')) + '</p>';
 }
 /* quiet = refresh in the background (keeps the list on screen). The list is refreshed every 20s while the screen is open and when the app
@@ -2219,7 +2225,7 @@ async function loadReservations(quiet) {
   const id = ++rsReq;
   if (!quiet) { $('rsList').innerHTML = ldHtml(); $('rsCount').textContent = ''; }
   try {
-    const r = await api('listReservations', { doctorId: $('rsDoc').value, status: $('rsStatus').value || 'waiting' }, true, { silent: true });
+    const r = await api('listReservations', { doctorId: $('rsDoc').value, status: $('rsStatus').value || 'waiting', withDone: ($('rsStatus').value || 'waiting') === 'waiting' }, true, { silent: true });
     if (id === rsReq) { renderReservations(r); rsSyncPopup(); }
     return r;
   } catch (e) { if (id === rsReq && !quiet) $('rsList').innerHTML = '<p class="err">' + esc(errText(e)) + '</p>'; }
