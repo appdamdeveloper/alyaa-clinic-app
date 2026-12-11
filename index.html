@@ -828,7 +828,7 @@ function applyLang() {
   if (dxPatient && $('diagnose').classList.contains('active')) { renderDxPatient(); renderDxImgs(); }
   renderNav();
   const s = Session.get();
-  if (s) { $('wName').textContent = t('welcome') + ' ' + ((s.user && s.user.name) || ''); }
+  if (s) { $('wName').textContent = greetName(s.user); }
 }
 $('langBtn').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; store.set('clinic_lang', lang); applyLang(); };
 
@@ -896,10 +896,12 @@ const Accounts = {
 const loginId = v => { const x = String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim(); return /^[\s+\-()0-9]+$/.test(x) ? x.replace(/\D/g, '') : x.replace(/\s+/g, ' '); };
 /* A doctor without a mobile has an internal 11-digit id starting with 9: show his username instead. */
 const accLabel = u => (u && /^9\d{10}$/.test(String(u.phone)) ? (u.username || '') : String((u && u.phone) || ''));
+/* Home greeting: the username if he set one, otherwise his name. */
+const greetName = u => t('welcome') + ' ' + ((u && (String(u.username || '').trim() || u.name)) || '');
 const Session = {
   KEY: 'clinic_session',
   get() { try { return JSON.parse(localStorage.getItem(this.KEY)); } catch (e) { return null; } },
-  set(phone, password, user) { store.set(this.KEY, JSON.stringify({ phone, password, user })); Accounts.put({ phone, password, user }); renderNav(); },
+  set(phone, password, user) { store.set(this.KEY, JSON.stringify({ phone, password, user })); Accounts.put({ phone, password, user }); renderNav(); if ($('wName')) $('wName').textContent = greetName(user); },
   clear() { const cur = this.get(); if (cur) Accounts.remove(cur.phone); try { localStorage.removeItem(this.KEY); } catch (e) {} LC.clear('pat_'); LC.clear('ntf_'); LC.clear('adm_'); try { patAll = null; patAllFor = ''; patAllAt = 0; notifs = []; notifsFor = ''; admReset(); } catch (e) {} renderNav(); }
 };
 
@@ -1057,7 +1059,7 @@ Router.hooks.home = async () => {
   runThemeIntro();
   const s = Session.get();
   $('loginCard').classList.toggle('hidden', !!s); $('welcomeCard').classList.toggle('hidden', !s);
-  if (s) $('wName').textContent = t('welcome') + ' ' + ((s.user && s.user.name) || '');
+  if (s) $('wName').textContent = greetName(s.user);
   if (doctorsCache.length) renderHomeDoctors(doctorsCache);
   else { $('docsHome').classList.remove('hidden'); $('dcards').innerHTML = ldHtml(); }
   fetchDoctors().then(() => renderHomeDoctors(doctorsCache)).catch(() => { if (!doctorsCache.length) $('docsHome').classList.add('hidden'); });
