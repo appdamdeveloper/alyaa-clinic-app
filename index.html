@@ -850,7 +850,7 @@ const Session = {
   KEY: 'clinic_session',
   get() { try { return JSON.parse(localStorage.getItem(this.KEY)); } catch (e) { return null; } },
   set(phone, password, user) { store.set(this.KEY, JSON.stringify({ phone, password, user })); renderNav(); },
-  clear() { try { localStorage.removeItem(this.KEY); } catch (e) {} LC.clear('pat_'); LC.clear('ntf_'); try { patAll = null; patAllFor = ''; patAllAt = 0; notifs = []; notifsFor = ''; } catch (e) {} renderNav(); }
+  clear() { try { localStorage.removeItem(this.KEY); } catch (e) {} LC.clear('pat_'); LC.clear('ntf_'); LC.clear('adm_'); try { patAll = null; patAllFor = ''; patAllAt = 0; notifs = []; notifsFor = ''; admReset(); } catch (e) {} renderNav(); }
 };
 
 /* ========== UI helpers ========== */
@@ -1580,7 +1580,7 @@ $('fileIn').onchange = async e => {
 /* keep stored user fresh (role, avatar); drop session only if credentials are now wrong */
 async function refreshSession() {
   const s = Session.get(); if (!s) return;
-  try { Session.set(s.phone, s.password, await api('login', { phone: s.phone, password: s.password }, false, { silent: true })); applyLang(); prefetchPatients(); fetchBkSessions().catch(() => {}); }
+  try { Session.set(s.phone, s.password, await api('login', { phone: s.phone, password: s.password }, false, { silent: true })); applyLang(); prefetchPatients(); prefetchAdmin(); if (Session.get() && Session.get().user.role !== 'admin') fetchBkSessions().catch(() => {}); }   // admin: prefetchAdmin already refreshes the sessions list
   catch (e) { if (/غير صحيحة/.test(e.message || '')) Session.clear(); }
 }
 
@@ -2374,7 +2374,15 @@ showInstall();
 const PLUS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 Object.assign(ICONS, { box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>' });
-let csCache = [];
+/* Admin screens (consumables, sessions, accounts + chart) keep their last data on the device (adm_*, wiped on logout):
+   they open at once and refresh in the background; prefetchAdmin() warms them when the app opens. */
+let csCache = LC.get('adm_cs') || [], csHave = !!LC.get('adm_cs');
+function fetchCs() {
+  return api('listConsumables', {}, true, { silent: true }).then(r => {
+    const ch = !csHave || JSON.stringify(r.items) !== JSON.stringify(csCache);
+    csCache = r.items; csHave = true; LC.set('adm_cs', csCache); return ch;
+  });
+}
 const fmtNum = n => { n = Number(n) || 0; return (Math.round(n * 100) / 100).toLocaleString(lang === 'en' ? 'en-US' : 'ar-EG'); };
 function renderConsumables() {
   const box = $('csGrid'), n = csCache.length, total = Math.ceil((n + 1) / 4) * 4;
@@ -2386,9 +2394,11 @@ function renderConsumables() {
   box.innerHTML = h;
 }
 async function loadConsumables() {
-  $('csGrid').innerHTML = ldHtml('loading', 'grid-column:1/-1');
-  try { csCache = (await api('listConsumables', {}, true, { silent: true })).items; renderConsumables(); }
-  catch (e) { $('csGrid').innerHTML = '<p class="err" style="grid-column:1/-1">' + esc(errText(e)) + '</p>'; }
+  const had = csHave, h = $('consumables').querySelector('h1');
+  if (had) { renderConsumables(); busy(h, true); } else $('csGrid').innerHTML = ldHtml('loading', 'grid-column:1/-1');
+  try { if (await fetchCs() || !had) renderConsumables(); }
+  catch (e) { if (!had) $('csGrid').innerHTML = '<p class="err" style="grid-column:1/-1">' + esc(errText(e)) + '</p>'; }
+  finally { busy(h, false); }
 }
 Router.hooks.consumables = () => {
   const s = Session.get(); if (!s || s.user.role !== 'admin') { Router.go('home', null, true); return; }
@@ -2457,7 +2467,15 @@ $('aCons').onclick = () => Router.go('consumables');
 
 /* ========== Clinic accounts · Stage 2: Sessions (admin) ========== */
 Object.assign(ICONS, { edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>' });
-let ssCache = [];
+let ssCache = LC.get('adm_ss') || [], ssHave = !!LC.get('adm_ss');
+function fetchSs() {
+  return api('listSessions', {}, true, { silent: true }).then(r => {
+    const ch = !ssHave || JSON.stringify(r.items) !== JSON.stringify(ssCache);
+    ssCache = r.items; ssHave = true; LC.set('adm_ss', ssCache);
+    bkSessCache = ssCache.map(x => ({ id: String(x.id), name: x.name })); LC.set('sessions', bkSessCache);   // booking popup list too
+    return ch;
+  });
+}
 function renderSessions() {
   const box = $('ssList');
   if (!ssCache.length) { box.innerHTML = '<p>' + esc(t('ss_none')) + '</p>'; return; }
@@ -2466,9 +2484,11 @@ function renderSessions() {
     '<button type="button" class="ib2 del" data-ssdel="' + esc(x.id) + '" aria-label="' + esc(t('ss_del_b')) + '">' + ico('trash') + '</button></div>').join('');
 }
 async function loadSessions() {
-  $('ssList').innerHTML = ldHtml();
-  try { ssCache = (await api('listSessions', {}, true, { silent: true })).items; renderSessions(); bkSessCache = ssCache.map(x => ({ id: String(x.id), name: x.name })); LC.set('sessions', bkSessCache); }
-  catch (e) { $('ssList').innerHTML = '<p class="err">' + esc(errText(e)) + '</p>'; }
+  const had = ssHave, h = $('sessions').querySelector('h1');
+  if (had) { renderSessions(); busy(h, true); } else $('ssList').innerHTML = ldHtml();
+  try { if (await fetchSs() || !had) renderSessions(); }
+  catch (e) { if (!had) $('ssList').innerHTML = '<p class="err">' + esc(errText(e)) + '</p>'; }
+  finally { busy(h, false); }
 }
 Router.hooks.sessions = () => {
   const s = Session.get(); if (!s || s.user.role !== 'admin') { Router.go('home', null, true); return; }
@@ -2510,18 +2530,24 @@ $('aSess').onclick = () => Router.go('sessions');
 
 /* ========== Clinic accounts · Stage 6a: overview (daily revenue + net) and per-doctor details (admin) ========== */
 Object.assign(ICONS, { chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>' });
-var accData = null;
-const accDayLabel = d => { try { const x = new Date(d + 'T12:00:00'); return x.toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
-async function loadAccounts() {
-  $('accErr').textContent = '';
-  if (!accData) { $('accRev').innerHTML = DOTS; $('accNet').innerHTML = DOTS; }
-  try { accData = await api('getClinicAccounts', {}, true, { silent: true }); } catch (e) { $('accErr').textContent = errText(e); if (!accData) { $('accRev').textContent = '0'; $('accNet').textContent = '0'; } return; }
+var accData = LC.get('adm_acc');
+function fetchAcc() { return api('getClinicAccounts', {}, true, { silent: true }).then(d => { accData = d; LC.set('adm_acc', d); return d; }); }
+function showAcc() {
   $('accRev').textContent = fmtNum(accData.totals.revenue); $('accNet').textContent = fmtNum(accData.totals.net);
   $('accDate').textContent = t('acc_today') + ' — ' + accDayLabel(accData.day);
 }
+const accDayLabel = d => { try { const x = new Date(d + 'T12:00:00'); return x.toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
+async function loadAccounts() {
+  $('accErr').textContent = '';
+  const had = !!accData, h = $('accounts').querySelector('h1');
+  if (had) { showAcc(); busy(h, true); } else { $('accRev').innerHTML = DOTS; $('accNet').innerHTML = DOTS; }
+  try { await fetchAcc(); showAcc(); }
+  catch (e) { $('accErr').textContent = errText(e); if (!had) { $('accRev').textContent = '0'; $('accNet').textContent = '0'; } }
+  finally { busy(h, false); }
+}
 Router.hooks.accounts = () => {
   const s = Session.get(); if (!s || s.user.role !== 'admin') { Router.go('home', null, true); return; }
-  $('accRev').textContent = '…'; $('accNet').textContent = '…'; loadAccounts();
+  loadAccounts();
 };
 function renderAccDetails() {
   $('accdDate').textContent = accData ? t('acc_today') + ' — ' + accDayLabel(accData.day) : '';
@@ -2540,7 +2566,13 @@ $('accdBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else
 $('aAcc').onclick = () => Router.go('accounts');
 
 /* ========== Clinic accounts · Stage 6b: revenue bar chart (SVG, gold bars with a very soft glow) ========== */
-var accScale = 'week', accSeries = null, accSel = -1, accChartReq = 0;
+var accScale = 'week', accSeries = null, accSel = -1, accChartReq = 0, accSeriesC = LC.get('adm_chart') || {};
+function fetchChart(scale) {
+  return api('getRevenueSeries', { scale }, true, { silent: true }).then(r => {
+    const ch = JSON.stringify(r) !== JSON.stringify(accSeriesC[scale]);
+    accSeriesC[scale] = r; LC.set('adm_chart', accSeriesC); return ch;
+  });
+}
 const niceStep = max => { const rough = Math.max(max, 1) / 4, mag = Math.pow(10, Math.floor(Math.log10(rough))), n = rough / mag; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * mag; };
 const compactNum = n => n >= 1e6 ? (Math.round(n / 1e5) / 10) + 'M' : n >= 1e3 ? (Math.round(n / 100) / 10) + 'k' : String(n);
 function chartLabel(key, scale, full) {
@@ -2578,14 +2610,24 @@ function renderChartShell() {
     '</div><div class="acc-sel" id="accSel"></div><div id="accSvg"></div></div>';
 }
 async function loadChart() {
-  const req = ++accChartReq;
-  if ($('accSel')) $('accSel').innerHTML = DOTS;
+  const req = ++accChartReq, sc = accScale, had = !!accSeriesC[sc];
+  if (had) { accSeries = accSeriesC[sc]; accSel = accSeries.points.length - 1; drawChart(); }   // saved chart at once
+  else if ($('accSel')) $('accSel').innerHTML = DOTS;
   try {
-    const r = await api('getRevenueSeries', { scale: accScale }, true, { silent: true });
-    if (req !== accChartReq) return;
-    accSeries = r; accSel = r.points.length - 1; drawChart();
-  } catch (e) { if (req === accChartReq) $('accSel').textContent = errText(e); }
+    const ch = await fetchChart(sc);
+    if (req !== accChartReq || !(ch || !had)) return;
+    const keep = had && accSeries && accSeries.points.length === accSeriesC[sc].points.length;
+    accSeries = accSeriesC[sc]; if (!keep) accSel = accSeries.points.length - 1; drawChart();
+  } catch (e) { if (req === accChartReq && !had) $('accSel').textContent = errText(e); }
 }
+/* Admin: warm consumables, sessions, accounts and the chart in the background (at most once a minute). */
+let admAt = 0;
+function prefetchAdmin() {
+  const s = Session.get(); if (!s || s.user.role !== 'admin' || Date.now() - admAt < 60000) return;
+  admAt = Date.now();
+  [fetchCs(), fetchSs(), fetchAcc(), fetchChart(accScale)].forEach(p => p.catch(() => {}));
+}
+function admReset() { admAt = 0; csCache = []; csHave = false; ssCache = []; ssHave = false; accData = null; accSeriesC = {}; accSeries = null; }
 $('accChart').addEventListener('click', e => {
   const sc = e.target.closest('[data-sc]');
   if (sc) { accScale = sc.dataset.sc; document.querySelectorAll('#accScaleBtns .chip').forEach(b => { const on = b.dataset.sc === accScale; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); loadChart(); return; }
