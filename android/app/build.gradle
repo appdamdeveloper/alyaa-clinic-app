@@ -1,0 +1,53 @@
+plugins { id 'com.android.application' }
+
+/* The site the app opens. The app is a Trusted Web Activity: it shows this web app full screen in Chrome. */
+def twa = [
+    host     : 'appdamdeveloper.github.io',
+    startPath: '/alyaa-clinic-app/',
+    appName  : 'Dr Alyaa clinic',
+]
+/* Every build on GitHub Actions gets a higher version code (the Play Store needs a new one for each upload). */
+def runNo = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
+android {
+    namespace 'com.dralyaa.clinic'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.dralyaa.clinic'
+        minSdk 21
+        targetSdk 36
+        versionCode runNo
+        versionName "1.0.${runNo}"
+        resValue 'string', 'app_name', twa.appName
+        resValue 'string', 'launch_url', "https://${twa.host}${twa.startPath}"
+        resValue 'string', 'host', twa.host
+        resValue 'string', 'asset_statements',
+            "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${twa.host}\\\"}}]"
+        manifestPlaceholders = [host: twa.host, startPath: twa.startPath]
+    }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv('ANDROID_KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias 'upload'
+                keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('ANDROID_KEYSTORE_FILE')) signingConfig signingConfigs.release
+        }
+    }
+    lint { checkReleaseBuilds false; abortOnError false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}
