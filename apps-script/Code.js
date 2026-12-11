@@ -258,6 +258,45 @@ function getAnsweredQA_() {
 
 HANDLERS.getHome = function () { return { slides: getSlides_(), qa: getAnsweredQA_(), announcements: getAnnouncements_() }; };
 
+/* Admin manages the home Q&A: edit / delete any shown question, or add his own (an Inquiries row with no client, already answered).
+   Delete = status 'hidden' (the client who asked still sees his own question and its answer in his notifications). */
+function cleanQA_(req) {
+  const q = String(req.question || '').trim().replace(/[ \t]+/g, ' '), a = String(req.answer || '').trim().replace(/[ \t]+/g, ' ');
+  if (q.length < 3 || q.length > 300) throw new Error('السؤال لازم يكون من 3 لـ 300 حرف');
+  if (!a || a.length > 1000) throw new Error('الإجابة مطلوبة (الحد الأقصى 1000 حرف)');
+  return { question: q, answer: a };
+}
+/** Admin: {id?, question, answer} — with id edits it, without adds a new one at the top. -> {qa} */
+HANDLERS.saveQA = function (req) {
+  auth_(req, ['admin']);
+  const v = cleanQA_(req), id = String(req.id || ''), now = new Date().toISOString();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (id) {
+      const q = readAll_('Inquiries').filter(function (x) { return String(x.id) === id; })[0];
+      if (!q || String(q.status) !== 'answered') throw new Error('السؤال غير موجود');
+      setCellById_('Inquiries', id, 'question', v.question); setCellById_('Inquiries', id, 'answer', v.answer);
+    } else {
+      appendRow_('Inquiries', { id: newId_(), patientPhone: '', question: v.question, answer: v.answer, status: 'answered', createdAt: now, answeredAt: now });
+    }
+  } finally { lock.releaseLock(); }
+  return { qa: getAnsweredQA_() };
+};
+/** Admin: {id} — removes the question from the home Q&A. -> {qa} */
+HANDLERS.deleteQA = function (req) {
+  auth_(req, ['admin']);
+  const id = String(req.id || '');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const q = readAll_('Inquiries').filter(function (x) { return String(x.id) === id; })[0];
+    if (!q || String(q.status) !== 'answered') throw new Error('السؤال غير موجود');
+    setCellById_('Inquiries', id, 'status', 'hidden');
+  } finally { lock.releaseLock(); }
+  return { qa: getAnsweredQA_() };
+};
+
 /* ---------- Step 5: Drawer backend (avatar upload + clinic WhatsApp number) ---------- */
 
 const CLINIC_PHONE_SHEET_ID = '1ZrkVmGtlYXw8ljZrLRslbq2hYi0KGy_sZLmo4dOzz3c';

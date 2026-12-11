@@ -779,6 +779,10 @@ Object.assign(I18N.ar, { login_id:'اسم المستخدم أو رقم المو�
 Object.assign(I18N.en, { login_id:'Username or mobile number', login_id_ph:'01XXXXXXXXX or username', e_login:'Enter your username or mobile number and password',
   d_phone:'Doctor mobile (optional)', d_user:'Username (optional)', d_user_note:'The doctor can sign in with the mobile or the username. At least one is required.',
   e_doc_form:'Fill all fields correctly (password at least 8, mobile 11 digits if given)', e_doc_id:'Enter a mobile number or a username (at least 3 characters)' });
+Object.assign(I18N.ar, { qa_add:'+ إضافة سؤال', qa_edit:'تعديل السؤال', qa_q:'السؤال', qa_a:'الإجابة', qa_del_q:'حذف السؤال ده من الرئيسية؟', qa_deleted:'تم حذف السؤال', qa_saved:'تم حفظ السؤال',
+  e_qa:'اكتب السؤال والإجابة', qa_empty_admin:'مفيش أسئلة ظاهرة لسه، اضغط هنا وضيف سؤال' });
+Object.assign(I18N.en, { qa_add:'+ Add a question', qa_edit:'Edit question', qa_q:'Question', qa_a:'Answer', qa_del_q:'Remove this question from the home page?', qa_deleted:'Question removed', qa_saved:'Question saved',
+  e_qa:'Write the question and the answer', qa_empty_admin:'No questions shown yet, tap here to add one' });
 Object.assign(I18N.ar, { rs_queue_of:'طابور %s', rs_changed:'الحجز ده اتقفل (خلص كشف أو اتلغى)' });
 Object.assign(I18N.en, { rs_queue_of:'%s queue', rs_changed:'This booking was closed (finished or cancelled)' });
 Object.assign(I18N.ar, { cs_kind:'المستهلك ده خاص بـ', cs_k_session:'الجلسات', cs_k_laser:'الليزر', cs_kind_note:'تكلفته بتتخصم من قيمة الجلسات أو الليزر قبل حساب نسبة الطبيب.' });
@@ -1054,22 +1058,49 @@ let qaTimer, qaIdx = 0, qaHold = 0, qaData = [];
 function setupQA(list) {
   clearInterval(qaTimer); qaData = list;
   const wrap = $('qaWrap'), box = $('qa');
-  if (!list.length) { wrap.classList.add('hidden'); return; }
+  if (!list.length && !isAdmin()) { wrap.classList.add('hidden'); return; }
   wrap.classList.remove('hidden');
-  box.innerHTML = list.map((q, i) => '<button class="qa-item" data-i="' + i + '"><b>' + esc(q.question) + '</b><span>' + esc(q.answer) + '</span></button>').join('');
+  box.innerHTML = !list.length ? '<button class="qa-item"><b>' + esc(t('qa_add')) + '</b><span>' + esc(t('qa_empty_admin')) + '</span></button>' : list.map((q, i) => '<button class="qa-item" data-i="' + i + '"><b>' + esc(q.question) + '</b><span>' + esc(q.answer) + '</span></button>').join('');
   wrap.onclick = qaPopup;        // tap the title or any card -> every question under each other
   ['touchstart', 'pointerdown'].forEach(ev => box.addEventListener(ev, () => { qaHold = Date.now() + 8000; }));
   box.onscroll = () => { qaIdx = nearest(box); };
   if (list.length > 1) qaTimer = setInterval(() => { if (Date.now() > qaHold && $('home').classList.contains('active')) { qaIdx = (qaIdx + 1) % list.length; hScroll(box, box.children[qaIdx]); } }, CONFIG.QA_MS);
 }
 
+const isAdmin = () => { const s = Session.get(); return !!(s && s.user && s.user.role === 'admin'); };
+/* Every question under each other. The admin also gets Edit / Delete on each one and "+ Add a question". */
 function qaPopup() {
-  if (!qaData.length) return;
-  const items = qaData.map(q => '<div style="background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;margin-bottom:10px">' +
+  const adm = isAdmin();
+  if (!qaData.length && !adm) return;
+  const items = qaData.map((q, i) => '<div style="background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;margin-bottom:10px">' +
     '<b dir="auto" style="display:block">' + esc(q.question) + '</b>' +
-    '<p dir="auto" style="color:var(--muted);margin:6px 0 0;white-space:pre-wrap">' + esc(q.answer) + '</p></div>').join('');
-  openModal('<h2 style="margin-top:0">' + esc(t('qa_pop')) + '</h2><div style="max-height:60vh;overflow-y:auto">' + items + '</div>' +
-    '<button class="btn ghost" style="margin-top:12px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+    '<p dir="auto" style="color:var(--muted);margin:6px 0 0;white-space:pre-wrap">' + esc(q.answer) + '</p>' +
+    (adm ? '<div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="chip" style="flex:0 1 auto" data-qae="' + i + '">' + esc(t('pk_e')) + '</button><button type="button" class="chip" style="flex:0 1 auto" data-qad="' + i + '">' + esc(t('pk_d')) + '</button></div>' : '') + '</div>').join('');
+  openModal('<h2 style="margin-top:0">' + esc(t('qa_pop')) + '</h2><div style="max-height:60vh;overflow-y:auto" id="qaPopList">' + (items || '<p>' + esc(t('qa_empty_admin')) + '</p>') + '</div>' +
+    (adm ? '<button class="btn" style="margin-top:12px" id="qaAdd">' + esc(t('qa_add')) + '</button>' : '') +
+    '<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  if (!adm) return;
+  $('qaAdd').onclick = () => qaForm(null);
+  $('qaPopList').onclick = e => {
+    const ed = e.target.closest('[data-qae]'), dl = e.target.closest('[data-qad]');
+    if (ed) qaForm(qaData[+ed.dataset.qae]);
+    if (dl) { const q = qaData[+dl.dataset.qad]; confirmModal(t('qa_del_q'), q.question, 'confirm', async () => { setupQA((await api('deleteQA', { id: q.id })).qa || []); toast(t('qa_deleted')); qaPopup(); }, qaPopup); }
+  };
+}
+function qaForm(q) {
+  q = q || {};
+  openModal('<h2 style="margin-top:0">' + esc(t(q.id ? 'qa_edit' : 'qa_add')) + '</h2>' +
+    '<label for="qaQ">' + esc(t('qa_q')) + '</label><textarea id="qaQ" rows="2" maxlength="300" dir="auto">' + esc(q.question || '') + '</textarea>' +
+    '<label for="qaA">' + esc(t('qa_a')) + '</label><textarea id="qaA" rows="4" maxlength="1000" dir="auto">' + esc(q.answer || '') + '</textarea>' +
+    '<p class="err" id="qaErr" role="alert"></p><div class="row2"><button class="btn" id="qaSave">' + esc(t('d_save')) + '</button><button class="btn ghost" id="qaBack">' + esc(t('back')) + '</button></div>');
+  $('qaBack').onclick = qaPopup;
+  $('qaSave').onclick = async () => {
+    const d = { id: q.id || '', question: $('qaQ').value.trim(), answer: $('qaA').value.trim() };
+    if (d.question.length < 3 || !d.answer) { $('qaErr').textContent = t('e_qa'); return; }
+    $('qaSave').disabled = true;
+    try { setupQA((await api('saveQA', d)).qa || []); toast(t('qa_saved')); qaPopup(); }
+    catch (e) { $('qaErr').textContent = errText(e); $('qaSave').disabled = false; }
+  };
 }
 
 /* ========== Home / Login / Register / Portal ========== */
