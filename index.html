@@ -761,6 +761,12 @@ Object.assign(I18N.ar, { login_id:'اسم المستخدم أو رقم المو�
 Object.assign(I18N.en, { login_id:'Username or mobile number', login_id_ph:'01XXXXXXXXX or username', e_login:'Enter your username or mobile number and password',
   d_phone:'Doctor mobile (optional)', d_user:'Username (optional)', d_user_note:'The doctor can sign in with the mobile or the username. At least one is required.',
   e_doc_form:'Fill all fields correctly (password at least 8, mobile 11 digits if given)', e_doc_id:'Enter a mobile number or a username (at least 3 characters)' });
+Object.assign(I18N.ar, { me_tile:'حسابي', me_name:'الاسم', me_user:'اسم المستخدم (اختياري)', me_user_ph:'تقدر تدخل بيه بدل رقم الموبايل', me_phone:'رقم الموبايل', me_phone_add:'أضف رقم موبايل (اختياري)', me_age:'السن', me_addr:'العنوان',
+  me_note:'رقم الموبايل مينفعش يتغير. اسم المستخدم لازم يكون مش مستخدم لحد تاني.', me_note_np:'حسابك ملوش رقم موبايل. لو ضفت رقم هتقدر تدخل بيه، ولازم يكون مش مسجل لحد تاني.',
+  me_e_name:'الاسم مطلوب', me_e_name3:'لازم الإسم ثلاثي', me_e_user:'اسم المستخدم 3 حروف على الأقل وفيه حروف مش أرقام بس', me_e_phone:'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01', me_e_need:'لازم يكون لحسابك اسم مستخدم أو رقم موبايل', me_saved:'تم حفظ بياناتك' });
+Object.assign(I18N.en, { me_tile:'My account', me_name:'Name', me_user:'Username (optional)', me_user_ph:'You can sign in with it instead of the mobile', me_phone:'Mobile', me_phone_add:'Add a mobile (optional)', me_age:'Age', me_addr:'Address',
+  me_note:'The mobile cannot be changed. The username must not be used by anyone else.', me_note_np:'Your account has no mobile. If you add one you can sign in with it; it must not be registered to anyone else.',
+  me_e_name:'Name is required', me_e_name3:'Please enter your full (three-part) name', me_e_user:'Username: at least 3 characters, not only digits', me_e_phone:'Mobile must be 11 digits starting with 01', me_e_need:'Your account needs a username or a mobile', me_saved:'Your details were saved' });
 Object.assign(I18N.ar, { n_q_now:'دورك دلوقتي', n_q_next:'دورك قرب', n_q_now_b:'اتفضل، دورك مع %s دلوقتي.', n_q_next_b:'فاضل عميل واحد قبل دورك مع %s. جهّز نفسك.' });
 Object.assign(I18N.en, { n_q_now:'Your turn now', n_q_next:'Your turn is close', n_q_now_b:'Please come in, it is your turn with %s now.', n_q_next_b:'One client left before you with %s. Get ready.' });
 Object.assign(I18N.ar, { rp_share:'مشاركة PDF', rp_print:'طباعة', rp_pdf_busy:'جاري تجهيز ملف PDF…', rp_pdf_fail:'تعذر تجهيز PDF — جرّب الطباعة واختار حفظ كـ PDF', rp_downloaded:'تم تنزيل الملف', rp_gen:'تاريخ الإنشاء' });
@@ -1272,6 +1278,42 @@ function changePwForm() {
   };
 }
 
+/* "My account": name + username for everyone, age + address for patients. A mobile can only be added when the account has none
+   (doctor created without one); after that the account id becomes the new mobile, so the saved session moves to it. */
+function myAccountForm() {
+  const s = Session.get(); if (!s) return;
+  const u = s.user || {}, noPhone = /^9\d{10}$/.test(String(s.phone)), pat = u.role === 'patient';
+  const inp = (id, key, val, extra) => '<label for="' + id + '">' + esc(t(key)) + '</label><input id="' + id + '" value="' + esc(val == null ? '' : val) + '"' + (extra || '') + '>';
+  openModal('<h2 style="margin-top:0">' + esc(t('me_tile')) + '</h2>' +
+    inp('meName', 'me_name', u.name, ' maxlength="80" autocomplete="name"') +
+    inp('meUser', 'me_user', u.username, ' maxlength="40" autocapitalize="none" spellcheck="false" dir="auto" placeholder="' + esc(t('me_user_ph')) + '"') +
+    (noPhone ? inp('mePhone', 'me_phone_add', '', ' data-phone maxlength="11" type="tel" inputmode="numeric" dir="ltr" placeholder="01XXXXXXXXX"')
+             : inp('mePhone', 'me_phone', s.phone, ' type="tel" dir="ltr" disabled')) +
+    (pat ? inp('meAge', 'me_age', u.age, ' type="tel" inputmode="numeric" maxlength="3" dir="ltr"') + inp('meAddr', 'me_addr', u.address, ' maxlength="200"') : '') +
+    '<p class="note" style="font-size:12px;color:var(--muted);margin:6px 0 0">' + esc(t(noPhone ? 'me_note_np' : 'me_note')) + '</p>' +
+    '<p class="err" id="meErr" role="alert"></p><button class="btn" id="meSave">' + esc(t('d_save')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  const ph = $('mePhone'); if (noPhone) ph.addEventListener('input', () => { ph.value = ph.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''); });
+  $('meSave').onclick = async () => {
+    const err = $('meErr'), d = { name: $('meName').value.trim().replace(/\s+/g, ' '), username: $('meUser').value.trim().replace(/\s+/g, ' ') };
+    err.textContent = '';
+    if (pat ? d.name.split(' ').length < 3 : d.name.length < 2) { err.textContent = t(pat ? 'me_e_name3' : 'me_e_name'); return; }
+    if (d.username && (d.username.length < 3 || /^[\s+\-()0-9٠-٩]+$/.test(d.username))) { err.textContent = t('me_e_user'); return; }
+    if (noPhone) {
+      if (ph.value && !/^01\d{9}$/.test(ph.value)) { err.textContent = t('me_e_phone'); return; }
+      if (!ph.value && !d.username) { err.textContent = t('me_e_need'); return; }
+      if (ph.value) d.newPhone = ph.value;
+    }
+    if (pat) { d.age = String($('meAge').value).replace(/[٠-٩]/g, x => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)); d.address = $('meAddr').value.trim(); }
+    $('meSave').disabled = true;
+    try {
+      const nu = await api('updateMe', d);
+      if (String(nu.phone) !== String(s.phone)) Accounts.remove(s.phone);      // account id moved to the new mobile
+      Session.set(nu.phone, s.password, nu); closeModal(); toast(t('me_saved'));
+      try { if ($('portal').classList.contains('active') && Router.hooks.portal) Router.hooks.portal(); } catch (e) {}
+    } catch (e) { err.textContent = errText(e); $('meSave').disabled = false; }
+  };
+}
+
 /* Admin: set a new password for any user who forgot theirs (by phone). Cannot touch another admin. */
 function resetPwForm(v) {
   v = v || {};
@@ -1498,7 +1540,7 @@ function renderDrawer() {
       (u ? '' : '<button class="btn" data-act="signin">' + esc(t('login_title')) + '</button>') +
       tile('doctor', 'doctor', 'doctor_login') + tile('assistant', 'assistant', 'assistant_login') + tile('admin', 'admin', 'admin_login') +
       '<div class="d-sep"></div>' + tile('privacy', 'privacy', 'privacy') + tile('contact', 'contact', 'contact') + tile('pharma', 'pharma', 'pharma_tile') + tile('doctors', 'doctors', 'doctors') +
-      (u ? '<div class="d-sep"></div>' + tile('chpw', 'key', 'chpw_tile') + (Push.canShow() ? tile('push', 'bell', 'push_enable') : '') + tile('logout', 'logout', 'logout') : '') +
+      (u ? '<div class="d-sep"></div>' + tile('me', 'user', 'me_tile') + tile('chpw', 'key', 'chpw_tile') + (Push.canShow() ? tile('push', 'bell', 'push_enable') : '') + tile('logout', 'logout', 'logout') : '') +
     '</nav><div class="foot">powered by APP|DAM</div>';
 }
 function openDrawer() {
@@ -1576,6 +1618,7 @@ $('drawer').addEventListener('click', e => {
   else if (role === 'push') Push.enable();
   else if (role === 'switch') switchModal();
   else if (role === 'chpw') { closeDrawer(); changePwForm(); }
+  else if (role === 'me') { closeDrawer(); myAccountForm(); }
   else if (role === 'logout') { Session.clear(); closeDrawer(); Router.go('home', null, true); }
 });
 $('drawer').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'avatar') { e.preventDefault(); $('fileIn').click(); } });

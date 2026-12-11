@@ -885,6 +885,53 @@ HANDLERS.changePassword = function (req) {
   return { ok: true };
 };
 
+/** Moves an account to a new mobile: the account id (phone) is rewritten everywhere a staff account is referenced by it. */
+function renamePhone_(oldP, newP) {
+  [['Users', 'phone'], ['Doctors', 'phone'], ['Devices', 'phone'], ['Notifications', 'toPhone']].forEach(function (x) {
+    const sh = sheet_(x[0]), last = sh.getLastRow();
+    if (last < 2) return;
+    const rg = sh.getRange(2, SCHEMA[x[0]].indexOf(x[1]) + 1, last - 1, 1), v = rg.getValues();
+    let changed = false;
+    v.forEach(function (r) { if (stripZ_(r[0]) === stripZ_(oldP)) { r[0] = newP; changed = true; } });
+    if (changed) { rg.setNumberFormat('@'); rg.setValues(v); }
+  });
+}
+
+/** Any logged-in user: "My account". {name, username, newPhone?, age?, address?} -> the updated user.
+ *  Username can be added/changed/removed (unique). A mobile can only be ADDED by an account that has none (doctor with an internal id), and must not belong to anyone else. */
+HANDLERS.updateMe = function (req) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const users = readAll_('Users'), u = auth_(req, null, users), patient = String(u.role) === 'patient';
+    const noPhone = String(u.phone).charAt(0) === '9';
+    const name = String(req.name || '').trim().replace(/\s+/g, ' ');
+    if (patient ? name.split(' ').length < 3 : name.length < 2) throw new Error(patient ? 'لازم الإسم ثلاثي' : 'الاسم مطلوب');
+    if (name.length > 80) throw new Error('الاسم طويل جداً');
+    const un = cleanUsername_(req.username, users, u.phone);
+    let phone = String(u.phone);
+    const np = normPhone_(req.newPhone);
+    if (np) {
+      if (!noPhone) throw new Error('رقم الموبايل مينفعش يتغير');
+      if (!/^01\d{9}$/.test(np)) throw new Error('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01');
+      if (findUserIn_(users, np)) throw new Error('رقم الموبايل ده مسجل بالفعل');
+    }
+    if (!un && noPhone && !np) throw new Error('حسابك ملوش رقم موبايل، فلازم يكون له اسم مستخدم');
+    if (patient) {
+      const age = normPhone_(req.age), address = String(req.address || '').trim();
+      if (!age || Number(age) < 1 || Number(age) > 120) throw new Error('السن غير صحيح');
+      if (!address) throw new Error('العنوان مطلوب');
+      if (address.length > 200) throw new Error('العنوان طويل جداً');
+      setUserField_(phone, 'age', age); setUserField_(phone, 'address', address);
+    }
+    setUserField_(phone, 'name', name);
+    setUserField_(phone, 'username', un);
+    if (String(u.role) === 'doctor' && u.doctorId) try { setCellById_('Doctors', String(u.doctorId), 'name', name); } catch (e) { /* no doctor row: ignore */ }
+    if (np) { renamePhone_(phone, np); phone = np; }
+    return publicUser_(findUser_(phone));
+  } finally { lock.releaseLock(); }
+};
+
 /** Admin only: set a new password for a user who forgot his (by phone). Not for another admin (an admin changes his own with changePassword). {targetPhone, newPassword} -> {name} */
 HANDLERS.resetPassword = function (req) {
   const me = auth_(req, ['admin']);
