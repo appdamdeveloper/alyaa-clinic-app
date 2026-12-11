@@ -189,6 +189,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 @keyframes spin{to{transform:rotate(360deg)}}
 .ld{display:flex;align-items:center;gap:8px}.dots{display:inline-flex;gap:5px;align-items:center;height:1em;position:relative;top:-2px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--gold);opacity:.25;animation:dotB 1.1s infinite ease-in-out}.dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}
 .dots.sm{gap:3px;margin-inline-start:8px;vertical-align:middle;top:0}.dots.sm i{width:5px;height:5px}
+.nitem.fresh{animation:nFresh 1.8s ease-out}@keyframes nFresh{from{background:rgba(217,168,91,.3)}}
 @keyframes dotB{0%,70%,100%{opacity:.25;transform:translateY(0)}35%{opacity:1;transform:translateY(-4px)}}@keyframes dotF{0%,100%{opacity:.25}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.dots i{animation-name:dotF;animation-duration:1.6s}}
 @media (prefers-reduced-motion:reduce){#loader i{animation-duration:2.6s}}
@@ -849,7 +850,7 @@ const Session = {
   KEY: 'clinic_session',
   get() { try { return JSON.parse(localStorage.getItem(this.KEY)); } catch (e) { return null; } },
   set(phone, password, user) { store.set(this.KEY, JSON.stringify({ phone, password, user })); renderNav(); },
-  clear() { try { localStorage.removeItem(this.KEY); } catch (e) {} LC.clear('pat_'); try { patAll = null; patAllFor = ''; patAllAt = 0; } catch (e) {} renderNav(); }
+  clear() { try { localStorage.removeItem(this.KEY); } catch (e) {} LC.clear('pat_'); LC.clear('ntf_'); try { patAll = null; patAllFor = ''; patAllAt = 0; notifs = []; notifsFor = ''; } catch (e) {} renderNav(); }
 };
 
 /* ========== UI helpers ========== */
@@ -1047,17 +1048,27 @@ function renderPortal() {
 Router.hooks.portal = () => {
   const s = Session.get(); if (!s) { Router.go('home', null, true); return; }
   renderPortal();
+  ntfEnsure(); if (notifs.length) setBadge(notifs.filter(x => !x.read).length);   // badge from the saved list until the fresh one arrives
   const st = s.user.role === 'patient' ? [$('stPulses'), $('stPoints')] : [];
   st.forEach(x => busy(x.parentNode, true));
   refreshSession().then(renderPortal).finally(() => st.forEach(x => busy(x.parentNode, false)));   // fresh balances from the server
   if (['patient', 'admin', 'doctor', 'assistant'].includes(s.user.role)) loadNotifs().catch(() => {});
   if (s.user.role === 'doctor') loadDoctorQueue();
 };
-let notifs = [], unread = 0, unreadAt = 0;
+let notifs = [], notifsFor = '', unread = 0, unreadAt = 0;
+/* Notifications are saved on the device per user (ntf_<phone>, wiped on logout) so the panel opens at once on the last list;
+   the fresh list is fetched in the background and new ones appear on top. */
+const ntfKey = () => { const s = Session.get(); return s ? 'ntf_' + s.phone : ''; };
+function ntfEnsure() { const k = ntfKey(); if (notifsFor !== k) { notifsFor = k; notifs = (k && LC.get(k)) || []; } }
 const fmtTime = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString(lang === 'en' ? 'en-GB' : 'ar-EG', { dateStyle: 'short', timeStyle: 'short' }); };
 function setBadge(n) { unread = n; liveLast = n; const b = $('bellBadge'); b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n); navBadge(); }
 let liveLast = -1, liveBusy = false;
-async function loadNotifs() { unreadAt = Date.now(); const r = await api('getNotifications', {}, true, { silent: true }); notifs = r.items; liveLast = r.unread; setBadge(r.unread); return r; }
+async function loadNotifs() {
+  unreadAt = Date.now(); const key = ntfKey();
+  const r = await api('getNotifications', {}, true, { silent: true });
+  if (ntfKey() !== key) return r;                                  // logged out / switched user meanwhile
+  notifs = r.items; notifsFor = key; LC.set(key, r.items); liveLast = r.unread; setBadge(r.unread); return r;
+}
 /* Live badge: instant through the foreground push (see Push.onMessage) + a light check every 60s while the app is on screen and right when it comes back to the front.
    If the server keeps failing (e.g. Apps Script daily quota reached) the check backs off to once every 5 minutes after 2 failures in a row, and recovers by itself on the first success. */
 let liveFails = 0, liveNext = 0;
@@ -1072,13 +1083,16 @@ setInterval(() => liveCheck(), 60000);
 document.addEventListener('visibilitychange', () => liveCheck()); addEventListener('focus', () => liveCheck());
 addEventListener('online', () => { liveFails = 0; liveNext = 0; liveCheck(); });
 const nTitle = n => n.type === 'pharma' ? t('n_pharma') : n.type === 'inquiry' ? t('n_inquiry') + (n.inqStatus === 'answered' ? '' : ' • ' + t('st_new')) : n.type === 'inquiry_reply' ? t('n_reply') : n.type === 'pulses' ? t('n_pulses') : n.type === 'points' ? t('n_points') : n.type === 'pkg' ? t('n_pkg') : n.type;
-function notifList() {
+let nOnList = false;
+function notifList(fresh) {
+  nOnList = true; fresh = fresh || [];
   nView('<h2 style="margin-top:0">' + esc(t('notifs')) + '</h2>' + (notifs.length ?
-    '<div class="nlist">' + notifs.map((n, i) => '<button class="nitem' + (n.read ? '' : ' unread') + '" data-n="' + i + '"><b>' + esc(nTitle(n)) + '</b><small>' + esc((n.patientName ? n.patientName + ' · ' : '') + fmtTime(n.createdAt)) + '</small></button>').join('') + '</div>'
+    '<div class="nlist">' + notifs.map((n, i) => '<button class="nitem' + (n.read ? '' : ' unread') + (fresh.indexOf(n.id) > -1 ? ' fresh' : '') + '" data-n="' + i + '"><b>' + esc(nTitle(n)) + '</b><small>' + esc((n.patientName ? n.patientName + ' · ' : '') + fmtTime(n.createdAt)) + '</small></button>').join('') + '</div>'
     : '<p>' + esc(t('n_none')) + '</p>') + '<button class="btn" style="margin-top:14px" onclick="closeNotifs()">' + esc(t('close')) + '</button>');
   document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => notifDetail(notifs[+b.dataset.n]));
 }
 function notifDetail(n) {
+  nOnList = false;
   let body = '';
   if (n.type === 'inquiry_reply') body = '<p style="color:var(--muted);margin:0">' + esc(t('your_q')) + '</p><p style="margin-top:2px">' + esc(n.question) + '</p><p style="color:var(--muted);margin:10px 0 0">' + esc(t('the_ans')) + '</p><p style="color:var(--text);margin-top:2px">' + esc(n.answer) + '</p>';
   else if (n.type === 'inquiry') body = '<p style="color:var(--muted);margin:0">' + esc(n.patientName) + '</p><p style="margin-top:2px">' + esc(n.question) + '</p>' +
@@ -1232,7 +1246,7 @@ function resetPwForm(v) {
 $('aResetPw').onclick = () => resetPwForm();
 let nTok = 0, nAnchor = null;
 const nView = html => { $('npop').innerHTML = html; };
-function closeNotifs() { nTok++; $('npopBg').classList.remove('open'); }
+function closeNotifs() { nTok++; nOnList = false; $('npopBg').classList.remove('open'); }
 function placeNotifs() {          // drops from the bell (top) or rises from the nav-bar button (bottom)
   const pop = $('npop'), r = nAnchor.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, w = Math.min(360, vw - 16);
   const bottom = !!nAnchor.closest('#bnav'), c = r.left + r.width / 2;
@@ -1244,10 +1258,19 @@ function placeNotifs() {          // drops from the bell (top) or rises from the
 const openNotifs = async anchor => {
   const tok = ++nTok;      // opens at once with a loading line, then swaps in the list (ignored if closed/reopened meanwhile)
   nAnchor = (anchor && anchor.getBoundingClientRect) ? anchor : $('bellBtn');
-  nView('<h2 style="margin:0 0 6px">' + esc(t('notifs')) + '</h2>' + ldHtml('loading', 'color:var(--muted);margin:6px 0 0'));
+  ntfEnsure();
+  const had = notifs.length > 0, before = new Set(notifs.map(n => n.id));
+  if (had) { notifList(); busy($('npop').querySelector('h2'), true); }    // last saved list at once, small dots while refreshing
+  else nView('<h2 style="margin:0 0 6px">' + esc(t('notifs')) + '</h2>' + ldHtml('loading', 'color:var(--muted);margin:6px 0 0'));
   $('npopBg').classList.add('open'); placeNotifs();
-  try { await loadNotifs(); if (tok === nTok) { notifList(); placeNotifs(); } }
-  catch (e) { if (tok === nTok) { closeNotifs(); toast(errText(e)); } }
+  try {
+    await loadNotifs();
+    if (tok !== nTok) return;
+    if (!had || nOnList) { notifList(had ? notifs.filter(n => !before.has(n.id)).map(n => n.id) : []); placeNotifs(); }   // new ones on top, briefly highlighted
+  } catch (e) {
+    if (tok !== nTok) return;
+    if (had) busy($('npop').querySelector('h2'), false); else { closeNotifs(); toast(errText(e)); }
+  }
 };
 $('npopBg').addEventListener('click', e => { if (e.target.id === 'npopBg') closeNotifs(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNotifs(); });
