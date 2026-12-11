@@ -17,7 +17,7 @@ android {
 
     defaultConfig {
         applicationId 'com.dralyaa.clinic'
-        minSdk 23
+        minSdk 24
         targetSdk 36
         versionCode runNo
         versionName "1.0.${runNo}"
