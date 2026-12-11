@@ -307,6 +307,81 @@ HANDLERS.getClinicPhone = function () {
   return { phone: p };
 };
 
+/* ---------- Admin: home slider images + clinic WhatsApp number, managed from the app ---------- */
+
+/** Slider tab, column A (no header): the raw links as stored, blanks skipped. */
+function slideLinks_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Slider');
+  if (!sh || sh.getLastRow() < 1) return [];
+  return sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(function (r) { return String(r[0]).trim(); }).filter(function (x) { return x; });
+}
+/** Rewrites column A of the Slider tab with the given links (other columns are left alone). */
+function writeSlides_(links) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName('Slider') || ss.insertSheet('Slider');
+  const n = Math.max(sh.getLastRow(), links.length, 1);
+  sh.getRange(1, 1, n, 1).clearContent();
+  if (links.length) sh.getRange(1, 1, links.length, 1).setValues(links.map(function (x) { return [x]; }));
+}
+function slideItems_(links) { return { items: links.map(function (x) { return { link: x, url: toImageUrl_(x) }; }) }; }
+
+/** Admin: slider images in order -> {items:[{link,url}]} */
+HANDLERS.listSlides = function (req) { auth_(req, ['admin']); return slideItems_(slideLinks_()); };
+
+/** Admin: {data (base64 jpeg), mime} -> saved to Drive (anyone with link) and added at the END of the slider. */
+HANDLERS.addSlide = function (req) {
+  auth_(req, ['admin']);
+  if (slideLinks_().length >= 15) throw new Error('الحد الأقصى 15 صورة');
+  const url = saveImage_(String(req.data || ''), String(req.mime || 'image/jpeg'), 'slide_' + newId_() + '.jpg');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try { const links = slideLinks_(); links.push(url); writeSlides_(links); return slideItems_(links); }
+  finally { lock.releaseLock(); }
+};
+
+/** Admin: {link} -> removed from the slider (the Drive file itself is kept). */
+HANDLERS.deleteSlide = function (req) {
+  auth_(req, ['admin']);
+  const link = String(req.link || '');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const links = slideLinks_(), i = links.indexOf(link);
+    if (i === -1) throw new Error('الصورة غير موجودة');
+    links.splice(i, 1); writeSlides_(links); return slideItems_(links);
+  } finally { lock.releaseLock(); }
+};
+
+/** Admin: {link, dir: -1 (earlier) | 1 (later)} -> reorders the slider. */
+HANDLERS.moveSlide = function (req) {
+  auth_(req, ['admin']);
+  const link = String(req.link || ''), dir = Number(req.dir) === -1 ? -1 : 1;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const links = slideLinks_(), i = links.indexOf(link), j = i + dir;
+    if (i === -1) throw new Error('الصورة غير موجودة');
+    if (j >= 0 && j < links.length) { const x = links[i]; links[i] = links[j]; links[j] = x; writeSlides_(links); }
+    return slideItems_(links);
+  } finally { lock.releaseLock(); }
+};
+
+/** Admin: {clinicPhone: Egyptian mobile 01xxxxxxxxx} -> replaces the number in the clinic-phone sheet
+ *  (the first cell of column A that holds a number, else A1) and clears the 10-min cache. */
+HANDLERS.setClinicPhone = function (req) {
+  auth_(req, ['admin']);
+  let d = normPhone_(req.clinicPhone);
+  if (d.indexOf('0020') === 0) d = '0' + d.slice(4); else if (d.indexOf('20') === 0 && d.length === 12) d = '0' + d.slice(2);
+  if (!/^01[0125]\d{8}$/.test(d)) throw new Error('رقم الموبايل غير صحيح');
+  const sh = SpreadsheetApp.openById(CLINIC_PHONE_SHEET_ID).getSheets()[0];
+  const vals = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getValues();
+  let row = 1;
+  for (let i = 0; i < vals.length; i++) if (normPhone_(vals[i][0]).length >= 10) { row = i + 1; break; }
+  sh.getRange(row, 1).setNumberFormat('@').setValue(d);
+  CacheService.getScriptCache().remove('clinicPhone');
+  return { phone: '20' + d.slice(1) };
+};
+
 /* ---------- Step 6: Doctors list + booking + queue ---------- */
 
 function stripZ_(x) { return String(x).replace(/^0+/, ''); }

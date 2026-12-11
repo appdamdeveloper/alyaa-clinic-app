@@ -189,6 +189,12 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 @keyframes spin{to{transform:rotate(360deg)}}
 .ld{display:flex;align-items:center;gap:8px}.ldots{display:inline-flex;gap:5px;align-items:center;height:1em;position:relative;top:-2px}.ldots i{width:7px;height:7px;border-radius:50%;background:var(--gold);opacity:.25;animation:dotB 1.1s infinite ease-in-out}.ldots i:nth-child(2){animation-delay:.18s}.ldots i:nth-child(3){animation-delay:.36s}
 .ldots.sm{gap:3px;margin-inline-start:8px;vertical-align:middle;top:0}.ldots.sm i{width:5px;height:5px}
+.sl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:52vh;overflow-y:auto;margin:6px 0 12px}
+.sl-it{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/9;background:var(--surface) center/cover no-repeat}
+.sl-it .sl-n{position:absolute;top:6px;inset-inline-start:6px;min-width:24px;height:24px;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.sl-it .sl-b{position:absolute;bottom:5px;inset-inline-end:5px;display:flex;gap:4px}
+.sl-it .sl-b button{width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.sl-it .sl-b button svg{width:17px;height:17px}.sl-it .sl-b button.del{background:rgba(200,60,60,.85)}.sl-it .sl-b button:disabled{opacity:.35;cursor:default}
 .nitem.fresh{animation:nFresh 1.8s ease-out}@keyframes nFresh{from{background:rgba(217,168,91,.3)}}
 @keyframes dotB{0%,70%,100%{opacity:.25;transform:translateY(0)}35%{opacity:1;transform:translateY(-4px)}}@keyframes dotF{0%,100%{opacity:.25}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.ldots i{animation-name:dotF;animation-duration:1.6s}}
@@ -461,7 +467,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
   <div id="pAdmin" class="hidden">
     <div class="card"><h1 id="paName"></h1><p data-i18n="r_admin"></p></div>
     <div class="agroup"><button class="arow" type="button" id="aAddDoc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg></span><span class="at" data-i18n="add_doctor"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAsst"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11v6M9 14h6"/></svg></span><span class="at" data-i18n="add_assistant"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAdmin"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 9v6M9 12h6"/></svg></span><span class="at" data-i18n="add_admin"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aResetPw"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg></span><span class="at" data-i18n="rst_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div><div class="agroup"><button class="arow" type="button" id="aDocs"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v6a4 4 0 0 0 8 0V3M9 13v2a5 5 0 0 0 10 0v-1"/><circle cx="19" cy="12" r="2"/></svg></span><span class="at" data-i18n="all_doctors"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aPatients"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span><span class="at" data-i18n="all_patients"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aRes"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span class="at" data-i18n="rs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
-    <div class="agroup" id="aClinicGrp"><button class="arow" type="button" id="aCons"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span class="at" data-i18n="cs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aSess"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-4 3-6 6-10z"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/></svg></span><span class="at" data-i18n="ss_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAcc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="at" data-i18n="acc_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="agroup" id="aClinicGrp"><button class="arow" type="button" id="aCons"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span class="at" data-i18n="cs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aSess"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-4 3-6 6-10z"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/></svg></span><span class="at" data-i18n="ss_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAcc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="at" data-i18n="acc_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aSlides"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg></span><span class="at" data-i18n="sl_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aWa"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 .8a4 4 0 0 1-1.9-1.9l.8-1-1-2z"/></svg></span><span class="at" data-i18n="wa_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
     <div class="card an-admin" id="anBox"><h2 data-i18n="an_title"></h2><textarea id="anText" maxlength="300" rows="3" data-i18n-ph="an_ph"></textarea><div class="an-foot"><span id="anCnt">0/300</span><button class="btn" type="button" id="anPub" data-i18n="an_publish"></button></div><p class="err" id="anErr" role="alert"></p><div id="anList"></div></div>
     <button class="btn ghost" style="margin-top:14px" id="outBtn3" data-i18n="logout"></button>
   </div>
@@ -731,6 +737,12 @@ Object.assign(I18N.en, {
   rp_counts:'Visits and sessions', rp_visits:'Total visits', rp_exam:'Exam', rp_consult:'Consultation', rp_follow:'Follow-up', rp_sess_only:'Sessions only', rp_sessions_n:'Total sessions',
   rp_sessions:'Sessions', rp_cons:'Consumables', rp_cons_none:'No consumables used', rp_sess_none:'No sessions performed', rp_doctors:'Doctors', rp_pct:'share', rp_sess_count:'Sessions', rp_from:'From', rp_to:'to', rp_retry:'Retry'
 });
+Object.assign(I18N.ar, { sl_title:'صور الرئيسية', sl_note:'الصور دي بتظهر بالترتيب في الشريط اللي في الصفحة الرئيسية.', sl_add:'+ إضافة صورة', sl_none:'مفيش صور لسه',
+  sl_up:'تقديم', sl_down:'تأخير', sl_del:'حذف الصورة', sl_del_q:'حذف الصورة دي من الرئيسية؟', sl_added:'تمت إضافة الصورة', sl_deleted:'تم حذف الصورة', sl_busy:'جاري رفع الصورة',
+  wa_title:'رقم واتساب التواصل', wa_note:'الرقم اللي بيفتح عليه زرار "تواصل" ونسيت كلمة السر.', wa_num:'رقم الموبايل', wa_saved:'تم حفظ الرقم', e_wa_num:'اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01)' });
+Object.assign(I18N.en, { sl_title:'Home photos', sl_note:'These photos rotate, in this order, on the home page.', sl_add:'+ Add photo', sl_none:'No photos yet',
+  sl_up:'Move earlier', sl_down:'Move later', sl_del:'Delete photo', sl_del_q:'Remove this photo from the home page?', sl_added:'Photo added', sl_deleted:'Photo removed', sl_busy:'Uploading photo',
+  wa_title:'Contact WhatsApp number', wa_note:'The number the "Contact" and "Forgot password" buttons open.', wa_num:'Mobile number', wa_saved:'Number saved', e_wa_num:'Enter a valid Egyptian mobile (11 digits starting with 01)' });
 Object.assign(I18N.ar, { rp_share:'مشاركة PDF', rp_print:'طباعة', rp_pdf_busy:'جاري تجهيز ملف PDF…', rp_pdf_fail:'تعذر تجهيز PDF — جرّب الطباعة واختار حفظ كـ PDF', rp_downloaded:'تم تنزيل الملف', rp_gen:'تاريخ الإنشاء' });
 Object.assign(I18N.en, { rp_share:'Share PDF', rp_print:'Print', rp_pdf_busy:'Preparing the PDF…', rp_pdf_fail:'Could not prepare the PDF — try Print and choose Save as PDF', rp_downloaded:'File downloaded', rp_gen:'Generated' });
 Object.assign(I18N.ar, { da_title:'حسابات الطبيب', da_revenue:'إجمالي الإيراد', da_did:'اللي عملته', dp_day:'اليوم', dp_week:'آخر 7 أيام', dp_month:'آخر 30 يوم', da_rev_split:'تفصيل الإيراد', da_fee_rev:'إيراد الكشوفات', da_sess_rev:'إيراد الجلسات', da_my_share:'نسبتك' });
@@ -1887,15 +1899,16 @@ $('dxEx').addEventListener('click', e => {
 /* Browser-side shrink to save Drive storage while keeping handwriting readable:
    long side capped at 1200px (never upscaled), JPEG quality 0.6, white background. Typically ~100-250KB per photo. */
 const DX_MAX_SIDE = 1200, DX_QUALITY = 0.6;
-function shrinkImage(file) {
+function shrinkImage(file, maxSide, quality) {
+  maxSide = maxSide || DX_MAX_SIDE; quality = quality || DX_QUALITY;
   return new Promise(resolve => {
     const url = URL.createObjectURL(file), img = new Image();
     img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
     img.onload = () => {
-      const w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, DX_MAX_SIDE / Math.max(w, h)), c = document.createElement('canvas');
+      const w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, maxSide / Math.max(w, h)), c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
       const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', DX_QUALITY).split(',')[1]);
+      URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', quality).split(',')[1]);
     };
     img.src = url;
   });
@@ -2564,6 +2577,65 @@ $('accDet').onclick = () => Router.go('accDetails');
 $('accBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else Router.go('portal', null, true); };
 $('accdBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else Router.go('accounts', null, true); };
 $('aAcc').onclick = () => Router.go('accounts');
+
+/* ========== Admin: home slider photos + contact WhatsApp number ========== */
+Object.assign(ICONS, { up: '<path d="M12 19V5M5 12l7-7 7 7"/>', down: '<path d="M12 5v14M19 12l-7 7-7-7"/>' });
+let slItems = null;
+function slRender() {
+  const box = $('slGrid'); if (!box) return;
+  if (!slItems) { box.innerHTML = ldHtml(); return; }
+  box.innerHTML = slItems.length ? slItems.map((x, i) => '<div class="sl-it" style="background-image:url(\'' + esc(x.url) + '\')"><span class="sl-n">' + (i + 1) + '</span><div class="sl-b">' +
+    '<button type="button" data-slm="-1" data-i="' + i + '" aria-label="' + esc(t('sl_up')) + '"' + (i ? '' : ' disabled') + '>' + ico('up') + '</button>' +
+    '<button type="button" data-slm="1" data-i="' + i + '" aria-label="' + esc(t('sl_down')) + '"' + (i < slItems.length - 1 ? '' : ' disabled') + '>' + ico('down') + '</button>' +
+    '<button type="button" class="del" data-sld="' + i + '" aria-label="' + esc(t('sl_del')) + '">' + ico('trash') + '</button></div></div>').join('') : '<p>' + esc(t('sl_none')) + '</p>';
+}
+function slApply(r) { slItems = r.items; slRender(); setupSlider(slItems.map(x => x.url)); }   // home slider follows at once
+function slidesModal() {
+  openModal('<h2 style="margin-top:0">' + esc(t('sl_title')) + '</h2><p style="color:var(--muted);margin:0 0 4px">' + esc(t('sl_note')) + '</p>' +
+    '<div class="sl-grid" id="slGrid"></div><p class="err" id="slErr" role="alert"></p>' +
+    '<input type="file" id="slFile" accept="image/*" class="hidden"><button class="btn" id="slAdd">' + esc(t('sl_add')) + '</button>' +
+    '<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  slRender();
+  const err = m => { if ($('slErr')) $('slErr').textContent = m; };
+  $('slAdd').onclick = () => $('slFile').click();
+  $('slFile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f || !/^image\//.test(f.type)) { toast(t('e_photo')); return; }
+    err(''); $('slAdd').disabled = true; $('slAdd').innerHTML = esc(t('sl_busy')) + DOTS;
+    try {
+      const b64 = await shrinkImage(f, 1600, 0.82); if (!b64) throw new Error(t('e_photo'));
+      slApply(await api('addSlide', { data: b64, mime: 'image/jpeg' })); toast(t('sl_added'));
+    } catch (er) { err(errText(er)); }
+    if ($('slAdd')) { $('slAdd').disabled = false; $('slAdd').textContent = t('sl_add'); }
+  };
+  $('slGrid').addEventListener('click', async e => {
+    const mv = e.target.closest('[data-slm]'), dl = e.target.closest('[data-sld]');
+    if (mv) { err(''); try { slApply(await api('moveSlide', { link: slItems[+mv.dataset.i].link, dir: +mv.dataset.slm })); } catch (er) { err(errText(er)); } return; }
+    if (dl) {
+      const it = slItems[+dl.dataset.sld];
+      confirmModal(t('sl_del_q'), '', 'confirm', async () => { slApply(await api('deleteSlide', { link: it.link })); toast(t('sl_deleted')); slidesModal(); }, slidesModal);
+    }
+  });
+  api('listSlides', {}, true, { silent: true }).then(r => { slItems = r.items; slRender(); }).catch(er => { if (!slItems) slItems = []; slRender(); err(errText(er)); });
+}
+$('aSlides').onclick = slidesModal;
+
+function waModal() {
+  const local = p => p && p.indexOf('20') === 0 ? '0' + p.slice(2) : (p || '');
+  openModal('<h2 style="margin-top:0">' + esc(t('wa_title')) + '</h2><p style="color:var(--muted);margin:0 0 4px">' + esc(t('wa_note')) + '</p>' +
+    '<label for="waNum">' + esc(t('wa_num')) + '</label><input id="waNum" data-phone maxlength="11" type="tel" inputmode="numeric" dir="ltr" placeholder="01XXXXXXXXX" value="' + esc(local(clinicWa)) + '">' +
+    '<p class="err" id="waErr" role="alert"></p><div class="row2"><button class="btn" id="waSave">' + esc(t('d_save')) + '</button><button class="btn ghost" onclick="closeModal()">' + esc(t('cancel')) + '</button></div>');
+  const shown = local(clinicWa);
+  fetchClinicWa().then(p => { const el = $('waNum'); if (el && el.value === shown) el.value = local(p); }).catch(() => {});   // latest number, unless already being edited
+  $('waSave').onclick = async () => {
+    const v = $('waNum').value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '');
+    if (!/^01[0125]\d{8}$/.test(v)) { $('waErr').textContent = t('e_wa_num'); return; }
+    $('waErr').textContent = ''; $('waSave').disabled = true;
+    try { const r = await api('setClinicPhone', { clinicPhone: v }); clinicWa = r.phone; LC.set('wa', clinicWa); closeModal(); toast(t('wa_saved')); }
+    catch (e) { $('waErr').textContent = errText(e); $('waSave').disabled = false; }
+  };
+}
+$('aWa').onclick = waModal;
 
 /* ========== Clinic accounts · Stage 6b: revenue bar chart (SVG, gold bars with a very soft glow) ========== */
 var accScale = 'week', accSeries = null, accSel = -1, accChartReq = 0, accSeriesC = LC.get('adm_chart') || {};
