@@ -6,14 +6,15 @@
  */
 
 const SCHEMA = {
-  Users: ['phone', 'name', 'age', 'address', 'role', 'passwordHash', 'salt', 'avatarUrl', 'pulses', 'points', 'doctorId', 'createdAt', 'username'],   // username: optional sign-in name (doctors); a doctor without a mobile gets an internal 11-digit id starting with 9 as phone
-  Doctors: ['doctorId', 'phone', 'name', 'specialty', 'fee', 'days', 'hours', 'photoUrl', 'createdAt', 'feeConsult', 'feeFollow', 'pctFee', 'pctSession'],   // fee = سعر الكشف
-  Reservations: ['id', 'doctorId', 'patientPhone', 'createdAt', 'status', 'visitType', 'sessions', 'day'],   // visitType: exam|consult|follow|'' ; sessions: JSON [{id,name}] ; day: yyyy-MM-dd booked for ('' = old rows: the day it was made)
-  Visits: ['id', 'patientPhone', 'doctorId', 'date', 'weight', 'bpSys', 'bpDia', 'sugar', 'diagnosis', 'prescriptionUrl', 'img1', 'img2', 'img3', 'doctorName'],
+  Users: ['phone', 'name', 'age', 'address', 'role', 'passwordHash', 'salt', 'avatarUrl', 'pulses', 'points', 'doctorId', 'createdAt', 'username', 'pulsesValue'],   // username: optional sign-in name (doctors); a doctor without a mobile gets an internal 11-digit id starting with 9 as phone
+  Doctors: ['doctorId', 'phone', 'name', 'specialty', 'fee', 'days', 'hours', 'photoUrl', 'createdAt', 'feeConsult', 'feeFollow', 'pctFee', 'pctSession', 'pctLaser'],   // fee = سعر الكشف ; pctLaser = doctor's % of the value of laser pulses used from a client's package
+  Reservations: ['id', 'doctorId', 'patientPhone', 'createdAt', 'status', 'visitType', 'sessions', 'day', 'laser'],   // visitType: exam|consult|follow|'' ; sessions: JSON [{id,name}] ; day: yyyy-MM-dd booked for ('' = old rows: the day it was made)
+  Visits: ['id', 'patientPhone', 'doctorId', 'date', 'weight', 'bpSys', 'bpDia', 'sugar', 'diagnosis', 'prescriptionUrl', 'img1', 'img2', 'img3', 'doctorName', 'laserPulses', 'laserCovered'],   // laserCovered = pulses taken from the client's balance (the rest is paid at the desk)
   Inquiries: ['id', 'patientPhone', 'question', 'answer', 'status', 'createdAt', 'answeredAt'],
   Requests: ['id', 'type', 'patientPhone', 'amount', 'fromPhone', 'status', 'createdAt'],
   Notifications: ['id', 'toPhone', 'type', 'refId', 'read', 'createdAt'],
   PinLog: ['id', 'patientPhone', 'pkg', 'code', 'pulses', 'createdAt'],
+  Packages: ['id', 'name', 'pulses', 'price', 'createdAt'],   // laser pulses packages, managed by the admin in the app (first filled from the old packages sheet)
   Devices: ['token', 'phone', 'createdAt'],
   Consumables: ['id', 'name', 'price', 'unit', 'imageUrl', 'createdAt'],
   Sessions: ['id', 'name', 'price', 'createdAt'],
@@ -22,7 +23,7 @@ const SCHEMA = {
   /* One row per completed visit. EVERYTHING is a snapshot (prices, percentages, names) so later price changes never alter old accounts. */
   /* Pre-computed per-day aggregates (one row per clinic day, kept up to date after every completed visit + a nightly rebuild) so reports open instantly. */
   DailyStats: ['day', 'visits', 'revenue', 'net', 'doctorShare', 'consumables', 'payload'],
-  Billing: ['id', 'reservationId', 'visitId', 'doctorId', 'doctorName', 'patientPhone', 'date', 'visitType', 'fee', 'sessions', 'consumables', 'sessionsTotal', 'consumablesTotal', 'pctFee', 'pctSession', 'doctorShare', 'revenue', 'net']
+  Billing: ['id', 'reservationId', 'visitId', 'doctorId', 'doctorName', 'patientPhone', 'date', 'visitType', 'fee', 'sessions', 'consumables', 'sessionsTotal', 'consumablesTotal', 'pctFee', 'pctSession', 'doctorShare', 'revenue', 'net', 'laserPulses', 'laserCovered', 'laserValue', 'pctLaser', 'laserShare']   // visitType 'pkg' = a laser package bought (revenue only)
 };
 
 /** Run manually from the editor to create all tabs + headers. Safe to re-run.
@@ -465,15 +466,16 @@ function bookingChoice_(req) {
     const all = {}; readAll_('Sessions').forEach(function (x) { all[String(x.id)] = x.name; });
     ids.forEach(function (id) { if (!all[id]) throw new Error('الجلسة غير موجودة'); sess.push({ id: id, name: all[id] }); });
   }
-  if (!vt && !sess.length) vt = 'exam';              // old app versions send nothing: treat as a normal exam
-  return { visitType: vt, sessions: sess };
+  const laser = req.laser === true || req.laser === 'true';
+  if (!vt && !sess.length && !laser) vt = 'exam';    // old app versions send nothing: treat as a normal exam
+  return { visitType: vt, sessions: sess, laser: laser };
 }
 
 /** Choice of a Reservations row, for the queue / reservations screens. */
 function resChoice_(r) {
   let sess = [];
   try { sess = JSON.parse(String(r.sessions || '[]')) || []; } catch (e) { sess = []; }
-  return { visitType: String(r.visitType || ''), sessions: sess.map(function (x) { return { id: String(x.id), name: String(x.name) }; }) };
+  return { visitType: String(r.visitType || ''), sessions: sess.map(function (x) { return { id: String(x.id), name: String(x.name) }; }), laser: String(r.laser) === 'true' };
 }
 
 /** Patient books for himself; assistant/admin book for a patient by phone. */
@@ -491,7 +493,7 @@ HANDLERS.book = function (req) {
   let position;
   try {
     if (allWaitingFor_(doctorId).some(function (r) { return stripZ_(r.patientPhone) === stripZ_(p.phone); })) throw new Error('في حجز قائم بالفعل لنفس المريض مع الطبيب ده');
-    appendRow_('Reservations', { id: newId_(), doctorId: doctorId, patientPhone: String(p.phone), createdAt: new Date().toISOString(), status: 'waiting', visitType: ch.visitType, sessions: JSON.stringify(ch.sessions), day: day });
+    appendRow_('Reservations', { id: newId_(), doctorId: doctorId, patientPhone: String(p.phone), createdAt: new Date().toISOString(), status: 'waiting', visitType: ch.visitType, sessions: JSON.stringify(ch.sessions), day: day, laser: ch.laser ? 'true' : '' });
     const line = isToday ? waitingFor_(doctorId) : allWaitingFor_(doctorId).filter(function (r) { return resDay_(r) === day; });
     position = line.map(function (r) { return stripZ_(r.patientPhone); }).indexOf(stripZ_(p.phone)) + 1;
   } finally { lock.releaseLock(); }
@@ -648,7 +650,7 @@ HANDLERS.getNotifications = function (req) {
   const me = stripZ_(u.phone);
   const byId = function (rows) { const m = {}; rows.forEach(function (r) { m[String(r.id)] = r; }); return m; };
   const inq = byId(readAll_('Inquiries')), reqs = byId(readAll_('Requests'));
-  let pharma = null, resv = null, docs = null;   // loaded only when this user has such a notification
+  let pharma = null, resv = null, docs = null, visits = null;   // loaded only when this user has such a notification
   const nameOf = function (phone) { const x = findUser_(normPhone_(phone)); return x ? x.name : ''; };
   const mine = readAll_('Notifications')
     .filter(function (n) { return stripZ_(n.toPhone) === me; })
@@ -671,10 +673,14 @@ HANDLERS.getNotifications = function (req) {
       if (!resv) { resv = byId(readAll_('Reservations')); docs = {}; readAll_('Doctors').forEach(function (d) { docs[String(d.doctorId)] = d.name; }); }
       const r = resv[o.refId] || {};
       o.doctorName = docs[String(r.doctorId)] || ''; o.status = String(r.status || '');
+    } else if (o.type === 'laser') {
+      if (!visits) visits = byId(readAll_('Visits'));
+      const v = visits[o.refId] || {};
+      o.pulses = Number(v.laserPulses) || 0; o.covered = Number(v.laserCovered) || 0; o.doctorName = String(v.doctorName || '');
     } else if (o.type === 'pkg') {
       const r = reqs[o.refId] || {};
       o.amount = r.amount || ''; o.status = r.status || ''; o.fromName = nameOf(r.patientPhone); o.fromPhone = String(r.patientPhone || '');
-      o.pkg = String(r.type || '').replace('pkg_', '');
+      o.pkg = String(r.type || '').replace('pkg_', ''); const pk = packageById_(o.pkg); o.pkgName = pk ? pk.name : '';
     }
     return o;
   });
@@ -762,7 +768,9 @@ function doctorRates_(req) {
   if (!(feeFollow > 0) || feeFollow > 100000) throw new Error('سعر المتابعة غير صحيح');
   if (!(pctFee >= 0 && pctFee <= 100) || String(req.pctFee) === '') throw new Error('نسبة الكشف غير صحيحة');
   if (!(pctSession >= 0 && pctSession <= 100) || String(req.pctSession) === '') throw new Error('نسبة الجلسات غير صحيحة');
-  return { fee: fee, feeConsult: feeConsult, feeFollow: feeFollow, pctFee: pctFee, pctSession: pctSession };
+  const pctLaser = req.pctLaser == null || String(req.pctLaser) === '' ? 0 : num(req.pctLaser);     // older app versions don't send it
+  if (!(pctLaser >= 0 && pctLaser <= 100)) throw new Error('نسبة الليزر غير صحيحة');
+  return { fee: fee, feeConsult: feeConsult, feeFollow: feeFollow, pctFee: pctFee, pctSession: pctSession, pctLaser: pctLaser };
 }
 
 /** Admin only: rates of every doctor (kept out of the public getDoctors, which shows the consultation fee only). */
@@ -772,7 +780,7 @@ HANDLERS.getDoctorRates = function (req) {
   const out = {};
   readAll_('Doctors').filter(function (d) { return String(d.doctorId); }).forEach(function (d) {
     const acc = findUserIn_(users, String(d.phone)) || {};
-    out[String(d.doctorId)] = { username: String(acc.username || ''), phone: String(d.phone).charAt(0) === '9' ? '' : String(d.phone), fee: Number(d.fee) || 0, feeConsult: Number(d.feeConsult) || 0, feeFollow: Number(d.feeFollow) || 0, pctFee: Number(d.pctFee) || 0, pctSession: Number(d.pctSession) || 0 };
+    out[String(d.doctorId)] = { username: String(acc.username || ''), phone: String(d.phone).charAt(0) === '9' ? '' : String(d.phone), fee: Number(d.fee) || 0, feeConsult: Number(d.feeConsult) || 0, feeFollow: Number(d.feeFollow) || 0, pctFee: Number(d.pctFee) || 0, pctSession: Number(d.pctSession) || 0, pctLaser: Number(d.pctLaser) || 0 };
   });
   return { rates: out };
 };
@@ -802,7 +810,7 @@ HANDLERS.addDoctor = function (req) {
     if (!phone) phone = newInternalPhone_(users);
     createStaff_(phone, name, 'doctor', password, username);  // throws if the phone is already registered
     setUserField_(phone, 'doctorId', doctorId);
-    appendRow_('Doctors', { doctorId: doctorId, phone: phone, name: name, specialty: specialty, fee: r.fee, days: days, hours: hours, photoUrl: '', createdAt: new Date().toISOString(), feeConsult: r.feeConsult, feeFollow: r.feeFollow, pctFee: r.pctFee, pctSession: r.pctSession });
+    appendRow_('Doctors', { doctorId: doctorId, phone: phone, name: name, specialty: specialty, fee: r.fee, days: days, hours: hours, photoUrl: '', createdAt: new Date().toISOString(), feeConsult: r.feeConsult, feeFollow: r.feeFollow, pctFee: r.pctFee, pctSession: r.pctSession, pctLaser: r.pctLaser });
   } finally { lock.releaseLock(); }
   return { doctorId: doctorId, name: name };
 };
@@ -1020,6 +1028,7 @@ HANDLERS.updateDoctor = function (req) {
     setCellById_('Doctors', id, 'feeFollow', r.feeFollow);
     setCellById_('Doctors', id, 'pctFee', r.pctFee);
     setCellById_('Doctors', id, 'pctSession', r.pctSession);
+    if (req.pctLaser != null && String(req.pctLaser) !== '') setCellById_('Doctors', id, 'pctLaser', r.pctLaser);
     setCellById_('Doctors', id, 'days', days);
     setCellById_('Doctors', id, 'hours', hours);
     try { setUserField_(d.phone, 'name', name); } catch (e) { /* login account missing: ignore */ }
@@ -1228,8 +1237,8 @@ HANDLERS.deletePatient = function (req) {
 /* ---------- Step 9d: Pulses / points deduction request ---------- */
 
 /** admin / assistant: pulses or points. doctor: pulses only, and only for his own patients.
- *  Creates a 'pending' Requests row + a Notification for the patient (type = request type, refId = Requests.id).
- *  Nothing is deducted here — the patient approves/rejects through respondRequest. */
+ *  Deducts AT ONCE (no approval by the client any more), keeps a Requests row (status 'approved') as the record,
+ *  and tells the client (in-app notification type = request type, refId = Requests.id, + push). -> {id, balance} */
 HANDLERS.createRequest = function (req) {
   const u = auth_(req, ['admin', 'assistant', 'doctor']);
   const type = String(req.type || '');
@@ -1237,23 +1246,22 @@ HANDLERS.createRequest = function (req) {
   if (type === 'points' && u.role === 'doctor') throw new Error('غير مصرح لك بهذه العملية');
   const amount = parseInt(normPhone_(req.amount), 10);
   if (!(amount >= 1 && amount <= 100000)) throw new Error('الكمية غير صحيحة');
-  let reqPhone = '', reqId = '';
+  let reqPhone = '', reqId = '', balance = 0;
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    const p = patientFor_(u, req.patientPhone);
-    // one open request per patient per type: the previous one must be approved/rejected before a new one can be sent
-    if (readAll_('Requests').some(function (r) { return stripZ_(r.patientPhone) === stripZ_(p.phone) && String(r.type) === type && String(r.status) === 'pending'; }))
-      throw new Error('في طلب خصم معلّق للمريض ده لسه ماتردش عليه');
+    const p0 = patientFor_(u, req.patientPhone), p = findUser_(normPhone_(p0.phone)) || p0;   // fresh balance inside the lock
     if (amount > (Number(p[type]) || 0)) throw new Error('الرصيد غير كافي');
+    if (type === 'pulses') balance = takePulses_(p.phone, amount).balance;
+    else { balance = (Number(p.points) || 0) - amount; setUserField_(p.phone, 'points', balance); }
     const id = newId_(), now = new Date().toISOString();
-    appendRow_('Requests', { id: id, type: type, patientPhone: String(p.phone), amount: String(amount), fromPhone: String(u.phone), status: 'pending', createdAt: now });
+    appendRow_('Requests', { id: id, type: type, patientPhone: String(p.phone), amount: String(amount), fromPhone: String(u.phone), status: 'approved', createdAt: now });
     appendRow_('Notifications', { id: newId_(), toPhone: String(p.phone), type: type, refId: id, read: 'false', createdAt: now });
     reqPhone = String(p.phone);
     reqId = id;
   } finally { lock.releaseLock(); }
-  pushTo_(reqPhone, type === 'pulses' ? 'طلب خصم نبضات' : 'طلب خصم نقاط', 'وصلك طلب خصم ' + amount + (type === 'pulses' ? ' نبضة' : ' نقطة') + '. افتح التطبيق للموافقة أو الرفض.');
-  return { id: reqId };
+  pushTo_(reqPhone, type === 'pulses' ? 'خصم نبضات' : 'خصم نقاط', 'تم خصم ' + amount + (type === 'pulses' ? ' نبضة' : ' نقطة') + ' من رصيدك. رصيدك دلوقتي ' + balance + '.');
+  return { id: reqId, balance: balance };
 };
 
 /* ---------- Step 10-1: Doctor's own queue ---------- */
@@ -1273,7 +1281,19 @@ HANDLERS.doctorQueue = function (req) {
       patient: { phone: String(p.phone), name: p.name, age: p.age, address: p.address, avatarUrl: p.avatarUrl, pulses: Number(p.pulses) || 0, points: Number(p.points) || 0 }
     });
   });
-  return { items: items };
+  // today's finished reservations (newest first), with the laser pulses of each
+  const today = todayKey_(), laserOf = laserByReservation_(), users = readAll_('Users');
+  const done = readAll_('Reservations').filter(function (r) {
+      if (String(r.doctorId) !== did || String(r.status) !== 'done') return false;
+      const b = laserOf[String(r.id)]; return resDay_(r) === today || !!(b && dayKey_(b.date) === today);
+    })
+    .sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); }).slice(0, 60)
+    .map(function (r) {
+      const p = findUserIn_(users, r.patientPhone) || {};
+      return { reservationId: String(r.id), choice: resChoice_(r), laser: laserOf[String(r.id)] || null,
+               patient: { phone: String(r.patientPhone), name: p.name || '', age: p.age || '', address: p.address || '', pulses: Number(p.pulses) || 0, points: Number(p.points) || 0 } };
+    });
+  return { items: items, done: done };
 };
 
 /* ---------- Step 10-2: Staff edits his own personal data ---------- */
@@ -1357,7 +1377,8 @@ function appendBilling_(resId, visitId, doc, did, phone, calc) {
   if (resId && readAll_('Billing').some(function (b) { return String(b.reservationId) === String(resId); })) return;
   appendRow_('Billing', { id: newId_(), reservationId: resId || '', visitId: visitId || '', doctorId: did, doctorName: doc ? doc.name : '', patientPhone: String(phone), date: new Date().toISOString(),
     visitType: calc.visitType, fee: calc.fee, sessions: JSON.stringify(calc.sessions), consumables: JSON.stringify(calc.consumables), sessionsTotal: calc.sessionsTotal,
-    consumablesTotal: calc.consumablesTotal, pctFee: calc.pctFee, pctSession: calc.pctSession, doctorShare: calc.doctorShare, revenue: calc.revenue, net: calc.net });
+    consumablesTotal: calc.consumablesTotal, pctFee: calc.pctFee, pctSession: calc.pctSession, doctorShare: calc.doctorShare, revenue: calc.revenue, net: calc.net,
+    laserPulses: calc.laserPulses || 0, laserCovered: calc.laserCovered || 0, laserValue: calc.laserValue || 0, pctLaser: calc.pctLaser || 0, laserShare: calc.laserShare || 0 });
   try { refreshDay_(dayKey_(new Date().toISOString())); } catch (e) { /* the nightly rebuild will fix it; accounts must never block a visit */ }
 }
 
@@ -1435,6 +1456,7 @@ HANDLERS.addVisit = function (req) {
   if (diagnosis.length > 2000) throw new Error('التشخيص طويل جداً');
   const extra = Array.isArray(req.images) ? req.images : [];
   if (extra.length > 3) throw new Error('الحد الأقصى 3 صور إضافية');
+  const laserPulses = has(req.laserPulses) ? visitInt_(req.laserPulses, 0, 100000, 'عدد نبضات الليزر غير صحيح') : 0;
   const p = patientFor_(u, req.patientPhone);                       // permission check before any upload
   const doc = readAll_('Doctors').filter(function (d) { return String(d.doctorId) === did; })[0];
   const resv = pickReservation_(did, p.phone, req.reservationId);
@@ -1444,10 +1466,20 @@ HANDLERS.addVisit = function (req) {
   const prescriptionUrl = up(req.prescription, 'rx'), urls = [0, 1, 2].map(function (i) { return up(extra[i], 'img' + (i + 1)); });
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
-  let points, closed = 0;
+  let points, closed = 0, laser = null;
   try {
+    if (laserPulses > 0) {                      // laser: take what the client has in his balance at once; the rest is paid at the desk
+      const bal = Number(findUser_(normPhone_(p.phone)).pulses) || 0, covered = Math.min(bal, laserPulses);
+      const taken = covered > 0 ? takePulses_(p.phone, covered) : { value: 0, balance: bal };
+      const pct = Number(doc && doc.pctLaser) || 0, share = r2_(taken.value * pct / 100);
+      calc.laserPulses = laserPulses; calc.laserCovered = covered; calc.laserValue = taken.value; calc.pctLaser = pct; calc.laserShare = share;
+      calc.doctorShare = r2_(calc.doctorShare + share); calc.net = r2_(calc.net - share);   // package money is already revenue: the doctor's part comes out of it
+      laser = { pulses: laserPulses, covered: covered, desk: laserPulses - covered, balance: taken.balance };
+      if (covered > 0) appendRow_('Notifications', { id: newId_(), toPhone: String(p.phone), type: 'laser', refId: id, read: 'false', createdAt: new Date().toISOString() });
+    }
     appendRow_('Visits', { id: id, patientPhone: String(p.phone), doctorId: did, date: new Date().toISOString(), weight: weight, bpSys: sys, bpDia: dia, sugar: sugar,
-      diagnosis: diagnosis, prescriptionUrl: prescriptionUrl, img1: urls[0], img2: urls[1], img3: urls[2], doctorName: doc ? doc.name : u.name });
+      diagnosis: diagnosis, prescriptionUrl: prescriptionUrl, img1: urls[0], img2: urls[1], img3: urls[2], doctorName: doc ? doc.name : u.name,
+      laserPulses: laserPulses || '', laserCovered: laser ? laser.covered : '' });
     appendBilling_(resv ? String(resv.id) : '', id, doc, did, p.phone, calc);
     points = (Number(findUser_(normPhone_(p.phone)).points) || 0) + VISIT_POINTS_;
     setUserField_(p.phone, 'points', points);
@@ -1457,7 +1489,8 @@ HANDLERS.addVisit = function (req) {
     if (resv && resDay_(resv) > todayKey_()) { setCellById_('Reservations', resv.id, 'status', 'done'); closed++; }   // visit added from a reservation for a later day
   } finally { lock.releaseLock(); }
   if (closed) notifyQueue_(did);
-  return { id: id, points: points, closed: closed };
+  if (laser && laser.covered > 0) pushTo_(String(p.phone), 'خصم نبضات ليزر', 'تم خصم ' + laser.covered + ' نبضة من رصيدك. رصيدك دلوقتي ' + laser.balance + ' نبضة.');
+  return { id: id, points: points, closed: closed, laser: laser };
 };
 
 /** Patient history. patient: his own (the phone in the body is ignored). doctor: patients allowed by patientFor_. admin/assistant: any.
@@ -1482,26 +1515,92 @@ HANDLERS.getHistory = function (req) {
 const PKG_KEYS_ = ['bronze', 'silver', 'gold', 'diamond'];      // = columns A, B, C, D in both sheets
 const PIN_MAX_FAILS_ = 5, PIN_FAIL_TTL_ = 900;      // 5 wrong codes per patient per 15 minutes
 
-/** Pulses of each package = the first positive number found in its column of the packages sheet (a text header above it is skipped). Cached 10 min. */
-function packagePulses_() {
+/** Packages sheet, one column per package: the FIRST positive number = its pulses, the SECOND positive number (the cell under it) = its price in EGP.
+ *  (A text header above them is skipped.) Cached 10 min. -> {pulses:[4], prices:[4]} (0 = not set) */
+function packageInfo_() {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('pkgPulses4');
+  const hit = cache.get('pkgInfo5');
   if (hit) return JSON.parse(hit);
   const sh = SpreadsheetApp.openById(PACKAGES_SHEET_ID).getSheets()[0];
-  const vals = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), PKG_KEYS_.length).getValues();
-  const out = PKG_KEYS_.map(function (k, c) {
-    for (let r = 0; r < vals.length; r++) { const n = parseInt(normPhone_(vals[r][c]), 10); if (n > 0) return n; }
-    return 0;
+  const vals = sh.getRange(1, 1, Math.max(sh.getLastRow(), 2), PKG_KEYS_.length).getValues();
+  const out = { pulses: [], prices: [] };
+  PKG_KEYS_.forEach(function (k, c) {
+    const nums = [];
+    for (let r = 0; r < vals.length && nums.length < 2; r++) { const n = Number(normPhone_(vals[r][c])); if (n > 0) nums.push(n); }
+    out.pulses.push(nums[0] || 0); out.prices.push(nums[1] || 0);
   });
-  cache.put('pkgPulses4', JSON.stringify(out), 600);
+  cache.put('pkgInfo5', JSON.stringify(out), 600);
   return out;
+}
+const PKG_NAMES_ = { bronze: 'الباقة البرونزية', silver: 'الباقة الفضية', gold: 'الباقة الذهبية', diamond: 'الباقة الماسية' };
+const PKG_MAX_ = 12;
+/** The laser packages (Packages tab), fewest pulses first. The first time, it is filled from the old packages sheet (ids bronze/silver/gold/diamond,
+ *  so older requests and PIN codes keep matching). Cached 10 min; savePackage / deletePackage clear the cache. -> [{id, name, pulses, price}] */
+function packageList_() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('pkgList1');
+  if (hit) return JSON.parse(hit);
+  let rows = readAll_('Packages').filter(function (r) { return String(r.id); });
+  if (!rows.length) {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      rows = readAll_('Packages').filter(function (r) { return String(r.id); });
+      if (!rows.length) {
+        let old = { pulses: [], prices: [] };
+        try { old = packageInfo_(); } catch (e) { /* old sheet unreachable: start empty */ }
+        PKG_KEYS_.forEach(function (k, i) {
+          if (old.pulses[i] > 0) appendRow_('Packages', { id: k, name: PKG_NAMES_[k], pulses: old.pulses[i], price: old.prices[i] || 0, createdAt: new Date().toISOString() });
+        });
+        rows = readAll_('Packages').filter(function (r) { return String(r.id); });
+      }
+    } finally { lock.releaseLock(); }
+  }
+  const out = rows.map(function (r) { return { id: String(r.id), name: String(r.name || ''), pulses: Number(r.pulses) || 0, price: Number(r.price) || 0 }; })
+    .sort(function (a, b) { return a.pulses - b.pulses || a.price - b.price; });
+  cache.put('pkgList1', JSON.stringify(out), 600);
+  return out;
+}
+function packageById_(id) { return packageList_().filter(function (p) { return p.id === String(id); })[0] || null; }
+/** Average EGP value of one pulse over the packages that have a price (used for balances from before prices were recorded). */
+function avgPulseRate_() {
+  let n = 0, sum = 0;
+  packageList_().forEach(function (p) { if (p.pulses > 0 && p.price > 0) { sum += p.price / p.pulses; n++; } });
+  return n ? sum / n : 0;
+}
+/* Each client's pulses balance keeps its money value (Users.pulsesValue): a package adds its price, using pulses takes a proportional part.
+   So a doctor's laser share is always on what those pulses were really bought for, even from a part of a package. */
+function pulsesValueOf_(u) {
+  const bal = Number(u.pulses) || 0, v = String(u.pulsesValue == null ? '' : u.pulsesValue);
+  return v === '' ? bal * avgPulseRate_() : Math.max(0, Number(v) || 0);
+}
+/** Adds pulses + their price to a client (call inside the script lock). -> new balance */
+function addPulses_(phone, add, price) {
+  const u = findUser_(normPhone_(phone)); if (!u) throw new Error('المريض غير مسجل');
+  const value = pulsesValueOf_(u), bal = (Number(u.pulses) || 0) + add;
+  setUserField_(u.phone, 'pulses', bal); setUserField_(u.phone, 'pulsesValue', r2_(value + (Number(price) || 0)));
+  return bal;
+}
+/** Takes k pulses from a client's balance (call inside the script lock; k <= balance). -> {value: EGP value of those pulses, balance} */
+function takePulses_(phone, k) {
+  const u = findUser_(normPhone_(phone)); if (!u) throw new Error('المريض غير مسجل');
+  const bal = Number(u.pulses) || 0; if (k > bal) throw new Error('الرصيد غير كافي');
+  const total = pulsesValueOf_(u), value = bal ? r2_(total * k / bal) : 0;
+  setUserField_(u.phone, 'pulses', bal - k); setUserField_(u.phone, 'pulsesValue', r2_(Math.max(0, total - value)));
+  return { value: value, balance: bal - k };
+}
+/** A package bought = clinic revenue (a Billing row of type 'pkg', no doctor). Call inside the script lock. */
+function billPackage_(phone, pulses, price) {
+  if (!(price > 0)) return;
+  appendRow_('Billing', { id: newId_(), reservationId: '', visitId: '', doctorId: '', doctorName: '', patientPhone: String(phone), date: new Date().toISOString(),
+    visitType: 'pkg', fee: 0, sessions: '[]', consumables: '[]', sessionsTotal: 0, consumablesTotal: 0, pctFee: 0, pctSession: 0, doctorShare: 0,
+    revenue: r2_(price), net: r2_(price), laserPulses: pulses, laserCovered: 0, laserValue: 0, pctLaser: 0, laserShare: 0 });
+  try { refreshDay_(todayKey_()); } catch (e) { /* the nightly rebuild will fix it */ }
 }
 
 /** Patient: the 4 packages with their pulses count. */
 HANDLERS.getPackages = function (req) {
   auth_(req, ['patient']);
-  const p = packagePulses_();
-  return { items: PKG_KEYS_.map(function (k, i) { return { key: k, pulses: p[i] }; }) };
+  return { items: packageList_().map(function (p) { return { key: p.id, name: p.name, pulses: p.pulses, price: p.price }; }) };
 };
 
 /** Patient redeems a code: {pkg: 'bronze'|'silver'|'gold'|'diamond', code: 6 digits}.
@@ -1513,7 +1612,7 @@ HANDLERS.redeemPackage = function (req) {
   if (col < 0) throw new Error('الباقة غير صحيحة');
   const code = normPhone_(req.code);
   if (code.length !== 6) throw new Error('الكود لازم يكون 6 أرقام');
-  const add = packagePulses_()[col];
+  const pk = packageById_(PKG_KEYS_[col]), add = pk ? pk.pulses : 0;
   if (!(add > 0)) throw new Error('الباقة غير متاحة حالياً');
   const cache = CacheService.getScriptCache(), failKey = 'pinfail_' + stripZ_(u.phone);
   const lock = LockService.getScriptLock();
@@ -1533,8 +1632,9 @@ HANDLERS.redeemPackage = function (req) {
     const cell = sh.getRange(row, col + 1), original = cell.getValue();
     cell.clearContent();                                              // consume first: a failure below puts it back
     try {
-      balance = (Number(findUser_(normPhone_(u.phone)).pulses) || 0) + add;
-      setUserField_(u.phone, 'pulses', balance);
+      const price = pk.price;
+      balance = addPulses_(u.phone, add, price);
+      billPackage_(u.phone, add, price);
       appendRow_('PinLog', { id: newId_(), patientPhone: String(u.phone), pkg: PKG_KEYS_[col], code: code, pulses: add, createdAt: new Date().toISOString() });
     } catch (e) { cell.setValue(original); throw e; }
     cache.remove(failKey);
@@ -1548,9 +1648,9 @@ HANDLERS.redeemPackage = function (req) {
  *  notifies every admin (in-app + push). Nothing is added here. One open package request per patient. -> {id} */
 HANDLERS.requestPackage = function (req) {
   const u = auth_(req, ['patient']);
-  const key = String(req.pkg || ''), col = PKG_KEYS_.indexOf(key);
-  if (col < 0) throw new Error('الباقة غير صحيحة');
-  const add = packagePulses_()[col];
+  const key = String(req.pkg || ''), pk = packageById_(key);
+  if (!pk) throw new Error('الباقة غير صحيحة');
+  const add = pk.pulses;
   if (!(add > 0)) throw new Error('الباقة غير متاحة حالياً');
   let id = '', admins = [];
   const lock = LockService.getScriptLock();
@@ -1586,13 +1686,88 @@ HANDLERS.respondPackage = function (req) {
       add = Number(r.amount);
       const fresh = findUser_(normPhone_(phone));
       if (!(add > 0) || !fresh) throw new Error('السجل غير موجود');
-      setUserField_(phone, 'pulses', (Number(fresh.pulses) || 0) + add);
+      const pk = packageById_(String(r.type).replace('pkg_', '')), price = pk ? pk.price : 0;
+      addPulses_(phone, add, price);
+      billPackage_(phone, add, price);
     }
     status = approve ? 'approved' : 'rejected';
     setCellById_('Requests', id, 'status', status);
   } finally { lock.releaseLock(); }
   pushTo_(phone, approve ? 'تم قبول طلب الاشتراك' : 'تم رفض طلب الاشتراك', approve ? 'تمت إضافة ' + add + ' نبضة لرصيدك.' : 'تم رفض طلب اشتراكك في الباقة.');
   return { status: status };
+};
+
+/* ---------- Laser packages: admin manages them in the app ---------- */
+
+/** Admin: the packages list. */
+HANDLERS.listPackagesAdmin = function (req) { auth_(req, ['admin']); return { items: packageList_() }; };
+
+/** Admin: add (no id) or edit a package. {id?, name, pulses, price} -> {items} */
+HANDLERS.savePackage = function (req) {
+  auth_(req, ['admin']);
+  const id = String(req.id || ''), name = String(req.name || '').trim().replace(/\s+/g, ' ');
+  const pulses = parseInt(normPhone_(req.pulses), 10), price = Number(String(req.price == null ? '' : req.price).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[^\d.]/g, ''));
+  if (name.length < 2 || name.length > 40) throw new Error('اسم الباقة لازم يكون من 2 لـ 40 حرف');
+  if (!(pulses >= 1 && pulses <= 1000000)) throw new Error('عدد النبضات غير صحيح');
+  if (!(price > 0 && price <= 10000000)) throw new Error('سعر الباقة غير صحيح');
+  packageList_();                                         // makes sure the tab is filled from the old sheet first
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const rows = readAll_('Packages').filter(function (r) { return String(r.id); });
+    if (rows.some(function (r) { return String(r.id) !== id && normUser_(r.name) === normUser_(name); })) throw new Error('في باقة بنفس الاسم');
+    if (id) {
+      if (!rows.some(function (r) { return String(r.id) === id; })) throw new Error('الباقة غير موجودة');
+      setCellById_('Packages', id, 'name', name); setCellById_('Packages', id, 'pulses', pulses); setCellById_('Packages', id, 'price', r2_(price));
+    } else {
+      if (rows.length >= PKG_MAX_) throw new Error('الحد الأقصى ' + PKG_MAX_ + ' باقة');
+      appendRow_('Packages', { id: newId_(), name: name, pulses: pulses, price: r2_(price), createdAt: new Date().toISOString() });
+    }
+  } finally { lock.releaseLock(); }
+  CacheService.getScriptCache().remove('pkgList1');
+  return { items: packageList_() };
+};
+
+/** Admin: delete a package. Clients' balances and pending requests are not touched. {id} -> {items} */
+HANDLERS.deletePackage = function (req) {
+  auth_(req, ['admin']);
+  const id = String(req.id || '');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    if (!readAll_('Packages').some(function (r) { return String(r.id) === id; })) throw new Error('الباقة غير موجودة');
+    deleteRowsWhere_('Packages', function (r) { return String(r[0]) === id; });
+  } finally { lock.releaseLock(); }
+  CacheService.getScriptCache().remove('pkgList1');
+  return { items: packageList_() };
+};
+
+/* ---------- Laser: pulses used in visits ---------- */
+
+/** reservationId -> {pulses, covered, desk, date} from Billing (rows that have laser pulses). */
+function laserByReservation_() {
+  const m = {};
+  readAll_('Billing').forEach(function (b) {
+    const n = Number(b.laserPulses) || 0;
+    if (n > 0 && String(b.reservationId) && String(b.visitType) !== 'pkg') {
+      const c = Number(b.laserCovered) || 0; m[String(b.reservationId)] = { pulses: n, covered: c, desk: n - c, date: String(b.date) };
+    }
+  });
+  return m;
+}
+
+/** admin / assistant: every laser use recorded by doctors in visits, newest first (max 300).
+ *  -> {items:[{date, patientName, patientPhone, doctorName, pulses, covered (from his balance), desk (paid at the desk)}]} */
+HANDLERS.listLaserLog = function (req) {
+  const users = readAll_('Users');
+  auth_(req, ['admin', 'assistant'], users);
+  const items = readAll_('Visits').filter(function (v) { return (Number(v.laserPulses) || 0) > 0; })
+    .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 300)
+    .map(function (v) {
+      const p = findUserIn_(users, v.patientPhone) || {}, n = Number(v.laserPulses) || 0, c = Number(v.laserCovered) || 0;
+      return { date: String(v.date), patientName: String(p.name || ''), patientPhone: String(v.patientPhone), doctorName: String(v.doctorName || ''), pulses: n, covered: c, desk: n - c };
+    });
+  return { items: items };
 };
 
 /* ---------- Step 13a: All Reservations ---------- */
@@ -1616,9 +1791,10 @@ HANDLERS.listReservations = function (req) {
   let rows = all.filter(function (r) { return (!did || String(r.doctorId) === did) && (status === 'all' || String(r.status) === status); });
   if (status === 'waiting') rows.sort(byDayThenTime_);
   else rows.sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+  const laserOf = laserByReservation_();
   const items = rows.slice(0, limit).map(function (r) {
     const p = users[stripZ_(r.patientPhone)];
-    return {
+    return { laser: laserOf[String(r.id)] || null,
       reservationId: String(r.id), doctorId: String(r.doctorId), doctorName: docs[String(r.doctorId)] || '', status: String(r.status), createdAt: String(r.createdAt),
       position: pos[String(r.id)] || 0, choice: resChoice_(r), day: resDay_(r) > today ? resDay_(r) : today, future: resDay_(r) > today,
       patient: p ? { phone: String(p.phone), name: p.name, age: p.age, address: p.address } : { phone: String(r.patientPhone), name: '', age: '', address: '' }
@@ -1761,7 +1937,8 @@ function billingRows_() {
     const n = function (x) { return Number(x) || 0; };
     return { id: String(b.id), doctorId: String(b.doctorId), doctorName: String(b.doctorName || ''), day: dayKey_(b.date), date: String(b.date), visitType: String(b.visitType || ''),
       fee: n(b.fee), sessionsTotal: n(b.sessionsTotal), consumablesTotal: n(b.consumablesTotal), pctFee: n(b.pctFee), pctSession: n(b.pctSession),
-      doctorShare: n(b.doctorShare), revenue: n(b.revenue), net: n(b.net), sessions: String(b.sessions || '[]'), consumables: String(b.consumables || '[]') };
+      doctorShare: n(b.doctorShare), revenue: n(b.revenue), net: n(b.net), sessions: String(b.sessions || '[]'), consumables: String(b.consumables || '[]'),
+      laserPulses: n(b.laserPulses), laserCovered: n(b.laserCovered), laserValue: n(b.laserValue), laserShare: n(b.laserShare) };
   });
 }
 
@@ -1769,20 +1946,24 @@ function billingRows_() {
 function aggBilling_(rows) {
   const names = {}, per = {};
   readAll_('Doctors').forEach(function (d) { if (String(d.doctorId)) { names[String(d.doctorId)] = d.name; per[String(d.doctorId)] = null; } });
-  const tot = { visits: 0, revenue: 0, net: 0, doctorShare: 0, consumables: 0, sessionsTotal: 0, feeTotal: 0 };
+  const tot = { visits: 0, revenue: 0, net: 0, doctorShare: 0, consumables: 0, sessionsTotal: 0, feeTotal: 0, pkgRevenue: 0, pkgCount: 0, laserShare: 0, laserPulses: 0 };
   rows.forEach(function (r) {
+    if (r.visitType === 'pkg') { tot.revenue += r.revenue; tot.net += r.net; tot.pkgRevenue += r.revenue; tot.pkgCount++; return; }   // a package bought: clinic revenue, no doctor
     const p = per[r.doctorId] || (per[r.doctorId] = { doctorId: r.doctorId, name: names[r.doctorId] || r.doctorName, visits: 0, sessionsCount: 0, revenue: 0, feeRevenue: 0, sessionsRevenue: 0, shareFee: 0, shareSession: 0, share: 0 });
     let sc = 0; try { sc = (JSON.parse(r.sessions) || []).length; } catch (e) { sc = 0; }
     p.visits++; p.sessionsCount += sc; p.revenue += r.revenue; p.feeRevenue += r.fee; p.sessionsRevenue += r.sessionsTotal;
-    p.shareFee += r.fee * r.pctFee / 100; p.shareSession += Math.max(0, r.doctorShare - r.fee * r.pctFee / 100); p.share += r.doctorShare;
+    p.shareFee += r.fee * r.pctFee / 100; p.shareSession += Math.max(0, r.doctorShare - r.fee * r.pctFee / 100 - r.laserShare); p.share += r.doctorShare;
+    p.shareLaser = (p.shareLaser || 0) + r.laserShare; p.laserPulses = (p.laserPulses || 0) + r.laserPulses;
+    tot.laserShare += r.laserShare; tot.laserPulses += r.laserPulses;
     tot.visits++; tot.revenue += r.revenue; tot.net += r.net; tot.doctorShare += r.doctorShare; tot.consumables += r.consumablesTotal; tot.sessionsTotal += r.sessionsTotal; tot.feeTotal += r.fee;
   });
   const list = Object.keys(per).map(function (id) {
     const p = per[id] || { doctorId: id, name: names[id] || '', visits: 0, sessionsCount: 0, revenue: 0, feeRevenue: 0, sessionsRevenue: 0, shareFee: 0, shareSession: 0, share: 0 };
-    ['revenue', 'feeRevenue', 'sessionsRevenue', 'shareFee', 'shareSession', 'share'].forEach(function (k) { p[k] = r2_(p[k]); });
+    p.shareLaser = p.shareLaser || 0; p.laserPulses = p.laserPulses || 0;
+    ['revenue', 'feeRevenue', 'sessionsRevenue', 'shareFee', 'shareSession', 'share', 'shareLaser'].forEach(function (k) { p[k] = r2_(p[k]); });
     return p;
   }).sort(function (a, b) { return b.revenue - a.revenue || String(a.name).localeCompare(String(b.name)); });
-  Object.keys(tot).forEach(function (k) { if (k !== 'visits') tot[k] = r2_(tot[k]); });
+  Object.keys(tot).forEach(function (k) { if (k !== 'visits' && k !== 'pkgCount' && k !== 'laserPulses') tot[k] = r2_(tot[k]); });
   return { totals: tot, doctors: list };
 }
 
@@ -1826,10 +2007,10 @@ HANDLERS.getRevenueSeries = function (req) {
 };
 
 /* ---------- Clinic accounts · Stage 6c: DailyStats (background pre-computation) + clinic reports (admin) ---------- */
-const STAT_NUM_ = ['visits', 'exams', 'consult', 'follow', 'sessionsCount', 'revenue', 'fee', 'sessionsRevenue', 'shareFee', 'shareSession', 'share'];
+const STAT_NUM_ = ['visits', 'exams', 'consult', 'follow', 'sessionsCount', 'revenue', 'fee', 'sessionsRevenue', 'shareFee', 'shareSession', 'share', 'shareLaser', 'laserPulses'];
 
 function emptyStats_() {
-  return { t: { visits: 0, revenue: 0, net: 0, doctorShare: 0, consumables: 0, sessionsRevenue: 0, feeRevenue: 0, sessionsCount: 0 }, doctors: {}, cons: {}, sess: {}, types: { exam: 0, consult: 0, follow: 0, sessOnly: 0 } };
+  return { t: { visits: 0, revenue: 0, net: 0, doctorShare: 0, consumables: 0, sessionsRevenue: 0, feeRevenue: 0, sessionsCount: 0, pkgRevenue: 0, pkgCount: 0, laserShare: 0, laserPulses: 0 }, doctors: {}, cons: {}, sess: {}, types: { exam: 0, consult: 0, follow: 0, sessOnly: 0 } };
 }
 function emptyDoc_(name, pf, ps) {
   const o = { name: name, pctFee: pf, pctSession: ps }; STAT_NUM_.forEach(function (k) { o[k] = 0; }); return o;
@@ -1839,14 +2020,17 @@ function emptyDoc_(name, pf, ps) {
 function dayStats_(rows) {
   const st = emptyStats_();
   rows.forEach(function (r) {
+    if (r.visitType === 'pkg') { st.t.revenue += r.revenue; st.t.net += r.net; st.t.pkgRevenue += r.revenue; st.t.pkgCount++; return; }   // a package bought: clinic revenue, no doctor
     const d = st.doctors[r.doctorId] || (st.doctors[r.doctorId] = emptyDoc_(r.doctorName, r.pctFee, r.pctSession));
     d.name = r.doctorName || d.name; d.pctFee = r.pctFee; d.pctSession = r.pctSession;
     let sess = [], cons = [];
     try { sess = JSON.parse(r.sessions) || []; } catch (e) { sess = []; }
     try { cons = JSON.parse(r.consumables) || []; } catch (e) { cons = []; }
-    const shF = r.fee * r.pctFee / 100, shS = Math.max(0, r.doctorShare - shF);
+    const shF = r.fee * r.pctFee / 100, shS = Math.max(0, r.doctorShare - shF - r.laserShare);
+    d.shareLaser = (d.shareLaser || 0) + r.laserShare; d.laserPulses = (d.laserPulses || 0) + r.laserPulses; st.t.laserShare += r.laserShare; st.t.laserPulses += r.laserPulses;
     d.visits++; d.sessionsCount += sess.length; d.revenue += r.revenue; d.fee += r.fee; d.sessionsRevenue += r.sessionsTotal; d.shareFee += shF; d.shareSession += shS; d.share += r.doctorShare;
     if (r.visitType === 'exam') { d.exams++; st.types.exam++; } else if (r.visitType === 'consult') { d.consult++; st.types.consult++; } else if (r.visitType === 'follow') { d.follow++; st.types.follow++; } else st.types.sessOnly++;
+    if (r.laserPulses > 0) st.types.laser = (st.types.laser || 0) + 1;
     sess.forEach(function (x) { const a = st.sess[x.id] || (st.sess[x.id] = { name: x.name, count: 0, total: 0 }); a.name = x.name; a.count++; a.total += Number(x.price) || 0; });
     cons.forEach(function (x) { const a = st.cons[x.id] || (st.cons[x.id] = { name: x.name, unit: x.unit, qty: 0, total: 0 }); a.name = x.name; a.unit = x.unit; a.qty += Number(x.qty) || 0; a.total += (Number(x.price) || 0) * (Number(x.qty) || 0); });
     st.t.visits++; st.t.revenue += r.revenue; st.t.net += r.net; st.t.doctorShare += r.doctorShare; st.t.consumables += r.consumablesTotal; st.t.sessionsRevenue += r.sessionsTotal; st.t.feeRevenue += r.fee; st.t.sessionsCount += sess.length;
@@ -1856,11 +2040,11 @@ function dayStats_(rows) {
 
 /** Adds stats `b` (a LATER day) into `a`. */
 function mergeStats_(a, b) {
-  Object.keys(b.t).forEach(function (k) { a.t[k] += b.t[k]; });
-  Object.keys(b.types).forEach(function (k) { a.types[k] += b.types[k]; });
+  Object.keys(b.t).forEach(function (k) { a.t[k] = (a.t[k] || 0) + (b.t[k] || 0); });
+  Object.keys(b.types).forEach(function (k) { a.types[k] = (a.types[k] || 0) + (b.types[k] || 0); });
   Object.keys(b.doctors).forEach(function (id) {
     const x = b.doctors[id], d = a.doctors[id] || (a.doctors[id] = emptyDoc_(x.name, x.pctFee, x.pctSession));
-    STAT_NUM_.forEach(function (k) { d[k] += x[k]; }); d.name = x.name || d.name; d.pctFee = x.pctFee; d.pctSession = x.pctSession;
+    STAT_NUM_.forEach(function (k) { d[k] = (d[k] || 0) + (x[k] || 0); }); d.name = x.name || d.name; d.pctFee = x.pctFee; d.pctSession = x.pctSession;
   });
   Object.keys(b.sess).forEach(function (id) { const x = b.sess[id], d = a.sess[id] || (a.sess[id] = { name: x.name, count: 0, total: 0 }); d.count += x.count; d.total += x.total; d.name = x.name; });
   Object.keys(b.cons).forEach(function (id) { const x = b.cons[id], d = a.cons[id] || (a.cons[id] = { name: x.name, unit: x.unit, qty: 0, total: 0 }); d.qty += x.qty; d.total += x.total; d.name = x.name; d.unit = x.unit; });
@@ -1932,11 +2116,11 @@ HANDLERS.getClinicReport = function (req) {
   // every current doctor appears, even with zero visits
   readAll_('Doctors').forEach(function (d) { const id = String(d.doctorId); if (id && !sum.doctors[id]) sum.doctors[id] = emptyDoc_(d.name, Number(d.pctFee) || 0, Number(d.pctSession) || 0); });
   const rnd = function (o, keys) { keys.forEach(function (k) { o[k] = r2_(o[k]); }); return o; };
-  const doctors = Object.keys(sum.doctors).map(function (id) { const d = sum.doctors[id]; d.doctorId = id; return rnd(d, ['revenue', 'fee', 'sessionsRevenue', 'shareFee', 'shareSession', 'share']); })
+  const doctors = Object.keys(sum.doctors).map(function (id) { const d = sum.doctors[id]; d.doctorId = id; return rnd(d, ['revenue', 'fee', 'sessionsRevenue', 'shareFee', 'shareSession', 'share', 'shareLaser']); })
     .sort(function (a, b) { return b.revenue - a.revenue || String(a.name).localeCompare(String(b.name)); });
   const consumables = Object.keys(sum.cons).map(function (id) { const c = sum.cons[id]; c.id = id; return rnd(c, ['total']); }).sort(function (a, b) { return b.total - a.total; });
   const sessions = Object.keys(sum.sess).map(function (id) { const c = sum.sess[id]; c.id = id; return rnd(c, ['total']); }).sort(function (a, b) { return b.total - a.total; });
-  return { period: period, from: days[0], to: days[days.length - 1], today: today, totals: rnd(sum.t, ['revenue', 'net', 'doctorShare', 'consumables', 'sessionsRevenue', 'feeRevenue']), types: sum.types, doctors: doctors, consumables: consumables, sessions: sessions };
+  return { period: period, from: days[0], to: days[days.length - 1], today: today, totals: rnd(sum.t, ['revenue', 'net', 'doctorShare', 'consumables', 'sessionsRevenue', 'feeRevenue', 'pkgRevenue', 'laserShare']), types: sum.types, doctors: doctors, consumables: consumables, sessions: sessions };
 };
 
 /* ---------- Clinic accounts · Stage 7: the doctor's own accounts (doctor sees ONLY his numbers) ---------- */
@@ -1953,7 +2137,8 @@ HANDLERS.getMyAccounts = function (req) {
   const st = dayStats_(rows);
   const doc = readAll_('Doctors').filter(function (d) { return String(d.doctorId) === did; })[0] || {};
   const d = st.doctors[did] || emptyDoc_(String(doc.name || u.name || ''), Number(doc.pctFee) || 0, Number(doc.pctSession) || 0);
-  ['revenue', 'fee', 'sessionsRevenue', 'shareFee', 'shareSession', 'share'].forEach(function (k) { d[k] = r2_(d[k]); });
+  ['revenue', 'fee', 'sessionsRevenue', 'shareFee', 'shareSession', 'share', 'shareLaser'].forEach(function (k) { d[k] = r2_(d[k] || 0); });
+  d.laserPulses = d.laserPulses || 0;
   const sessions = Object.keys(st.sess).map(function (id) { const c = st.sess[id]; return { id: id, name: c.name, count: c.count, total: r2_(c.total) }; }).sort(function (a, b) { return b.total - a.total; });
   return { period: period, from: days[0], to: days[days.length - 1], today: today, doctor: d, types: st.types, sessions: sessions };
 };
