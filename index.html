@@ -776,6 +776,8 @@ Object.assign(I18N.ar, { login_id:'اسم المستخدم أو رقم المو�
 Object.assign(I18N.en, { login_id:'Username or mobile number', login_id_ph:'01XXXXXXXXX or username', e_login:'Enter your username or mobile number and password',
   d_phone:'Doctor mobile (optional)', d_user:'Username (optional)', d_user_note:'The doctor can sign in with the mobile or the username. At least one is required.',
   e_doc_form:'Fill all fields correctly (password at least 8, mobile 11 digits if given)', e_doc_id:'Enter a mobile number or a username (at least 3 characters)' });
+Object.assign(I18N.ar, { cs_kind:'المستهلك ده خاص بـ', cs_k_session:'الجلسات', cs_k_laser:'الليزر', cs_kind_note:'تكلفته بتتخصم من قيمة الجلسات أو الليزر قبل حساب نسبة الطبيب.' });
+Object.assign(I18N.en, { cs_kind:'Used for', cs_k_session:'Sessions', cs_k_laser:'Laser', cs_kind_note:'Its cost comes out of the sessions or laser value before the doctor\'s %.' });
 Object.assign(I18N.ar, { rq_doc:'الطبيب اللي عمل الليزر', rq_doc_ph:'اختار الطبيب', e_rq_doc:'اختار الطبيب', lz_manual:'خصم يدوي من الرصيد' });
 Object.assign(I18N.en, { rq_doc:'Doctor who did the laser', rq_doc_ph:'Choose the doctor', e_rq_doc:'Choose the doctor', lz_manual:'Manual deduction from the balance' });
 Object.assign(I18N.ar, { pk_e:'تعديل', pk_d:'حذف', pk_admin:'باقات الليزر', pk_add:'+ إضافة باقة', pk_edit:'تعديل الباقة', pk_name:'اسم الباقة', pk_pulses:'عدد النبضات', pk_price:'السعر (ج.م)', pk_none:'مفيش باقات لسه',
@@ -2041,7 +2043,7 @@ function dxRenderEx() {
     h += tile('s', t('dx_sessions'), dxSessPick.size, body);
   }
   const cbody = dxConsAll === null ? ldHtml() : !dxConsAll.length ? '<p>' + esc(t('dx_cons_none')) + '</p>' :
-    dxConsAll.map(c => '<div class="dx-c"><span class="cs-img"' + (c.imageUrl ? ' style="background-image:url(\'' + esc(c.imageUrl) + '\')"' : '') + '>' + (c.imageUrl ? '' : ico('box')) + '</span><span class="t"><b>' + esc(c.name) + '</b><small>' + esc(fmtNum(c.price)) + ' ' + esc(t('egp')) + ' / ' + esc(c.unit) + '</small></span>' +
+    dxConsAll.map(c => '<div class="dx-c"><span class="cs-img"' + (c.imageUrl ? ' style="background-image:url(\'' + esc(c.imageUrl) + '\')"' : '') + '>' + (c.imageUrl ? '' : ico('box')) + '</span><span class="t"><b>' + esc(c.name) + '</b><small>' + esc(fmtNum(c.price)) + ' ' + esc(t('egp')) + ' / ' + esc(c.unit) + ' · ' + esc(t(c.kind === 'laser' ? 'cs_k_laser' : 'cs_k_session')) + '</small></span>' +
       '<span class="dx-q"><button type="button" data-dxm="' + esc(c.id) + '"' + ((dxQty[c.id] || 0) < 1 ? ' disabled' : '') + ' aria-label="−">−</button><span id="dxq_' + esc(c.id) + '">' + (dxQty[c.id] || 0) + '</span><button type="button" data-dxp="' + esc(c.id) + '" aria-label="+">+</button></span></div>').join('');
   h += tile('c', t('dx_cons'), Object.keys(dxQty).filter(k => dxQty[k] > 0).length, cbody);
   /* Laser: the doctor types the pulses used. On save they come out of the client's balance at once; what his balance does not cover is paid at the desk. */
@@ -2647,7 +2649,7 @@ function renderConsumables() {
   let h = csCache.map(c => '<div class="cs-cell" data-cs="' + esc(c.id) + '" role="button" tabindex="0">' +
     '<button type="button" class="cs-x" data-csdel="' + esc(c.id) + '" aria-label="' + esc(t('cs_delete')) + '">' + X_SVG + '</button>' +
     '<span class="cs-img"' + (c.imageUrl ? ' style="background-image:url(\'' + esc(c.imageUrl) + '\')"' : '') + '>' + (c.imageUrl ? '' : ico('box')) + '</span>' +
-    '<span class="cs-n">' + esc(c.name) + '</span><span class="cs-p">' + esc(fmtNum(c.price)) + ' ' + esc(t('egp')) + ' / ' + esc(c.unit) + '</span></div>').join('');
+    '<span class="cs-n">' + esc(c.name) + '</span><span class="cs-p">' + esc(fmtNum(c.price)) + ' ' + esc(t('egp')) + ' / ' + esc(c.unit) + '</span><span class="cs-p" style="color:var(--gold)">' + esc(t(c.kind === 'laser' ? 'cs_k_laser' : 'cs_k_session')) + '</span></div>').join('');
   for (let i = n; i < total; i++) h += '<button type="button" class="cs-cell empty" data-csadd="1" aria-label="' + esc(t('cs_add')) + '">' + PLUS_SVG + '</button>';
   box.innerHTML = h;
 }
@@ -2670,12 +2672,16 @@ function consumableForm(v) {
     '<label for="csName">' + esc(t('cs_name')) + '</label><input id="csName" maxlength="80" autocomplete="off" value="' + esc(v.name || '') + '">' +
     '<label for="csPrice">' + esc(t('cs_price')) + ' (' + esc(t('egp')) + ')</label><input id="csPrice" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="' + esc(v.price || '') + '">' +
     '<label for="csUnit">' + esc(t('cs_unit')) + '</label><input id="csUnit" maxlength="30" autocomplete="off" placeholder="' + esc(t('cs_unit_ph')) + '" value="' + esc(v.unit || '') + '">' +
+    '<label>' + esc(t('cs_kind')) + '</label><div class="chips" id="csKind">' + ['session', 'laser'].map(k => '<button type="button" class="chip' + ((v.kind || 'session') === k ? ' on' : '') + '" data-k="' + k + '" aria-pressed="' + ((v.kind || 'session') === k) + '">' + esc(t('cs_k_' + k)) + '</button>').join('') + '</div>' +
+    '<p style="color:var(--muted);font-size:12px;margin:4px 0 0">' + esc(t('cs_kind_note')) + '</p>' +
     '<label>' + esc(t('cs_photo')) + '</label><div class="cs-pick"><span class="cs-img"' + (cur ? ' style="background-image:url(\'' + esc(cur) + '\')"' : '') + '>' + (cur ? '' : ico('box')) + '</span>' +
     '<button type="button" class="btn ghost" id="csPick">' + esc(t(cur ? 'cs_change' : 'cs_pick')) + '</button></div>' +
     (cur ? '<button type="button" class="btn ghost" style="margin-top:8px" id="csNoImg">' + esc(t('cs_remove_img')) + '</button>' : '') +
     '<p class="err" id="csErr" role="alert"></p><button class="btn" id="csSave">' + esc(t(edit ? 'cs_save' : 'cs_add_btn')) + '</button>' +
     '<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
   const grab = () => { v.name = $('csName').value; v.price = $('csPrice').value; v.unit = $('csUnit').value; };
+  v.kind = v.kind || 'session';
+  $('csKind').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; v.kind = b.dataset.k; document.querySelectorAll('#csKind [data-k]').forEach(x => { const on = x.dataset.k === v.kind; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); };
   $('csPrice').addEventListener('input', e => { e.target.value = e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g, ''); });
   $('csPick').onclick = () => {
     grab();
@@ -2697,7 +2703,7 @@ function consumableForm(v) {
     const name = v.name.trim(), unit = v.unit.trim(), price = parseFloat(v.price);
     if (name.length < 2 || !unit || !(price > 0)) { $('csErr').textContent = t('cs_form_err'); return; }
     $('csSave').disabled = true;
-    const body = { name, unit, price };
+    const body = { name, unit, price, kind: v.kind };
     if (v.data) { body.data = v.data; body.mime = 'image/jpeg'; }
     if (edit) { body.id = v.id; if (v.removeImg && !v.data) body.removeImage = true; }
     try { await api(edit ? 'updateConsumable' : 'addConsumable', body); closeModal(); toast(t(edit ? 'cs_saved' : 'cs_added')); loadConsumables(); }

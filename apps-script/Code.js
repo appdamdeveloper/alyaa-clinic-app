@@ -16,7 +16,7 @@ const SCHEMA = {
   PinLog: ['id', 'patientPhone', 'pkg', 'code', 'pulses', 'createdAt'],
   Packages: ['id', 'name', 'pulses', 'price', 'createdAt'],   // laser pulses packages, managed by the admin in the app (first filled from the old packages sheet)
   Devices: ['token', 'phone', 'createdAt'],
-  Consumables: ['id', 'name', 'price', 'unit', 'imageUrl', 'createdAt'],
+  Consumables: ['id', 'name', 'price', 'unit', 'imageUrl', 'createdAt', 'kind'],   // kind: 'session' (default, also old rows) | 'laser' — its cost comes out of that value before the doctor's %
   Sessions: ['id', 'name', 'price', 'createdAt'],
   Announcements: ['id', 'text', 'createdAt'],
   PharmaVisits: ['id', 'name', 'company', 'job', 'message', 'createdAt', 'visitDay'],   // visit requests from pharma reps (public form)
@@ -1375,16 +1375,17 @@ function billingCalc_(doc, vt, sessionIds, consItems) {
     if (!(qty >= 1 && qty <= 999)) throw new Error('الكمية غير صحيحة');
     const c = allC[id]; if (!c) throw new Error('المستهلك غير موجود');
     if (seen[id]) throw new Error('بيانات غير صحيحة'); seen[id] = true;
-    cons.push({ id: id, name: String(c.name), unit: String(c.unit), price: Number(c.price) || 0, qty: qty });
+    cons.push({ id: id, name: String(c.name), unit: String(c.unit), price: Number(c.price) || 0, qty: qty, kind: consKind_(c) });
   });
   const sessionsTotal = r2_(sess.reduce(function (a, x) { return a + x.price; }, 0));
   const consumablesTotal = r2_(cons.reduce(function (a, x) { return a + x.price * x.qty; }, 0));
+  const consLaser = r2_(cons.reduce(function (a, x) { return a + (x.kind === 'laser' ? x.price * x.qty : 0); }, 0)), consSession = r2_(consumablesTotal - consLaser);
   const pctFee = Number(doc.pctFee) || 0, pctSession = Number(doc.pctSession) || 0;
   const revenue = r2_((fee || 0) + sessionsTotal);
-  const sessionBase = Math.max(0, sessionsTotal - consumablesTotal);   // consumables are paid out of the sessions' value first; only the rest is split
+  const sessionBase = Math.max(0, sessionsTotal - consSession);       // session consumables are paid out of the sessions' value first; only the rest is split (laser ones: out of the laser value, in addVisit)
   const doctorShare = r2_((fee || 0) * pctFee / 100 + sessionBase * pctSession / 100);
   return { visitType: vt, fee: r2_(fee), sessions: sess, consumables: cons, sessionsTotal: sessionsTotal, consumablesTotal: consumablesTotal,
-           pctFee: pctFee, pctSession: pctSession, doctorShare: doctorShare, revenue: revenue, net: r2_(revenue - doctorShare - consumablesTotal) };
+           pctFee: pctFee, pctSession: pctSession, doctorShare: doctorShare, revenue: revenue, net: r2_(revenue - doctorShare - consumablesTotal), consLaser: consLaser };
 }
 
 /** Appends the Billing row (call inside the script lock). One row per reservation: a second call for the same reservation is ignored. */
@@ -1486,7 +1487,7 @@ HANDLERS.addVisit = function (req) {
     if (laserPulses > 0) {                      // laser: take what the client has in his balance at once; the rest is paid at the desk
       const bal = Number(findUser_(normPhone_(p.phone)).pulses) || 0, covered = Math.min(bal, laserPulses);
       const taken = covered > 0 ? takePulses_(p.phone, covered) : { value: 0, balance: bal };
-      const pct = Number(doc && doc.pctLaser) || 0, share = r2_(taken.value * pct / 100);
+      const pct = Number(doc && doc.pctLaser) || 0, share = r2_(Math.max(0, taken.value - (calc.consLaser || 0)) * pct / 100);   // laser consumables come out of the laser value first
       calc.laserPulses = laserPulses; calc.laserCovered = covered; calc.laserValue = taken.value; calc.pctLaser = pct; calc.laserShare = share;
       calc.doctorShare = r2_(calc.doctorShare + share); calc.net = r2_(calc.net - share);   // package money is already revenue: the doctor's part comes out of it
       laser = { pulses: laserPulses, covered: covered, desk: laserPulses - covered, balance: taken.balance };
@@ -1830,11 +1831,14 @@ function consumableClean_(req) {
   if (!unit) throw new Error('الوحدة مطلوبة');
   if (!(price > 0) || price > 1000000) throw new Error('سعر المستهلك غير صحيح');
   if (name.length > 80 || unit.length > 30) throw new Error('أحد الحقول طويل جداً');
-  return { name: name, unit: unit, price: price };
+  const kind = String(req.kind || 'session');
+  if (kind !== 'session' && kind !== 'laser') throw new Error('نوع المستهلك غير صحيح');
+  return { name: name, unit: unit, price: price, kind: kind };
 }
 
+function consKind_(c) { return String(c.kind) === 'laser' ? 'laser' : 'session'; }
 function consumableOut_(c) {
-  return { id: String(c.id), name: c.name, price: Number(c.price) || 0, unit: c.unit, imageUrl: toImageUrl_(c.imageUrl) };
+  return { id: String(c.id), name: c.name, price: Number(c.price) || 0, unit: c.unit, imageUrl: toImageUrl_(c.imageUrl), kind: consKind_(c) };
 }
 
 /** Admin + doctor + assistant: the consumables list (doctor needs it in the visit page, stage 5). */
@@ -1852,7 +1856,7 @@ HANDLERS.addConsumable = function (req) {
   const url = req.data ? saveImage_(String(req.data), String(req.mime || 'image/jpeg'), 'consumable_' + id + '.jpg') : '';
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
-  try { appendRow_('Consumables', { id: id, name: v.name, price: v.price, unit: v.unit, imageUrl: url, createdAt: new Date().toISOString() }); }
+  try { appendRow_('Consumables', { id: id, name: v.name, price: v.price, unit: v.unit, imageUrl: url, createdAt: new Date().toISOString(), kind: v.kind }); }
   finally { lock.releaseLock(); }
   return { id: id };
 };
@@ -1869,6 +1873,7 @@ HANDLERS.updateConsumable = function (req) {
     setCellById_('Consumables', id, 'name', v.name);
     setCellById_('Consumables', id, 'price', v.price);
     setCellById_('Consumables', id, 'unit', v.unit);
+    setCellById_('Consumables', id, 'kind', v.kind);
     if (req.data) setCellById_('Consumables', id, 'imageUrl', saveImage_(String(req.data), String(req.mime || 'image/jpeg'), 'consumable_' + id + '.jpg'));
     else if (req.removeImage) setCellById_('Consumables', id, 'imageUrl', '');
   } finally { lock.releaseLock(); }
