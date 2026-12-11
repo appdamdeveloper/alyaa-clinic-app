@@ -1646,7 +1646,7 @@ function renderDrawer() {
       tile('doctor', 'doctor', 'doctor_login') + tile('assistant', 'assistant', 'assistant_login') + tile('admin', 'admin', 'admin_login') +
       '<div class="d-sep"></div>' + tile('privacy', 'privacy', 'privacy') + tile('contact', 'contact', 'contact') + tile('pharma', 'pharma', 'pharma_tile') + tile('doctors', 'doctors', 'doctors') +
       (u ? '<div class="d-sep"></div>' + tile('me', 'user', 'me_tile') + (['admin', 'assistant'].includes(u.role) ? tile('laserlog', 'laser', 'lz_log') : '') + tile('chpw', 'key', 'chpw_tile') + (Push.canShow() ? tile('push', 'bell', 'push_enable') : '') + tile('logout', 'logout', 'logout') : '') +
-    '</nav><div class="foot">powered by APP|DAM</div>';
+    '</nav>';
 }
 function openDrawer() {
   renderDrawer(); lastFocus = document.activeElement;
