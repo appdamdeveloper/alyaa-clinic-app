@@ -28,7 +28,7 @@
   --field:#fff; --sheet:#fffaf0; --scrim:rgba(42,28,12,.45); --err:#b3261e; --ph:#a8947c; --foot:#000;
 }
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-html,body{min-height:100%}
+html,body{min-height:100%;overscroll-behavior-y:contain}
 body{font-size:14px;font-family:'Tajawal',system-ui,sans-serif;color:var(--text);background:var(--bg) fixed;overflow-x:hidden;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);transition:background .5s,color .5s}
 .screen{display:none;min-height:100vh;min-height:100dvh;padding:12px 14px;max-width:560px;margin:0 auto}
@@ -279,6 +279,13 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 .sw[aria-checked=true]{background:var(--grad-gold)}.sw[aria-checked=true] i{transform:translateX(20px)}[dir=rtl] .sw[aria-checked=true] i{transform:translateX(-20px)}
 .nitem.is-done{background:transparent;border-style:dashed;opacity:.72}.nitem.is-done b{text-decoration:line-through;text-decoration-color:var(--gold)}
 .done-tag{display:inline-block;margin-top:3px;padding:2px 8px;border-radius:8px;border:1px solid var(--gold);color:var(--gold);font-size:11.5px;font-weight:700;width:max-content}
+.lq-day{margin:16px 2px 6px;font-size:14px;font-weight:700;color:var(--title)}.lq-day:first-child{margin-top:4px}
+.lq-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px}
+.lq-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.lq-top b{font-size:15px}.lq-time{font-weight:700;white-space:nowrap}
+.lq-ph{margin:2px 0 8px;font-size:13px;opacity:.75}
+.lq-acts{display:flex;gap:6px;flex-wrap:wrap}.lq-acts .btn{flex:1 1 0;min-width:74px;padding:8px 6px;font-size:13px;margin:0;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+#ptr{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;width:38px;height:38px;margin-left:-19px;border-radius:50%;background:var(--surface);border:1px solid var(--line);box-shadow:var(--pop-shadow);display:flex;align-items:center;justify-content:center;color:var(--gold);z-index:70;opacity:0;pointer-events:none;transform:translateY(-70px)}
+#ptr svg{width:20px;height:20px;transition:transform .15s}#ptr.go svg{transform:rotate(180deg)}#ptr.spin svg{animation:spin .8s linear infinite;transform:none}#ptr.anim{transition:transform .25s ease,opacity .25s ease}
 .rs-grp{margin:14px 2px 2px;font-size:13.5px;font-weight:700;color:var(--title)}.rs-grp:first-child{margin-top:4px}
 
 /* ===== Clinic accounts: diagnose expandable tiles (stage 5) ===== */
@@ -479,11 +486,12 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
     <div class="card"><h1 id="pwName"></h1><p data-i18n="r_patient"></p></div>
     <div class="p-grid">
       <button class="btn" id="pBook" data-i18n="book_visit"></button>
+      <button class="btn" id="pLaser" data-i18n="lz_btn"></button>
       <button class="btn" id="pQueue" data-i18n="track_queue"></button>
       <button class="btn" id="pHist" data-i18n="my_visits"></button>
     </div>
     <div class="doc" id="pkgTile" style="margin-top:10px"></div>
-    <div class="card">
+    <div class="card" id="inqCard">
       <h2 style="margin-top:0" data-i18n="inq_title"></h2>
       <label for="inqText" class="sr" data-i18n="inq_title"></label>
       <textarea id="inqText" rows="3" maxlength="500" data-i18n-ph="inq_ph"></textarea>
@@ -494,8 +502,8 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
   </div>
   <div id="pAdmin" class="hidden">
     <div class="card"><h1 id="paName"></h1><p data-i18n="r_admin"></p></div>
-    <div class="agroup"><button class="arow" type="button" id="aAddDoc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg></span><span class="at" data-i18n="add_doctor"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAsst"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11v6M9 14h6"/></svg></span><span class="at" data-i18n="add_assistant"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAdmin"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 9v6M9 12h6"/></svg></span><span class="at" data-i18n="add_admin"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAdmins"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="at" data-i18n="ad_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aResetPw"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg></span><span class="at" data-i18n="rst_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div><div class="agroup"><button class="arow" type="button" id="aDocs"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v6a4 4 0 0 0 8 0V3M9 13v2a5 5 0 0 0 10 0v-1"/><circle cx="19" cy="12" r="2"/></svg></span><span class="at" data-i18n="all_doctors"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aPatients"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span><span class="at" data-i18n="all_patients"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aRes"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span class="at" data-i18n="rs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
-    <div class="agroup" id="aClinicGrp"><button class="arow" type="button" id="aCons"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span class="at" data-i18n="cs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aSess"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-4 3-6 6-10z"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/></svg></span><span class="at" data-i18n="ss_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAcc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="at" data-i18n="acc_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aSlides"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg></span><span class="at" data-i18n="sl_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aWa"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 .8a4 4 0 0 1-1.9-1.9l.8-1-1-2z"/></svg></span><span class="at" data-i18n="wa_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aPharma" role="switch"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 11v5M9.5 13.5h5"/></svg></span><span class="at" data-i18n="pharma_sw"></span><span class="sw" id="aPharmaSw" aria-checked="true"><i></i></span></button><button class="arow" type="button" id="aPkgs"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.5 2.5M16.5 16.5L19 19M19 5l-2.5 2.5M7.5 16.5L5 19"/></svg></span><span class="at" data-i18n="pk_admin"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="agroup"><button class="arow" type="button" id="aAddDoc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg></span><span class="at" data-i18n="add_doctor"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAsst"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11v6M9 14h6"/></svg></span><span class="at" data-i18n="add_assistant"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAddAdmin"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 9v6M9 12h6"/></svg></span><span class="at" data-i18n="add_admin"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAdmins"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="at" data-i18n="ad_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aResetPw"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg></span><span class="at" data-i18n="rst_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div><div class="agroup"><button class="arow" type="button" id="aDocs"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3v6a4 4 0 0 0 8 0V3M9 13v2a5 5 0 0 0 10 0v-1"/><circle cx="19" cy="12" r="2"/></svg></span><span class="at" data-i18n="all_doctors"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aPatients"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span><span class="at" data-i18n="all_patients"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aRes"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><span class="at" data-i18n="rs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aLaserQ"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-4 3-6 6-10z"/></svg></span><span class="at" data-i18n="lq_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="agroup" id="aClinicGrp"><button class="arow" type="button" id="aCons"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><span class="at" data-i18n="cs_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aSess"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-4 3-6 6-10z"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/></svg></span><span class="at" data-i18n="ss_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aAcc"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="at" data-i18n="acc_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aSlides"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg></span><span class="at" data-i18n="sl_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aWa"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 .8a4 4 0 0 1-1.9-1.9l.8-1-1-2z"/></svg></span><span class="at" data-i18n="wa_title"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button class="arow" type="button" id="aPharma" role="switch"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 11v5M9.5 13.5h5"/></svg></span><span class="at" data-i18n="pharma_sw"></span><span class="sw" id="aPharmaSw" aria-checked="true"><i></i></span></button><button class="arow" type="button" id="aInq" role="switch"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .8-1 1.5M12 16.5v.01"/></svg></span><span class="at" data-i18n="inq_sw"></span><span class="sw" id="aInqSw" aria-checked="true"><i></i></span></button><button class="arow" type="button" id="aPkgs"><span class="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.5 2.5M16.5 16.5L19 19M19 5l-2.5 2.5M7.5 16.5L5 19"/></svg></span><span class="at" data-i18n="pk_admin"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
     <div class="card an-admin" id="anBox"><h2 data-i18n="an_title"></h2><textarea id="anText" maxlength="300" rows="3" data-i18n-ph="an_ph"></textarea><div class="an-foot"><span id="anCnt">0/300</span><button class="btn" type="button" id="anPub" data-i18n="an_publish"></button></div><p class="err" id="anErr" role="alert"></p><div id="anList"></div></div>
     <button class="btn ghost" style="margin-top:14px" id="outBtn3" data-i18n="logout"></button>
   </div>
@@ -508,7 +516,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
   </div>
   <div id="pAsst" class="hidden">
     <div class="card"><h1 id="pasName"></h1><p data-i18n="r_assistant"></p></div>
-    <div class="p-grid"><button class="btn" id="sBook" data-i18n="book_visit"></button><button class="btn" id="sPatients" data-i18n="all_patients"></button><button class="btn" id="sRes" data-i18n="rs_title"></button><button class="btn" id="sEditMe" data-i18n="edit_me"></button></div>
+    <div class="p-grid"><button class="btn" id="sBook" data-i18n="book_visit"></button><button class="btn" id="sPatients" data-i18n="all_patients"></button><button class="btn" id="sRes" data-i18n="rs_title"></button><button class="btn" id="sLaserQ" data-i18n="lq_title"></button><button class="btn" id="sEditMe" data-i18n="edit_me"></button></div>
     <button class="btn ghost" style="margin-top:14px" id="outBtn5" data-i18n="logout"></button>
   </div>
 </section>
@@ -526,6 +534,17 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
   </div>
   <div id="rsCount"></div>
   <div class="nlist" id="rsList" style="max-height:none"></div>
+</section>
+
+<section id="laserQueue" class="screen">
+  <div class="topbar"><div class="logo" role="img" data-i18n-aria="logo_alt"></div>
+    <div class="ctrls">
+      <button class="lang ib" type="button" id="lqBack" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="lang ib" type="button" data-menu data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div></div>
+  <h1 data-i18n="lq_title"></h1>
+  <div id="lqCount"></div>
+  <div id="lqList"></div>
 </section>
 
 <section id="history" class="screen">
@@ -787,7 +806,9 @@ Object.assign(I18N.en, { login_id:'Username or mobile number', login_id_ph:'01XX
   d_phone:'Doctor mobile (optional)', d_user:'Username (optional)', d_user_note:'The doctor can sign in with the mobile or the username. At least one is required.',
   e_doc_form:'Fill all fields correctly (password at least 8, mobile 11 digits if given)', e_doc_id:'Enter a mobile number or a username (at least 3 characters)' });
 Object.assign(I18N.ar, { pharma_sw:'زيارات شركات الأدوية', pharma_closed:'الزيارات غير متاحة حالياً', pharma_on:'الزيارات متاحة دلوقتي', pharma_off:'الزيارات اتقفلت' });
+Object.assign(I18N.ar, { inq_sw:'استقبال الاستفسارات', inq_closed:'الاستفسارات غير متاحة حالياً', inq_on:'الاستفسارات متاحة دلوقتي', inq_off:'الاستفسارات اتقفلت', inq_publish:'نشر في الرئيسية', inq_published:'تم النشر في الرئيسية', inq_pending_pub:'مش ظاهر في الرئيسية لحد ما تنشره', inq_shown:'ظاهر في الرئيسية' });
 Object.assign(I18N.en, { pharma_sw:'Pharma company visits', pharma_closed:'Visits are not available at the moment', pharma_on:'Visits are open now', pharma_off:'Visits are closed' });
+Object.assign(I18N.en, { inq_sw:'Receive questions', inq_closed:'Questions are not available at the moment', inq_on:'Questions are open now', inq_off:'Questions are closed', inq_publish:'Publish on Home', inq_published:'Published on Home', inq_pending_pub:'Not on Home until you publish it', inq_shown:'Shown on Home' });
 Object.assign(I18N.ar, { done_tag:'تم الكشف', q_empty_now:'مفيش حد منتظر دلوقتي' });
 Object.assign(I18N.en, { done_tag:'Done', q_empty_now:'No one is waiting now' });
 Object.assign(I18N.ar, { qa_add:'+ إضافة سؤال', qa_edit:'تعديل السؤال', qa_q:'السؤال', qa_a:'الإجابة', qa_del_q:'حذف السؤال ده من الرئيسية؟', qa_deleted:'تم حذف السؤال', qa_saved:'تم حفظ السؤال',
@@ -862,6 +883,14 @@ const SERVER_ERR_EN = {
   'في حجز قائم بالفعل لنفس المريض مع الطبيب ده': 'This client already has an active booking with this doctor', 'اسم المريض مطلوب': 'Client name is required',
   'السن غير صحيح': 'Invalid age', 'العنوان مطلوب': 'Address is required', 'فيه حجوزات منتظرة للمريض ده': 'This client has waiting reservations', 'اكتب استفسارك': 'Write your question', 'الاستفسار طويل (الحد الأقصى 500 حرف)': 'Question is too long (max 500 characters)', 'رقم الموبايل لازم يكون 11 رقم': 'Phone number must be 11 digits', 'الاسم مطلوب (حرفين على الأقل)': 'Name is required (at least 2 characters)', 'نوع الطلب غير صحيح': 'Invalid request type', 'الكمية غير صحيحة': 'Invalid amount'
 };
+/* Laser appointments (patient) */
+Object.assign(I18N.ar, { lz_btn:'حجز ليزر', lz_book_title:'حجز ليزر', lz_note:'تقدر تحجز لحد شهرين قدام.', lz_day:'اليوم', lz_day_ph:'اختار اليوم', lz_time:'الساعة', lz_time_ph:'حدد الساعة', lz_time_title:'حدد الساعة', lz_hour:'الساعة', lz_min:'الدقيقة', lz_am:'ص', lz_pm:'م', lz_booked:'تم حجز الليزر', lz_mine:'حجز الليزر بتاعك', lz_cancel:'إلغاء الحجز', lz_cancel_q:'تلغي حجز الليزر؟', lz_cancelled:'تم إلغاء حجز الليزر', e_lz:'اختار اليوم والساعة', n_laser_book:'حجز ليزر جديد', n_exam_book:'حجز كشف جديد', n_booked_by:'اتحجز بواسطة', lz_st_done:'تم', lz_st_cancelled:'ملغي' });
+Object.assign(I18N.en, { lz_btn:'Book laser', lz_book_title:'Book laser', lz_note:'You can book up to two months ahead.', lz_day:'Day', lz_day_ph:'Choose the day', lz_time:'Time', lz_time_ph:'Choose the time', lz_time_title:'Choose the time', lz_hour:'Hour', lz_min:'Minute', lz_am:'AM', lz_pm:'PM', lz_booked:'Laser booked', lz_mine:'Your laser booking', lz_cancel:'Cancel booking', lz_cancel_q:'Cancel the laser booking?', lz_cancelled:'Laser booking cancelled', e_lz:'Choose the day and the time', n_laser_book:'New laser booking', n_exam_book:'New doctor booking', n_booked_by:'Booked by', lz_st_done:'Done', lz_st_cancelled:'Cancelled' });
+Object.assign(I18N.ar, { lq_title:'طابور الليزر', lq_none:'مفيش حجوزات ليزر منتظرة', lq_count:'عدد الحجوزات', lq_call:'اتصال', lq_wa:'واتس', lq_done:'تم', lq_cancel:'إلغاء', lq_done_q:'تأكيد إنهاء جلسة الليزر؟', lq_cancel_q:'إلغاء حجز الليزر؟', lq_done_ok:'تم إنهاء الجلسة', lq_cancel_ok:'تم إلغاء الحجز', lq_wa_msg:'السلام عليكم %n، تذكير بموعد جلسة الليزر بتاعتك يوم %d الساعة %t في عيادة د. علياء. لو مش هتقدر تيجي من فضلك عرّفنا.' });
+Object.assign(I18N.en, { lq_title:'Laser queue', lq_none:'No waiting laser bookings', lq_count:'Bookings', lq_call:'Call', lq_wa:'WhatsApp', lq_done:'Done', lq_cancel:'Cancel', lq_done_q:'Confirm the laser session is done?', lq_cancel_q:'Cancel the laser booking?', lq_done_ok:'Session marked as done', lq_cancel_ok:'Booking cancelled', lq_wa_msg:'Hello %n, a reminder of your laser session on %d at %t at Dr. Alyaa’s clinic. If you cannot make it please let us know.' });
+Object.assign(I18N.ar, { n_laser_remind:'تذكير بموعد الليزر', n_laser_remind_b:'موعد الليزر بتاعك بكرة. منتظرينك!', q_exam:'دور الكشف', q_laser:'دور الليزر', q_laser_title:'دورك في الليزر', lz_at:'ميعادك' });
+Object.assign(I18N.en, { n_laser_remind:'Laser appointment reminder', n_laser_remind_b:'Your laser appointment is tomorrow. We are waiting for you!', q_exam:'Visit turn', q_laser:'Laser turn', q_laser_title:'Your laser turn', lz_at:'Your appointment' });
+Object.assign(SERVER_ERR_EN, { 'اختار الساعة': 'Choose the time', 'اختار اليوم': 'Choose the day', 'الساعة دي عدّت، اختار ساعة بعد دلوقتي': 'That time has passed, choose a later time', 'في حجز ليزر قائم بالفعل لنفس المريض': 'This client already has an active laser booking', 'الحجز غير موجود': 'Booking not found' });
 let lang = store.get('clinic_lang') === 'en' ? 'en' : 'ar';
 const t = k => (I18N[lang] && I18N[lang][k]) || I18N.ar[k] || k;
 const errText = e => { const m = (e && e.message) || ''; if (m === 'Failed to fetch') return t('e_net'); if (lang === 'en') return SERVER_ERR_EN[m] || m; return m.replace(/المرضى/g, 'العملاء').replace(/مرضى/g, 'عملاء').replace(/المريض/g, 'العميل').replace(/مريض/g, 'عميل'); };   // server messages stay as-is; only the display says "عميل"
@@ -1147,7 +1176,7 @@ Router.hooks.home = async () => {
   if (doctorsCache.length) renderHomeDoctors(doctorsCache);
   else { $('docsHome').classList.remove('hidden'); $('dcards').innerHTML = ldHtml(); }
   fetchDoctors().then(() => renderHomeDoctors(doctorsCache)).catch(() => { if (!doctorsCache.length) $('docsHome').classList.add('hidden'); });
-  try { const d = await api('getHome', {}, false, { silent: true }); setupSlider(d.slides || []); setupQA(d.qa || []); setupAnn(d.announcements || []); if (d.pharmaOpen !== undefined) setPharmaOpen(d.pharmaOpen); } catch (e) {}
+  try { const d = await api('getHome', {}, false, { silent: true }); setupSlider(d.slides || []); setupQA(d.qa || []); setupAnn(d.announcements || []); if (d.pharmaOpen !== undefined) setPharmaOpen(d.pharmaOpen); if (d.inquiryOpen !== undefined) setInqOpen(d.inquiryOpen); } catch (e) {}
 };
 $('lBtn').onclick = async () => {
   const phone = loginId($('lPhone').value), password = $('lPass').value, err = $('lErr'); err.textContent = '';
@@ -1219,7 +1248,7 @@ async function liveCheck() {
 setInterval(() => liveCheck(), 60000);
 document.addEventListener('visibilitychange', () => liveCheck()); addEventListener('focus', () => liveCheck());
 addEventListener('online', () => { liveFails = 0; liveNext = 0; liveCheck(); });
-const nTitle = n => n.type === 'laser' ? t('n_laser') : n.type === 'queue_now' ? t('n_q_now') : n.type === 'queue_next' ? t('n_q_next') : n.type === 'pharma' ? t('n_pharma') : n.type === 'inquiry' ? t('n_inquiry') + (n.inqStatus === 'answered' ? '' : ' • ' + t('st_new')) : n.type === 'inquiry_reply' ? t('n_reply') : n.type === 'pulses' ? t('n_pulses') : n.type === 'points' ? t('n_points') : n.type === 'pkg' ? t('n_pkg') : n.type;
+const nTitle = n => n.type === 'exam_book' ? t('n_exam_book') : n.type === 'laser_book' ? t('n_laser_book') : n.type === 'laser_remind' ? t('n_laser_remind') : n.type === 'laser' ? t('n_laser') : n.type === 'queue_now' ? t('n_q_now') : n.type === 'queue_next' ? t('n_q_next') : n.type === 'pharma' ? t('n_pharma') : n.type === 'inquiry' ? t('n_inquiry') + (n.inqStatus === 'answered' ? '' : ' • ' + t('st_new')) : n.type === 'inquiry_reply' ? t('n_reply') : n.type === 'pulses' ? t('n_pulses') : n.type === 'points' ? t('n_points') : n.type === 'pkg' ? t('n_pkg') : n.type;
 let nOnList = false;
 function notifList(fresh) {
   nOnList = true; fresh = fresh || [];
@@ -1240,12 +1269,29 @@ function notifDetail(n) {
   else if (n.type === 'inquiry') body = '<p style="color:var(--muted);margin:0">' + esc(n.patientName) + '</p><p style="margin-top:2px">' + esc(n.question) + '</p>' +
     (n.inqStatus === 'answered' ? '<p style="color:var(--muted);margin:10px 0 0">' + esc(t('the_ans')) + '</p><p style="color:var(--text);margin-top:2px">' + esc(n.answer) + '</p>'
       : '<textarea id="ansText" rows="3" maxlength="1000" placeholder="' + esc(t('ans_ph')) + '"></textarea><p class="err" id="ansErr" role="alert"></p><button class="btn" id="ansBtn">' + esc(t('send_reply')) + '</button>');
+  else if (n.type === 'exam_book') body = '<div class="kv"><span>' + esc(t('rs_doctor')) + '</span><span>' + esc(n.doctorName) + '</span></div><div class="kv"><span>' + esc(t('n_from')) + '</span><span>' + esc(n.patientName) + '</span></div><div class="kv"><span>' + esc(t('n_phone')) + '</span><span dir="ltr">' + esc(n.patientPhone) + '</span></div><div class="kv"><span>' + esc(t('bk_day')) + '</span><span>' + esc(fmtDay(n.day)) + '</span></div>' +
+    (choiceText(n.choice) ? '<div class="kv"><span>' + esc(t('q_choice')) + '</span><span>' + esc(choiceText(n.choice)) + '</span></div>' : '') +
+    (n.bookedAt ? '<div class="kv"><span>' + esc(t('rs_time')) + '</span><span>' + esc(fmtTime(n.bookedAt)) + '</span></div>' : '') +
+    (n.status ? '<div class="kv"><span>' + esc(t('n_status')) + '</span><span>' + esc(t('rs_' + n.status)) + '</span></div>' : '');
+  else if (n.type === 'laser_remind') body = '<p style="color:var(--text);margin:0">' + esc(t('n_laser_remind_b')) + '</p><div class="kv"><span>' + esc(t('lz_day')) + '</span><span>' + esc(fmtDay(n.day)) + '</span></div><div class="kv"><span>' + esc(t('lz_time')) + '</span><span>' + esc(fmtHM(n.time)) + '</span></div>' + (n.status && n.status !== 'waiting' ? '<div class="kv"><span>' + esc(t('n_status')) + '</span><span>' + esc(t('lz_st_' + n.status)) + '</span></div>' : '');
+  else if (n.type === 'laser_book') body = '<div class="kv"><span>' + esc(t('n_from')) + '</span><span>' + esc(n.patientName) + '</span></div><div class="kv"><span>' + esc(t('n_phone')) + '</span><span dir="ltr">' + esc(n.patientPhone) + '</span></div><div class="kv"><span>' + esc(t('lz_day')) + '</span><span>' + esc(fmtDay(n.day)) + '</span></div><div class="kv"><span>' + esc(t('lz_time')) + '</span><span>' + esc(fmtHM(n.time)) + '</span></div>' + (n.bookedAt ? '<div class="kv"><span>' + esc(t('rs_time')) + '</span><span>' + esc(fmtTime(n.bookedAt)) + '</span></div>' : '') + (n.bookedByName ? '<div class="kv"><span>' + esc(t('n_booked_by')) + '</span><span>' + esc(n.bookedByName) + '</span></div>' : '') + (n.status && n.status !== 'waiting' ? '<div class="kv"><span>' + esc(t('n_status')) + '</span><span>' + esc(t('lz_st_' + n.status)) + '</span></div>' : '');
   else if (n.type === 'pharma') body = '<div class="kv"><span>' + esc(t('pharma_name')) + '</span><span>' + esc(n.name) + '</span></div><div class="kv"><span>' + esc(t('pharma_company')) + '</span><span>' + esc(n.company) + '</span></div><div class="kv"><span>' + esc(t('pharma_job')) + '</span><span>' + esc(n.job) + '</span></div>' + (n.visitDay ? '<div class="kv"><span>' + esc(t('pharma_day')) + '</span><span>' + esc(fmtDay(n.visitDay)) + '</span></div>' : '') + (n.message ? '<p dir="auto" style="margin-top:10px;white-space:pre-wrap">' + esc(n.message) + '</p>' : '');
   else if (n.type === 'pkg') body = '<div class="kv"><span>' + esc(t('n_from')) + '</span><span>' + esc(n.fromName) + '</span></div><div class="kv"><span>' + esc(t('n_phone')) + '</span><span dir="ltr">' + esc(n.fromPhone) + '</span></div><div class="kv"><span>' + esc(t('n_pkgname')) + '</span><span>' + esc(pkgName(n.pkg, n.pkgName)) + ' · ' + esc(t('pkg_pulses').replace('%s', n.amount)) + '</span></div><div class="kv"><span>' + esc(t('n_status')) + '</span><span>' + esc(t('st_' + n.status)) + '</span></div>';
   else body = '<div class="kv"><span>' + esc(t('n_from')) + '</span><span>' + esc(n.fromName) + '</span></div><div class="kv"><span>' + esc(t('n_amount')) + '</span><span>' + esc(n.amount) + '</span></div><div class="kv"><span>' + esc(t('n_status')) + '</span><span>' + esc(t('st_' + n.status)) + '</span></div>';
   nView('<h2 style="margin-top:0">' + esc(nTitle(n)) + '</h2>' + body + '<div id="nActions"></div><button class="btn ghost" style="margin-top:14px" id="nBack">' + esc(t('q_back')) + '</button>');
   $('nBack').onclick = () => notifList();
   if ($('nQueue')) $('nQueue').onclick = () => { closeNotifs(); if (!$('portal').classList.contains('active')) Router.go('portal'); setTimeout(() => $('pQueue').click(), 50); };
+  if (n.type === 'inquiry' && n.inqStatus === 'answered' && $('nActions')) {
+    if (n.inqApproved) $('nActions').innerHTML = '<p style="color:var(--muted);margin:10px 0 0">' + esc(t('inq_shown')) + '</p>';
+    else {
+      $('nActions').innerHTML = '<p style="color:var(--muted);margin:10px 0 6px">' + esc(t('inq_pending_pub')) + '</p><p class="err" id="pubErr" role="alert"></p><button class="btn" id="pubBtn">' + esc(t('inq_publish')) + '</button>';
+      $('pubBtn').onclick = async () => {
+        $('pubBtn').disabled = true;
+        try { await api('approveInquiry', { id: n.refId }); n.inqApproved = true; toast(t('inq_published')); notifDetail(n); }
+        catch (e) { $('pubErr').textContent = errText(e); $('pubBtn').disabled = false; }
+      };
+    }
+  }
   if (n.type === 'inquiry' && n.inqStatus !== 'answered') $('ansBtn').onclick = async () => {
     const a = $('ansText').value.trim(); $('ansErr').textContent = '';
     if (!a) { $('ansErr').textContent = t('e_ans'); return; }
@@ -1498,18 +1544,31 @@ function queueDetail(it, canBack, items) {
     async () => { await api('cancelReservation', { reservationId: it.reservationId }); closeModal(); toast(t('res_cancelled')); },
     () => queueDetail(it, canBack, items));
 }
+function laserQueueDetail(it, canBack, items) {
+  openModal('<h2 style="margin-top:0">' + esc(t('q_laser_title')) + '</h2>' +
+    '<div class="kv"><span>' + esc(t('lz_day')) + '</span><span>' + esc(dayLabel(it.day)) + '</span></div>' +
+    '<div class="kv"><span>' + esc(t('lz_at')) + '</span><span>' + esc(fmtHM(it.time)) + '</span></div>' +
+    '<div class="kv"><span>' + esc(t('q_pos')) + '</span><span>' + esc(it.position) + '</span></div>' +
+    '<div class="kv"><span>' + esc(t('q_ahead')) + '</span><span>' + esc(it.ahead) + '</span></div>' +
+    (it.ahead === 0 ? '<p style="color:var(--text);margin-top:10px"><b>' + esc(t('q_next')) + '</b></p>' : '') +
+    (canBack ? '<button class="btn ghost" style="margin-top:14px" id="qBack">' + esc(t('q_back')) + '</button>' : '') +
+    '<button class="btn" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+  if (canBack) $('qBack').onclick = () => queuePicker(items);
+}
 function queuePicker(items) {
   openModal('<h2 style="margin-top:0">' + esc(t('q_pick')) + '</h2>' +
-    items.map((it, i) => '<button class="btn ghost" style="margin-top:8px" data-q="' + i + '">' + esc(it.doctorName + (it.future ? ' · ' + dayLabel(it.day) : '')) + '</button>').join('') +
+    items.map((it, i) => '<button class="btn ghost" style="margin-top:8px" data-q="' + i + '">' + esc(it.kind === 'laser' ? t('q_laser') + ' · ' + fmtHM(it.time) : t('q_exam') + ' · ' + it.doctorName + (it.future ? ' · ' + dayLabel(it.day) : '')) + '</button>').join('') +
     '<button class="btn" style="margin-top:14px" onclick="closeModal()">' + esc(t('close')) + '</button>');
-  document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => queueDetail(items[+b.dataset.q], true, items));
+  document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const it = items[+b.dataset.q]; if (it.kind === 'laser') laserQueueDetail(it, true, items); else queueDetail(it, true, items); });
 }
 $('pQueue').onclick = async () => {
   $('pQueue').disabled = true;
   try {
-    const items = (await api('myQueue', {}, true, { silent: false })).items;
+    const r = await api('myQueue', {}, true, { silent: false });
+    const items = (r.items || []).map(x => Object.assign({ kind: 'exam' }, x));
+    if (r.laser) items.push(Object.assign({ kind: 'laser' }, r.laser));   // laser turn exists only on the day of the appointment
     if (!items.length) openModal('<h2 style="margin-top:0">' + esc(t('track_queue')) + '</h2><p>' + esc(t('q_none')) + '</p><button class="btn" style="margin-top:14px" onclick="closeModal()">' + esc(t('close')) + '</button>');
-    else if (items.length === 1) queueDetail(items[0], false, items);
+    else if (items.length === 1) { if (items[0].kind === 'laser') laserQueueDetail(items[0], false, items); else queueDetail(items[0], false, items); }
     else queuePicker(items);
   } catch (e) { toast(errText(e)); }
   $('pQueue').disabled = false;
@@ -1519,7 +1578,7 @@ $('inqBtn').onclick = async () => {
   if (q.length < 3) { err.textContent = t('e_inq'); return; }
   $('inqBtn').disabled = true;
   try { await api('sendInquiry', { question: q }); el.value = ''; toast(t('inq_sent')); $('inqOk').textContent = t('inq_notice'); $('inqOk').hidden = false; }
-  catch (e) { err.textContent = errText(e); }
+  catch (e) { if (/غير متاحة/.test(e.message || '')) { setInqOpen(false); toast(t('inq_closed')); } else err.textContent = errText(e); }
   $('inqBtn').disabled = false;
 };
 
@@ -1610,6 +1669,14 @@ const PHARMA_WORDS = 50;
 const wordCount = v => (String(v).match(/\S+/g) || []).length;
 /* Pharma visits on/off (admin switch). The last known state is saved on the device so the tile reacts at once,
    and it is re-checked every time the tile is pressed (the server also refuses a visit while closed). */
+/* Inquiries on/off (admin switch): same pattern as pharma. When closed the client's question box is replaced by a notice. */
+let inqOpen = LC.get('inq_open') !== false;
+function setInqOpen(v) {
+  inqOpen = v !== false; LC.set('inq_open', inqOpen);
+  if ($('aInqSw')) $('aInqSw').setAttribute('aria-checked', inqOpen);
+  const sess = Session.get(), isPatient = !sess || !sess.user || sess.user.role === 'patient';
+  if ($('inqCard') && isPatient) $('inqCard').style.display = inqOpen ? '' : 'none';
+}
 let pharmaOpen = LC.get('pharma_open') !== false;
 function setPharmaOpen(v) { pharmaOpen = v !== false; LC.set('pharma_open', pharmaOpen); if ($('aPharmaSw')) $('aPharmaSw').setAttribute('aria-checked', pharmaOpen); }
 function pharmaClosedModal() { openModal('<h2 style="margin-top:0">' + esc(t('pharma_tile')) + '</h2><p style="color:var(--text)">' + esc(t('pharma_closed')) + '</p><button class="btn" style="margin-top:12px" onclick="closeModal()">' + esc(t('close')) + '</button>'); }
@@ -2520,11 +2587,11 @@ function fetchBkSessions() {
 }
 /* Booking choice popup: ONE of exam/consult/follow (tap again to un-select) + optional sessions (several). onConfirm({visitType, sessionIds}) may throw. */
 async function bookChoice(title, feeLine, onConfirm, onCancel) {
-  let vt = '', sessOn = false, laser = false, sessions = bkSessCache, day = todayYmd(); const picked = new Set();
+  let vt = '', sessOn = false, sessions = bkSessCache, day = todayYmd(); const picked = new Set();
   openModal('<h2 style="margin-top:0">' + esc(title) + '</h2>' + (feeLine || '') +
     '<label>' + esc(t('bk_type')) + '</label><div class="chips" id="bkTypes">' + VISIT_TYPES.map(k => '<button type="button" class="chip" data-vt="' + k + '" aria-pressed="false">' + esc(t('vt_' + k)) + '</button>').join('') +
     '<button type="button" class="chip' + (sessions && !sessions.length ? ' hidden' : '') + '" id="bkSessChip" aria-pressed="false">' + esc(t('vt_session')) + '</button>' +
-    '<button type="button" class="chip" id="bkLaser" aria-pressed="false">' + esc(t('vt_laser')) + '</button></div>' +
+    '</div>' +
     '<div id="bkSess" class="bk-sess hidden"></div>' +
     '<label>' + esc(t('bk_day')) + '</label><div class="chips" id="bkDays"><button type="button" class="chip" id="bkToday">' + esc(t('day_today')) + '</button>' +
     '<button type="button" class="chip" id="bkOther">' + esc(t('bk_other_day')) + '</button></div>' +
@@ -2534,8 +2601,7 @@ async function bookChoice(title, feeLine, onConfirm, onCancel) {
     $('bkSessChip').classList.toggle('on', sessOn); $('bkSessChip').setAttribute('aria-pressed', sessOn);
     $('bkSess').classList.toggle('hidden', !sessOn);
     $('bkSess').innerHTML = sessions ? sessions.map(x => '<button type="button" class="bk-s' + (picked.has(x.id) ? ' on' : '') + '" data-sid="' + esc(x.id) + '" aria-pressed="' + picked.has(x.id) + '"><i>' + (picked.has(x.id) ? '✓' : '') + '</i><span>' + esc(x.name) + '</span></button>').join('') : ldHtml('bk_loading');
-    $('bkLaser').classList.toggle('on', laser); $('bkLaser').setAttribute('aria-pressed', laser);
-    $('bkYes').disabled = !(vt || picked.size || laser);
+    $('bkYes').disabled = !(vt || picked.size);
     const isT = day === todayYmd();
     $('bkToday').classList.toggle('on', isT); $('bkToday').setAttribute('aria-pressed', isT);
     $('bkOther').classList.toggle('on', !isT); $('bkOther').setAttribute('aria-pressed', !isT);
@@ -2550,13 +2616,12 @@ async function bookChoice(title, feeLine, onConfirm, onCancel) {
     const b = e.target.closest('[data-vt]');
     if (b) { vt = vt === b.dataset.vt ? '' : b.dataset.vt; sync(); return; }
     if (e.target.closest('#bkSessChip')) { sessOn = !sessOn; if (!sessOn) picked.clear(); sync(); return; }
-    if (e.target.closest('#bkLaser')) { laser = !laser; sync(); }
   });
   $('bkSess').addEventListener('click', e => { const b = e.target.closest('[data-sid]'); if (!b) return; picked.has(b.dataset.sid) ? picked.delete(b.dataset.sid) : picked.add(b.dataset.sid); sync(); });
   $('bkNo').onclick = onCancel || closeModal;
   $('bkYes').onclick = async () => {
     $('bkYes').disabled = true; $('bkErr').textContent = '';
-    try { await onConfirm({ visitType: vt, sessionIds: [...picked], day: day, laser: laser }); } catch (e) { $('bkErr').textContent = errText(e); sync(); }
+    try { await onConfirm({ visitType: vt, sessionIds: [...picked], day: day }); } catch (e) { $('bkErr').textContent = errText(e); sync(); }
   };
   sync();
   try { sessions = await fetchBkSessions(); } catch (e) { if (!sessions) sessions = []; }   // fresh list in the background
@@ -2578,13 +2643,13 @@ function bookDoctor(id) {
   const role = s.user.role;
   if (role === 'patient') {
     bookChoice(t('book_confirm').replace('%s', d.name), '<div class="kv"><span>' + esc(t('fee')) + '</span><span>' + esc(d.fee) + ' ' + esc(t('egp')) + '</span></div>',
-      async ch => showBooked(await api('book', { doctorId: id, visitType: ch.visitType, sessionIds: ch.sessionIds, day: ch.day, laser: ch.laser }), false));
+      async ch => showBooked(await api('book', { doctorId: id, visitType: ch.visitType, sessionIds: ch.sessionIds, day: ch.day }), false));
   } else if (role === 'assistant' || role === 'admin') staffBook(d);
   else toast(t('doc_cannot_book'));
 }
 function staffBook(d) {
   const title = '<h2 style="margin-top:0">' + esc(t('book_with').replace('%s', d.name)) + '</h2>';
-  const doBook = async (phone) => { bookChoice(t('book_with').replace('%s', d.name), '', async ch => showBooked(await api('book', { doctorId: d.doctorId, patientPhone: phone, visitType: ch.visitType, sessionIds: ch.sessionIds, day: ch.day, laser: ch.laser }), true)); };
+  const doBook = async (phone) => { bookChoice(t('book_with').replace('%s', d.name), '', async ch => showBooked(await api('book', { doctorId: d.doctorId, patientPhone: phone, visitType: ch.visitType, sessionIds: ch.sessionIds, day: ch.day }), true)); };
   const step1 = () => {
     openModal(title + '<label for="spPhone">' + esc(t('patient_phone')) + '</label><input id="spPhone" data-phone maxlength="11" type="tel" inputmode="numeric" dir="ltr" placeholder="01XXXXXXXXX"><p class="err" id="spErr" role="alert"></p><button class="btn" id="spGo">' + esc(t('search')) + '</button>');
     bindDigits($('spPhone')); $('spPhone').focus();
@@ -2620,6 +2685,174 @@ function staffBook(d) {
   };
   step1();
 }
+
+/* ========== Laser appointments (patient): own button under "Book a visit" ========== */
+const CLOCK_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const fmtHM = hm => { const d = new Date('1970-01-01T' + hm + ':00Z'); return isNaN(d) ? hm : d.toLocaleTimeString(locale(), { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' }); };
+/* pickTime({value:'HH:mm', title}) -> Promise<'HH:mm' | null>. Hour (1-12) + minute (5-minute steps) + AM/PM. Opens above any popup (same overlay as pickDay). */
+function pickTime(o) {
+  if (calDone) calClose(null);
+  return new Promise(res => {
+    calDone = res;
+    const v = /^\d{2}:\d{2}$/.test(o.value || '') ? o.value : '10:00', h24 = +v.slice(0, 2), m0 = Math.round(+v.slice(3) / 5) * 5 % 60;
+    const h12 = h24 % 12 || 12, pm = h24 >= 12;
+    const opts = (arr, sel, f) => arr.map(x => '<option value="' + x + '"' + (x === sel ? ' selected' : '') + '>' + esc(f(x)) + '</option>').join('');
+    $('calBg').innerHTML = '<div class="cal">' + (o.title ? '<h3>' + esc(o.title) + '</h3>' : '') +
+      '<div class="row2" style="grid-template-columns:1fr 1fr 1fr;align-items:end">' +
+      '<div><label for="tmH">' + esc(t('lz_hour')) + '</label><select id="tmH" dir="ltr">' + opts([...Array(12)].map((_, i) => i + 1), h12, x => x.toLocaleString(locale())) + '</select></div>' +
+      '<div><label for="tmM">' + esc(t('lz_min')) + '</label><select id="tmM" dir="ltr">' + opts([...Array(12)].map((_, i) => i * 5), m0, x => String(x).padStart(2, '0')) + '</select></div>' +
+      '<div><label for="tmP">&nbsp;</label><select id="tmP" dir="ltr"><option value="am"' + (pm ? '' : ' selected') + '>' + esc(t('lz_am')) + '</option><option value="pm"' + (pm ? ' selected' : '') + '>' + esc(t('lz_pm')) + '</option></select></div></div>' +
+      '<div class="row2" style="margin-top:14px"><button class="btn" id="calOk">' + esc(t('confirm')) + '</button><button class="btn ghost" id="calNo">' + esc(t('cancel')) + '</button></div></div>';
+    $('calBg').onclick = e => { if (e.target === $('calBg')) calClose(null); };
+    $('calOk').onclick = () => {
+      const h = (+$('tmH').value % 12) + ($('tmP').value === 'pm' ? 12 : 0);
+      calClose(String(h).padStart(2, '0') + ':' + String(+$('tmM').value).padStart(2, '0'));
+    };
+    $('calNo').onclick = () => calClose(null);
+    $('calBg').classList.add('open');
+  });
+}
+async function laserModal() {
+  openModal('<h2 style="margin-top:0">' + esc(t('lz_book_title')) + '</h2>' + ldHtml());
+  let items = [];
+  try { items = (await api('myLaserBookings', {}, true, { silent: true })).items || []; }
+  catch (e) { closeModal(); toast(errText(e)); return; }
+  if (!$('modal').classList.contains('open')) return;
+  if (items.length) {                       // already has a laser booking: show it (cancel is possible)
+    const it = items[0];
+    openModal('<h2 style="margin-top:0">' + esc(t('lz_mine')) + '</h2>' +
+      '<div class="kv"><span>' + esc(t('lz_day')) + '</span><span>' + esc(fmtDay(it.day)) + '</span></div>' +
+      '<div class="kv"><span>' + esc(t('lz_time')) + '</span><span>' + esc(fmtHM(it.time)) + '</span></div>' +
+      '<button class="btn ghost" style="margin-top:14px" id="lzCancel">' + esc(t('lz_cancel')) + '</button>' +
+      '<button class="btn" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+    $('lzCancel').onclick = () => confirmModal(t('lz_cancel_q'), fmtDay(it.day) + ' · ' + fmtHM(it.time), 'confirm',
+      async () => { await api('cancelLaserBooking', { id: it.id }); toast(t('lz_cancelled')); laserModal(); }, laserModal);
+    return;
+  }
+  let day = '', time = '';
+  openModal('<h2 style="margin-top:0">' + esc(t('lz_book_title')) + '</h2><p class="hint">' + esc(t('lz_note')) + '</p>' +
+    '<label for="lzDay">' + esc(t('lz_day')) + '</label><button type="button" class="pick-day empty" id="lzDay"><span>' + esc(t('lz_day_ph')) + '</span>' + CAL_ICO + '</button>' +
+    '<label for="lzTime">' + esc(t('lz_time')) + '</label><button type="button" class="pick-day empty" id="lzTime"><span>' + esc(t('lz_time_ph')) + '</span>' + CLOCK_ICO + '</button>' +
+    '<p class="err" id="lzErr" role="alert"></p><div class="row2"><button class="btn" id="lzYes" disabled>' + esc(t('confirm')) + '</button><button class="btn ghost" id="lzNo">' + esc(t('cancel')) + '</button></div>');
+  const sync = () => { $('lzYes').disabled = !(day && time); };
+  $('lzDay').onclick = async () => {
+    const d = await pickDay({ min: todayYmd(), max: ymdAdd(todayYmd(), 60), value: day, title: t('lz_day') });
+    if (d && $('lzDay')) { day = d; $('lzDay').classList.remove('empty'); $('lzDay').firstChild.textContent = dayLabel(d); sync(); }
+  };
+  $('lzTime').onclick = async () => {
+    const x = await pickTime({ value: time, title: t('lz_time_title') });
+    if (x && $('lzTime')) { time = x; $('lzTime').classList.remove('empty'); $('lzTime').firstChild.textContent = fmtHM(x); sync(); }
+  };
+  $('lzNo').onclick = closeModal;
+  $('lzYes').onclick = async () => {
+    if (!(day && time)) { $('lzErr').textContent = t('e_lz'); return; }
+    $('lzYes').disabled = true; $('lzErr').textContent = '';
+    try {
+      await api('bookLaser', { day: day, time: time });
+      openModal('<h2 style="margin-top:0">' + esc(t('lz_booked')) + '</h2>' +
+        '<div class="kv"><span>' + esc(t('lz_day')) + '</span><span>' + esc(fmtDay(day)) + '</span></div>' +
+        '<div class="kv"><span>' + esc(t('lz_time')) + '</span><span>' + esc(fmtHM(time)) + '</span></div>' +
+        '<button class="btn" style="margin-top:14px" onclick="closeModal()">' + esc(t('close')) + '</button>');
+    } catch (e) { if ($('lzErr')) { $('lzErr').textContent = errText(e); $('lzYes').disabled = false; } }
+  };
+}
+$('pLaser').onclick = laserModal;
+
+/* ========== Step 4: Laser queue (admin / assistant) ========== */
+var lqDays = [], lqReq = 0;
+const lqWaPhone = ph => { const d = String(ph).replace(/\D/g, ''); return d.indexOf('20') === 0 ? d : '20' + d.replace(/^0+/, ''); };
+function renderLaserQueue(r) {
+  lqDays = r.days || [];
+  const n = lqDays.reduce((a, d) => a + d.items.length, 0);
+  $('lqCount').textContent = n ? t('lq_count') + ': ' + n : '';
+  $('lqList').innerHTML = n ? lqDays.map((d, di) => '<div class="lq-day">' + esc(dayLabel(d.day)) + '</div>' + d.items.map((it, ii) =>
+    '<div class="lq-card"><div class="lq-top"><b>' + esc(it.patientName || it.patientPhone) + '</b><span class="lq-time">' + esc(fmtHM(it.time)) + '</span></div>' +
+    '<div class="lq-ph" dir="ltr">' + esc(it.patientPhone) + '</div>' +
+    '<div class="lq-acts"><a class="btn" href="tel:' + esc(it.patientPhone) + '">' + esc(t('lq_call')) + '</a>' +
+    '<button class="btn" type="button" data-lqwa="' + di + ',' + ii + '">' + esc(t('lq_wa')) + '</button>' +
+    '<button class="btn ghost" type="button" data-lqdone="' + di + ',' + ii + '">' + esc(t('lq_done')) + '</button>' +
+    '<button class="btn ghost" type="button" data-lqcan="' + di + ',' + ii + '">' + esc(t('lq_cancel')) + '</button></div></div>').join('')).join('')
+    : '<p>' + esc(t('lq_none')) + '</p>';
+}
+async function loadLaserQueue(quiet) {
+  const id = ++lqReq;
+  if (!quiet) { $('lqList').innerHTML = ldHtml(); $('lqCount').textContent = ''; }
+  try { const r = await api('laserQueue', {}, true, { silent: true }); if (id === lqReq) renderLaserQueue(r); }
+  catch (e) { if (id === lqReq && !quiet) $('lqList').innerHTML = '<p class="err">' + esc(errText(e)) + '</p>'; }
+}
+Router.hooks.laserQueue = () => {
+  const s = Session.get();
+  if (!s || ['admin', 'assistant'].indexOf(s.user.role) === -1) { Router.go('home', null, true); return; }
+  loadLaserQueue();
+};
+setInterval(() => { if ($('laserQueue').classList.contains('active') && document.visibilityState === 'visible') loadLaserQueue(true); }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('laserQueue').classList.contains('active')) loadLaserQueue(true); });
+$('lqList').addEventListener('click', e => {
+  const b = e.target.closest('[data-lqwa],[data-lqdone],[data-lqcan]'); if (!b) return;
+  const k = b.dataset.lqwa || b.dataset.lqdone || b.dataset.lqcan, p = k.split(','), d = lqDays[+p[0]], it = d && d.items[+p[1]]; if (!it) return;
+  if (b.dataset.lqwa) {
+    const msg = t('lq_wa_msg').replace('%n', it.patientName || '').replace('%d', fmtDay(d.day)).replace('%t', fmtHM(it.time)).replace(/\s+/g, ' ').replace(' ،', '،');
+    const url = 'https://wa.me/' + lqWaPhone(it.patientPhone) + '?text=' + encodeURIComponent(msg);
+    if (!window.open(url, '_blank', 'noopener')) location.href = url;
+    return;
+  }
+  const done = !!b.dataset.lqdone, sub = (it.patientName || it.patientPhone) + ' · ' + fmtDay(d.day) + ' · ' + fmtHM(it.time);
+  confirmModal(t(done ? 'lq_done_q' : 'lq_cancel_q'), sub, 'confirm',
+    async () => { await api(done ? 'doneLaserBooking' : 'cancelLaserBooking', { id: it.id }); closeModal(); toast(t(done ? 'lq_done_ok' : 'lq_cancel_ok')); loadLaserQueue(); }, closeModal);
+});
+$('lqBack').onclick = () => { if (Router.stack.length > 1) Router.back(); else Router.go('portal', null, true); };
+$('aLaserQ').onclick = $('sLaserQ').onclick = () => Router.go('laserQueue');
+
+/* ========== Step 6: Pull-to-refresh ========== */
+(function () {
+  const el = document.createElement('div'); el.id = 'ptr'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v12M6 12l6 6 6-6"/></svg>';
+  document.body.appendChild(el);
+  const homeRefresh = async () => {
+    fetchDoctors().then(() => renderHomeDoctors(doctorsCache)).catch(() => {});
+    try { const d = await api('getHome', {}, false, { silent: true }); setupSlider(d.slides || []); setupQA(d.qa || []); setupAnn(d.announcements || []); if (d.pharmaOpen !== undefined) setPharmaOpen(d.pharmaOpen); if (d.inquiryOpen !== undefined) setInqOpen(d.inquiryOpen); } catch (e) {}
+  };
+  /* only screens that can reload their own data safely (nothing that holds a half-filled form) */
+  const REFRESH = {
+    home: homeRefresh,
+    portal: () => refreshSession().then(renderPortal),
+    doctors: () => loadDoctors(),
+    patients: () => loadPatients($('patQ').value, true, null, true),
+    reservations: () => loadReservations(true),
+    laserQueue: () => loadLaserQueue(true)
+  };
+  const TH = 80, MAX = 95;
+  let y0 = 0, x0 = 0, pull = 0, live = false, busyNow = false, fn = null;
+  const blocked = () => ['modal', 'calBg', 'npopBg', 'drawer'].some(id => $(id) && $(id).classList.contains('open'));
+  const scrolledInside = t => { for (let n = t; n && n !== document.body; n = n.parentElement) { const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight && n.scrollTop > 0) return true; } return false; };
+  const show = d => { el.classList.remove('anim'); el.style.opacity = Math.min(1, d / 40); el.style.transform = 'translateY(' + (d - 70) + 'px)'; el.classList.toggle('go', d >= TH * .55); };
+  const hide = () => { el.classList.add('anim'); el.style.opacity = 0; el.style.transform = 'translateY(-70px)'; el.classList.remove('go', 'spin'); };
+  document.addEventListener('touchstart', e => {
+    live = false; pull = 0;
+    if (busyNow || e.touches.length !== 1 || blocked() || (window.scrollY || document.documentElement.scrollTop) > 0) return;
+    const sc = document.querySelector('.screen.active'); fn = sc && REFRESH[sc.id]; if (!fn) return;
+    if (e.target.closest('input,textarea,select,#slider,#qa,.ann') || scrolledInside(e.target)) return;
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; live = true;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!live) return;
+    const dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+    if (dy <= 0 || Math.abs(dx) > dy) { if (pull) { pull = 0; hide(); } if (dy <= 0 && !pull) return; return; }
+    if ((window.scrollY || document.documentElement.scrollTop) > 0) { live = false; pull = 0; hide(); return; }
+    pull = Math.min(MAX, dy * .5);
+    if (e.cancelable) e.preventDefault();
+    show(pull);
+  }, { passive: false });
+  const end = async () => {
+    if (!live) return; live = false;
+    if (pull < TH * .6 || !fn) { pull = 0; hide(); return; }
+    pull = 0; busyNow = true; el.classList.add('anim', 'spin'); el.style.opacity = 1; el.style.transform = 'translateY(' + (TH * .5 - 30) + 'px)';
+    const t0 = Date.now();
+    try { await Promise.allSettled([fn(), Session.get() ? loadNotifs() : null]); } catch (x) {}
+    setTimeout(() => { busyNow = false; hide(); }, Math.max(0, 700 - (Date.now() - t0)));
+  };
+  document.addEventListener('touchend', end); document.addEventListener('touchcancel', () => { live = false; pull = 0; hide(); });
+})();
 
 /* ========== Boot ========== */
 setTheme('dark'); initPw(document); applyLang(); refreshSession();
@@ -3053,6 +3286,13 @@ $('aPharma').onclick = async () => {
   catch (e) { setPharmaOpen(!want); toast(errText(e)); }
 };
 api('getPharmaStatus', {}, false, { silent: true }).then(r => setPharmaOpen(r.open)).catch(() => {});
+setInqOpen(inqOpen);
+$('aInq').onclick = async () => {
+  const want = !inqOpen; setInqOpen(want);
+  try { setInqOpen((await api('setInquiryOpen', { open: want }, true, { silent: true })).open); toast(t(want ? 'inq_on' : 'inq_off')); }
+  catch (e) { setInqOpen(!want); toast(errText(e)); }
+};
+api('getInquiryStatus', {}, false, { silent: true }).then(r => setInqOpen(r.open)).catch(() => {});
 
 /* ========== Switch account (saved on this device) ========== */
 function switchTo(a) {
