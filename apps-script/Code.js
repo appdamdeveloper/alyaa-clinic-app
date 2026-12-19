@@ -10,11 +10,12 @@ const SCHEMA = {
   Doctors: ['doctorId', 'phone', 'name', 'specialty', 'fee', 'days', 'hours', 'photoUrl', 'createdAt', 'feeConsult', 'feeFollow', 'pctFee', 'pctSession', 'pctLaser'],   // fee = سعر الكشف ; pctLaser = doctor's % of the value of laser pulses used from a client's package
   Reservations: ['id', 'doctorId', 'patientPhone', 'createdAt', 'status', 'visitType', 'sessions', 'day', 'laser'],   // visitType: exam|consult|follow|'' ; sessions: JSON [{id,name}] ; day: yyyy-MM-dd booked for ('' = old rows: the day it was made)
   Visits: ['id', 'patientPhone', 'doctorId', 'date', 'weight', 'bpSys', 'bpDia', 'sugar', 'diagnosis', 'prescriptionUrl', 'img1', 'img2', 'img3', 'doctorName', 'laserPulses', 'laserCovered'],   // laserCovered = pulses taken from the client's balance (the rest is paid at the desk)
-  Inquiries: ['id', 'patientPhone', 'question', 'answer', 'status', 'createdAt', 'answeredAt'],
+  Inquiries: ['id', 'patientPhone', 'question', 'answer', 'status', 'createdAt', 'answeredAt', 'approved'],   // approved: 'false' = a client's answered question waits for the admin's approval before it shows on Home ; '' / 'true' = shown (old rows + admin-added ones)
   Requests: ['id', 'type', 'patientPhone', 'amount', 'fromPhone', 'status', 'createdAt'],
   Notifications: ['id', 'toPhone', 'type', 'refId', 'read', 'createdAt'],
   PinLog: ['id', 'patientPhone', 'pkg', 'code', 'pulses', 'createdAt'],
   Packages: ['id', 'name', 'pulses', 'price', 'createdAt'],   // laser pulses packages, managed by the admin in the app (first filled from the old packages sheet)
+  LaserBookings: ['id', 'patientPhone', 'day', 'time', 'createdAt', 'status', 'bookedBy', 'remindedAt'],   // laser appointments (no doctor): day yyyy-MM-dd + time HH:mm ; status waiting|done|cancelled ; bookedBy = phone of who booked (patient or staff)
   Devices: ['token', 'phone', 'createdAt'],
   Consumables: ['id', 'name', 'price', 'unit', 'imageUrl', 'createdAt', 'kind'],   // kind: 'session' (default, also old rows) | 'laser' — its cost comes out of that value before the doctor's %
   Sessions: ['id', 'name', 'price', 'createdAt'],
@@ -260,12 +261,12 @@ function getSlides_() {
 /** Answered inquiries only. Never exposes phone numbers. */
 function getAnsweredQA_() {
   return readAll_('Inquiries')
-    .filter(function (q) { return String(q.status) === 'answered' && String(q.answer).trim(); })
+    .filter(function (q) { return String(q.status) === 'answered' && String(q.answer).trim() && String(q.approved) !== 'false'; })
     .sort(function (a, b) { return String(b.answeredAt).localeCompare(String(a.answeredAt)); })
     .map(function (q) { return { id: q.id, question: q.question, answer: q.answer }; });
 }
 
-HANDLERS.getHome = function () { return { slides: getSlides_(), qa: getAnsweredQA_(), announcements: getAnnouncements_(), pharmaOpen: pharmaOpen_() }; };
+HANDLERS.getHome = function () { return { slides: getSlides_(), qa: getAnsweredQA_(), announcements: getAnnouncements_(), pharmaOpen: pharmaOpen_(), inquiryOpen: inquiryOpen_() }; };
 
 /* Admin manages the home Q&A: edit / delete any shown question, or add his own (an Inquiries row with no client, already answered).
    Delete = status 'hidden' (the client who asked still sees his own question and its answer in his notifications). */
@@ -514,8 +515,8 @@ function bookingChoice_(req) {
     const all = {}; readAll_('Sessions').forEach(function (x) { all[String(x.id)] = x.name; });
     ids.forEach(function (id) { if (!all[id]) throw new Error('الجلسة غير موجودة'); sess.push({ id: id, name: all[id] }); });
   }
-  const laser = req.laser === true || req.laser === 'true';
-  if (!vt && !sess.length && !laser) vt = 'exam';    // old app versions send nothing: treat as a normal exam
+  const laser = false;    // laser is now booked separately (bookLaser): it is no longer part of a doctor booking
+  if (!vt && !sess.length) vt = 'exam';    // old app versions send nothing: treat as a normal exam
   return { visitType: vt, sessions: sess, laser: laser };
 }
 
@@ -538,13 +539,15 @@ HANDLERS.book = function (req) {
   const day = cleanDay_(req.day, BOOK_DAYS_AHEAD_, false), today = todayKey_(), isToday = day === today;
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
-  let position;
+  let position, resId;
   try {
     if (allWaitingFor_(doctorId).some(function (r) { return stripZ_(r.patientPhone) === stripZ_(p.phone); })) throw new Error('في حجز قائم بالفعل لنفس المريض مع الطبيب ده');
-    appendRow_('Reservations', { id: newId_(), doctorId: doctorId, patientPhone: String(p.phone), createdAt: new Date().toISOString(), status: 'waiting', visitType: ch.visitType, sessions: JSON.stringify(ch.sessions), day: day, laser: ch.laser ? 'true' : '' });
+    resId = newId_();
+    appendRow_('Reservations', { id: resId, doctorId: doctorId, patientPhone: String(p.phone), createdAt: new Date().toISOString(), status: 'waiting', visitType: ch.visitType, sessions: JSON.stringify(ch.sessions), day: day, laser: ch.laser ? 'true' : '' });
     const line = isToday ? waitingFor_(doctorId) : allWaitingFor_(doctorId).filter(function (r) { return resDay_(r) === day; });
     position = line.map(function (r) { return stripZ_(r.patientPhone); }).indexOf(stripZ_(p.phone)) + 1;
   } finally { lock.releaseLock(); }
+  notifyExamBooked_(resId, doc, p, u, ch, day);              // every assistant is told about every doctor booking
   if (isToday) notifyQueue_(doctorId);                      // booked as 1st or 2nd in line: tell him now
   return { doctorName: doc.name, patientName: p.name, position: position, ahead: position - 1, day: day, today: isToday };
 };
@@ -600,11 +603,189 @@ HANDLERS.register = function (req) {
   return publicUser_(findUser_(phone));
 };
 
+/** A doctor booking was made (by the patient or by staff): one in-app notification + one push for every assistant
+ *  (type 'exam_book', refId = reservation id). The assistant who made the booking himself is not notified.
+ *  Silent on failure so a notification problem never fails the booking. */
+function notifyExamBooked_(resId, doc, patient, by, ch, day) {
+  try {
+    const byPhone = stripZ_(by.phone);
+    const staff = readAll_('Users').filter(function (x) { return String(x.role) === 'assistant' && stripZ_(x.phone) !== byPhone; });
+    if (!staff.length) return;
+    const now = new Date().toISOString();
+    appendRows_('Notifications', staff.map(function (a) { return { id: newId_(), toPhone: String(a.phone), type: 'exam_book', refId: String(resId), read: 'false', createdAt: now }; }));
+    const VT = { exam: 'كشف', consult: 'استشارة', follow: 'متابعة' };
+    const what = [ch.visitType ? VT[ch.visitType] : ''].concat(ch.sessions.map(function (x) { return x.name; })).filter(Boolean).join('، ');
+    pushTo_(staff.map(function (a) { return String(a.phone); }), 'حجز جديد مع ' + (doc.name || ''),
+      (patient.name || '') + ' — ' + patient.phone + '\n' + (day === todayKey_() ? 'النهارده · ' : '') + dayAr_(day) + (what ? ' · ' + what : '') + (String(by.role) !== 'patient' ? '\n(اتحجز بواسطة ' + (by.name || '') + ')' : ''));
+  } catch (e) { console.error('notifyExamBooked_ ' + e); }
+}
+
+/* ---------- Laser appointments (separate from doctor bookings) ---------- */
+const LASER_DAYS_AHEAD_ = 60;    // up to two months ahead
+function cleanTime_(raw) {
+  const m = String(raw || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m || +m[1] > 23 || +m[2] > 59) throw new Error('اختار الساعة');
+  return ('0' + m[1]).slice(-2) + ':' + m[2];
+}
+function nowTimeKey_() { return Utilities.formatDate(new Date(), CLINIC_TZ_, 'HH:mm'); }
+function laserOut_(r) { return { id: String(r.id), day: String(r.day), time: String(r.time), status: String(r.status), createdAt: String(r.createdAt) }; }
+/** Waiting laser bookings in queue order: day, then hour, then who booked first. */
+function laserWaiting_() {
+  return readAll_('LaserBookings').filter(function (r) { return String(r.status) === 'waiting'; })
+    .sort(function (a, b) { return String(a.day).localeCompare(String(b.day)) || String(a.time).localeCompare(String(b.time)) || String(a.createdAt).localeCompare(String(b.createdAt)); });
+}
+
+/** Patient books a laser appointment for himself; assistant/admin book for a patient by phone. Day: today .. +60 days. Time: HH:mm. */
+HANDLERS.bookLaser = function (req) {
+  const u = auth_(req, ['patient', 'assistant', 'admin']);
+  const p = u.role === 'patient' ? u : findUser_(normPhone_(req.patientPhone));
+  if (!p || String(p.role) !== 'patient') throw new Error('المريض غير مسجل');
+  const day = cleanDay_(req.day, LASER_DAYS_AHEAD_, true), time = cleanTime_(req.time);
+  if (day === todayKey_() && time <= nowTimeKey_()) throw new Error('الساعة دي عدّت، اختار ساعة بعد دلوقتي');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  let row;
+  try {
+    if (laserWaiting_().some(function (r) { return stripZ_(r.patientPhone) === stripZ_(p.phone); })) throw new Error('في حجز ليزر قائم بالفعل لنفس المريض');
+    row = { id: newId_(), patientPhone: String(p.phone), day: day, time: time, createdAt: new Date().toISOString(), status: 'waiting', bookedBy: String(u.phone), remindedAt: '' };
+    appendRow_('LaserBookings', row);
+  } finally { lock.releaseLock(); }
+  notifyLaserBooked_(row, p, u);
+  return { id: row.id, day: day, time: time, patientName: p.name };
+};
+
+/** Patient's own waiting laser bookings. */
+HANDLERS.myLaserBookings = function (req) {
+  const u = auth_(req, ['patient']), me = stripZ_(u.phone);
+  return { items: laserWaiting_().filter(function (r) { return stripZ_(r.patientPhone) === me; }).map(laserOut_) };
+};
+
+/** Patient cancels his own waiting laser booking; assistant/admin can cancel any. */
+HANDLERS.cancelLaserBooking = function (req) {
+  const u = auth_(req, ['patient', 'assistant', 'admin']);
+  const id = String(req.id || '');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const r = readAll_('LaserBookings').filter(function (x) { return String(x.id) === id; })[0];
+    if (!r || String(r.status) !== 'waiting') throw new Error('الحجز غير موجود');
+    if (u.role === 'patient' && stripZ_(r.patientPhone) !== stripZ_(u.phone)) throw new Error('غير مصرح لك بهذه العملية');
+    setCellById_('LaserBookings', id, 'status', 'cancelled');
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+};
+
+/** '14:30' -> '2:30 م' (Arabic, used in push texts). */
+function hmAr_(hm) {
+  const h = +String(hm).slice(0, 2), m = String(hm).slice(3, 5);
+  return (h % 12 || 12) + ':' + m + ' ' + (h >= 12 ? 'م' : 'ص');
+}
+/** 'yyyy-MM-dd' -> 'السبت ١٩ ديسمبر' (Arabic, used in push texts). */
+function dayAr_(ymd) {
+  const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return String(ymd || '');
+  const D = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12));
+  return D[d.getUTCDay()] + ' ' + (+m[3]) + ' ' + M[+m[2] - 1];
+}
+/** A laser booking was made: one in-app notification + one push for every assistant and admin (type 'laser_book', refId = booking id).
+ *  Silent on failure so a notification problem never fails the booking. */
+function notifyLaserBooked_(row, patient, by) {
+  try {
+    const staff = readAll_('Users').filter(function (x) { return ['assistant', 'admin'].indexOf(String(x.role)) > -1; });
+    if (!staff.length) return;
+    const now = new Date().toISOString();
+    appendRows_('Notifications', staff.map(function (a) { return { id: newId_(), toPhone: String(a.phone), type: 'laser_book', refId: String(row.id), read: 'false', createdAt: now }; }));
+    pushTo_(staff.map(function (a) { return String(a.phone); }), 'حجز ليزر جديد',
+      (patient.name || '') + ' — ' + patient.phone + '\n' + dayAr_(row.day) + ' · ' + hmAr_(row.time) + (String(by.role) !== 'patient' ? '\n(اتحجز بواسطة ' + (by.name || '') + ')' : ''));
+  } catch (e) { console.error('notifyLaserBooked_ ' + e); }
+}
+
+/** Staff: the laser queue. Only days that have waiting bookings, nearest day first; inside a day by hour, then by who booked first. */
+HANDLERS.laserQueue = function (req) {
+  auth_(req, ['assistant', 'admin']);
+  const users = readAll_('Users'), byPhone = {};
+  users.forEach(function (x) { byPhone[stripZ_(x.phone)] = x; });
+  const days = [], idx = {};
+  laserWaiting_().forEach(function (r) {
+    const pt = byPhone[stripZ_(r.patientPhone)] || {};
+    const d = String(r.day);
+    if (idx[d] === undefined) { idx[d] = days.length; days.push({ day: d, items: [] }); }
+    days[idx[d]].items.push({ id: String(r.id), patientName: String(pt.name || ''), patientPhone: String(r.patientPhone), time: String(r.time), createdAt: String(r.createdAt) });
+  });
+  return { days: days, today: todayKey_() };
+};
+
+/** Staff: the laser session of this appointment is finished (leaves the queue). */
+HANDLERS.doneLaserBooking = function (req) {
+  auth_(req, ['assistant', 'admin']);
+  const id = String(req.id || '');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const r = readAll_('LaserBookings').filter(function (x) { return String(x.id) === id; })[0];
+    if (!r || String(r.status) !== 'waiting') throw new Error('الحجز غير موجود');
+    setCellById_('LaserBookings', id, 'status', 'done');
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+};
+
+/** Daily reminder (time trigger): every waiting laser booking whose day is TOMORROW gets one in-app notification (type 'laser_remind')
+ *  + one push to the patient. remindedAt makes it once per booking. Install ONCE by running setupLaserTriggers() from the editor. */
+function laserRemind_() {
+  try {
+    const tomorrow = Utilities.formatDate(new Date(Date.now() + 86400000), CLINIC_TZ_, 'yyyy-MM-dd');
+    const due = [];
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      const now = new Date().toISOString();
+      laserWaiting_().forEach(function (r) {
+        if (String(r.day) !== tomorrow || String(r.remindedAt)) return;
+        appendRow_('Notifications', { id: newId_(), toPhone: String(r.patientPhone), type: 'laser_remind', refId: String(r.id), read: 'false', createdAt: now });
+        setCellById_('LaserBookings', String(r.id), 'remindedAt', now);
+        due.push(r);
+      });
+    } finally { lock.releaseLock(); }
+    due.forEach(function (r) { pushTo_(String(r.patientPhone), 'تذكير بموعد الليزر', 'موعد الليزر بتاعك بكرة الساعة ' + hmAr_(r.time) + '. منتظرينك!'); });
+  } catch (e) { console.error('laserRemind_ ' + e); }
+}
+function setupLaserTriggers() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'laserRemind_') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('laserRemind_').timeBased().atHour(10).nearMinute(0).everyDays(1).inTimezone(CLINIC_TZ_).create();
+}
+
 /* ---------- Step 7b: Patient inquiry ---------- */
+
+/* Inquiries on/off (admin switch, takes effect at once). Stored in Script Properties, same idea as PHARMA_OPEN. */
+function inquiryOpen_() { return PropertiesService.getScriptProperties().getProperty('INQUIRY_OPEN') !== '0'; }
+HANDLERS.getInquiryStatus = function () { return { open: inquiryOpen_() }; };
+HANDLERS.setInquiryOpen = function (req) {
+  auth_(req, ['admin']);
+  const open = req.open === true || req.open === 'true';
+  PropertiesService.getScriptProperties().setProperty('INQUIRY_OPEN', open ? '1' : '0');
+  return { open: open };
+};
+/** Admin: {id} — approves an answered client question so it shows on Home. -> {ok} */
+HANDLERS.approveInquiry = function (req) {
+  auth_(req, ['admin']);
+  const id = String(req.id || '');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const q = readAll_('Inquiries').filter(function (x) { return String(x.id) === id; })[0];
+    if (!q) throw new Error('السجل غير موجود');
+    if (String(q.status) !== 'answered') throw new Error('رد على الاستفسار الأول');
+    setCellById_('Inquiries', id, 'approved', 'true');
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+};
 
 /** Patient sends a question. Saved as status 'new' (not shown on Home until an admin answers) + a notification for every admin. */
 HANDLERS.sendInquiry = function (req) {
   const u = auth_(req, ['patient']);
+  if (!inquiryOpen_()) throw new Error('الاستفسارات غير متاحة حالياً');
   const q = String(req.question || '').trim().replace(/\s+/g, ' ');
   if (q.length < 3) throw new Error('اكتب استفسارك');
   if (q.length > 500) throw new Error('الاستفسار طويل (الحد الأقصى 500 حرف)');
@@ -613,13 +794,13 @@ HANDLERS.sendInquiry = function (req) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    appendRow_('Inquiries', { id: id, patientPhone: String(u.phone), question: q, answer: '', status: 'new', createdAt: now, answeredAt: '' });
+    appendRow_('Inquiries', { id: id, patientPhone: String(u.phone), question: q, answer: '', status: 'new', createdAt: now, answeredAt: '', approved: 'false' });
     admins = readAll_('Users').filter(function (x) { return String(x.role) === 'admin'; });
     admins.forEach(function (a) {
       appendRow_('Notifications', { id: newId_(), toPhone: String(a.phone), type: 'inquiry', refId: id, read: 'false', createdAt: now });
     });
   } finally { lock.releaseLock(); }
-  pushTo_(admins.map(function (a) { return String(a.phone); }), 'استفسار جديد', (u.name || '') + ': ' + q.slice(0, 80));
+  pushTo_(admins.map(function (a) { return String(a.phone); }), 'استفسار جديد', (u.name || '') + ' — ' + u.phone + '\n' + q.slice(0, 120));
   return { id: id };
 };
 
@@ -660,7 +841,7 @@ HANDLERS.sendPharmaVisit = function (req) {
     staff = readAll_('Users').filter(function (x) { return ['admin', 'doctor', 'assistant'].indexOf(String(x.role)) > -1; });
     appendRows_('Notifications', staff.map(function (a) { return { id: newId_(), toPhone: String(a.phone), type: 'pharma', refId: id, read: 'false', createdAt: now }; }));
   } finally { lock.releaseLock(); }
-  pushTo_(staff.map(function (a) { return String(a.phone); }), 'زيارة شركة أدوية', name + ' — ' + company + ' — ' + visitDay);
+  pushTo_(staff.map(function (a) { return String(a.phone); }), 'زيارة شركة أدوية', name + ' (' + job + ') — ' + company + '\n' + dayAr_(visitDay) + (message ? '\n' + message.replace(/\s+/g, ' ').slice(0, 100) : ''));
   return { id: id };
 };
 
@@ -682,7 +863,11 @@ HANDLERS.myQueue = function (req) {
                  reservationId: String(r.id), choice: resChoice_(r), day: future ? day : today, future: future });
     });
   });
-  return { items: out };
+  // laser appointment: tracking opens only on the day of the appointment (position among today's waiting laser bookings)
+  let laser = null;
+  const lw = laserWaiting_().filter(function (r) { return String(r.day) === today; }), li = lw.map(function (r) { return stripZ_(r.patientPhone); }).indexOf(me);
+  if (li > -1) laser = { id: String(lw[li].id), day: today, time: String(lw[li].time), position: li + 1, ahead: li, total: lw.length };
+  return { items: out, laser: laser };
 };
 
 /* ---------- Step 7d: Notifications ---------- */
@@ -707,7 +892,7 @@ HANDLERS.getNotifications = function (req) {
   const me = stripZ_(u.phone);
   const byId = function (rows) { const m = {}; rows.forEach(function (r) { m[String(r.id)] = r; }); return m; };
   const inq = byId(readAll_('Inquiries')), reqs = byId(readAll_('Requests'));
-  let pharma = null, resv = null, docs = null, visits = null;   // loaded only when this user has such a notification
+  let pharma = null, resv = null, docs = null, visits = null, lasers = null;   // loaded only when this user has such a notification
   const nameOf = function (phone) { const x = findUser_(normPhone_(phone)); return x ? x.name : ''; };
   const mine = readAll_('Notifications')
     .filter(function (n) { return stripZ_(n.toPhone) === me; })
@@ -718,7 +903,7 @@ HANDLERS.getNotifications = function (req) {
     if (o.type === 'inquiry_reply' || o.type === 'inquiry') {
       const q = inq[o.refId] || {};
       o.question = q.question || ''; o.answer = q.answer || '';
-      if (o.type === 'inquiry') { o.patientName = nameOf(q.patientPhone); o.inqStatus = String(q.status); }
+      if (o.type === 'inquiry') { o.patientName = nameOf(q.patientPhone); o.inqStatus = String(q.status); o.inqApproved = String(q.approved) !== 'false'; }
     } else if (o.type === 'pulses' || o.type === 'points') {
       const r = reqs[o.refId] || {};
       o.amount = r.amount || ''; o.status = r.status || ''; o.fromName = nameOf(r.fromPhone);    } else if (o.type === 'pharma') {
@@ -734,6 +919,16 @@ HANDLERS.getNotifications = function (req) {
       if (!visits) visits = byId(readAll_('Visits'));
       const v = visits[o.refId] || {};
       o.pulses = Number(v.laserPulses) || 0; o.covered = Number(v.laserCovered) || 0; o.doctorName = String(v.doctorName || '');
+    } else if (o.type === 'laser_book' || o.type === 'laser_remind') {
+      if (!lasers) lasers = byId(readAll_('LaserBookings'));
+      const b = lasers[o.refId] || {};
+      o.patientName = nameOf(b.patientPhone); o.patientPhone = String(b.patientPhone || ''); o.bookedAt = String(b.createdAt || ''); o.bookedByName = (b.bookedBy && stripZ_(b.bookedBy) !== stripZ_(b.patientPhone)) ? nameOf(b.bookedBy) : ''; o.day = String(b.day || ''); o.time = String(b.time || ''); o.status = String(b.status || '');
+    } else if (o.type === 'exam_book') {
+      if (!resv) { resv = byId(readAll_('Reservations')); docs = {}; readAll_('Doctors').forEach(function (d) { docs[String(d.doctorId)] = d.name; }); }
+      const r = resv[o.refId] || {};
+      o.doctorName = docs[String(r.doctorId)] || ''; o.status = String(r.status || '');
+      o.patientName = nameOf(r.patientPhone); o.patientPhone = String(r.patientPhone || ''); o.day = resDay_(r);
+      o.choice = resChoice_(r); o.bookedAt = String(r.createdAt || '');
     } else if (o.type === 'pkg') {
       const r = reqs[o.refId] || {};
       o.amount = r.amount || ''; o.status = r.status || ''; o.fromName = nameOf(r.patientPhone); o.fromPhone = String(r.patientPhone || '');
@@ -2176,6 +2371,7 @@ function nightlyStats_() { rebuildStats_(statsDaysBack_(30)); }
 function setupReportTriggers() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'nightlyStats_') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('nightlyStats_').timeBased().atHour(2).nearMinute(0).everyDays(1).inTimezone(CLINIC_TZ_).create();
+  setupLaserTriggers();
 }
 /** One-off backfill of every day found in Billing (run from the editor if needed). */
 function rebuildAllStats() {
