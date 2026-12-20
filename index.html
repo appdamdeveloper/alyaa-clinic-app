@@ -209,6 +209,9 @@ textarea{resize:vertical;min-height:84px;line-height:1.5;display:block}
 .nlist{display:grid;gap:8px;margin-top:10px;max-height:60vh;overflow:auto}
 .nitem{width:100%;text-align:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;color:var(--text);cursor:pointer;display:flex;flex-direction:column;gap:2px}
 .nitem.unread{border-color:var(--gold,#c9a45c)}.nitem.unread b::before{content:"● ";color:var(--gold,#c9a45c)}.nitem small{color:var(--muted)}
+.nrow{position:relative}.nrow .nitem{padding-left:46px}
+.ndel{position:absolute;left:8px;top:8px;width:30px;height:30px;padding:0;border:0;border-radius:8px;background:transparent;color:#e5484d;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ndel:hover,.ndel:active{background:rgba(229,72,77,.15)}.ndel svg{width:18px;height:18px;pointer-events:none}
 #privBody p{margin:0 0 10px;line-height:1.8;color:var(--text)}#privBody .priv-h{margin:18px 0 6px;font-size:17px;font-weight:800;color:var(--title)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;direction:ltr;margin:4px 0 6px}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;text-align:center;display:flex;flex-direction:column;gap:2px}
@@ -850,14 +853,14 @@ Object.assign(I18N.en, { rp_share:'Share PDF', rp_print:'Print', rp_pdf_busy:'Pr
 Object.assign(I18N.ar, { da_title:'حسابات الطبيب', da_revenue:'إجمالي الإيراد', da_did:'اللي عملته', dp_day:'اليوم', dp_week:'آخر 7 أيام', dp_month:'آخر 30 يوم', da_rev_split:'تفصيل الإيراد', da_fee_rev:'إيراد الكشوفات', da_sess_rev:'إيراد الجلسات', da_my_share:'نسبتك' });
 Object.assign(I18N.en, { da_title:'My accounts', da_revenue:'Total revenue', da_did:'What I did', dp_day:'Today', dp_week:'Last 7 days', dp_month:'Last 30 days', da_rev_split:'Revenue breakdown', da_fee_rev:'Exams revenue', da_sess_rev:'Sessions revenue', da_my_share:'My share' });
 Object.assign(I18N.ar, { an_title:'نشر إعلان', an_ph:'اكتب نص الإعلان هنا…', an_publish:'نشر', an_published:'تم نشر الإعلان وإرسال الإشعار', an_open:'عرض الإعلانات', an_popup:'الإعلانات', an_none:'لا توجد إعلانات', an_wa:'اسأل عبر واتساب', an_wa_msg:'محتاج أعرف عن عرض: «%s»', an_del_q:'حذف هذا الإعلان؟', an_deleted:'تم حذف الإعلان', an_min:'اكتب نص الإعلان (3 أحرف على الأقل)', an_recent:'آخر الإعلانات' });
-Object.assign(I18N.ar, { push_already:'الإشعارات مفعّلة بالفعل ✅', push_unsupported:'الإشعارات مش مدعومة على الجهاز ده (ثبّت التطبيق الأول)', qa_pop:'أسئلة العملاء' });
+Object.assign(I18N.ar, { push_already:'الإشعارات مفعّلة بالفعل ✅', push_unsupported:'الإشعارات مش مدعومة على الجهاز ده (ثبّت التطبيق الأول)', qa_pop:'أسئلة العملاء', n_del:'مسح الإشعار' });
 Object.assign(I18N.ar, { pharma_tile:'زيارات شركات الأدوية', pharma_name:'الإسم', pharma_company:'الشركة', pharma_job:'الوظيفة', pharma_msg:'الرسالة', pharma_ph:'اكتب رسالتك (حتى 50 كلمة)', pharma_send:'إرسال', pharma_sent:'تم إرسال طلب الزيارة', e_pharma:'اكتب الإسم والشركة والوظيفة', e_pharma_words:'الرسالة لازم تكون 50 كلمة أو أقل', n_pharma:'زيارة شركة أدوية' });
 Object.assign(I18N.ar, { add_admin:'إضافة مدير', ad_name:'اسم المدير', ad_phone:'موبايل المدير (اسم المستخدم)', ad_confirm_q:'تأكيد إضافة المدير؟', ad_added:'تم إضافة المدير' });
 Object.assign(I18N.ar, { chpw_tile:'تغيير كلمة السر', pw_cur:'كلمة السر الحالية', pw_new:'كلمة السر الجديدة', pw_new2:'تأكيد كلمة السر الجديدة', pw_changed:'تم تغيير كلمة السر', e_pw_form:'املأ كل الحقول (الجديدة 8 على الأقل)', e_pw_match:'كلمتا السر الجديدتان غير متطابقتين', rst_title:'إعادة تعيين كلمة سر مستخدم', rst_phone:'موبايل المستخدم', rst_confirm_q:'تأكيد تغيير كلمة سر المستخدم؟', rst_done:'تم تغيير كلمة السر لـ' });
 Object.assign(I18N.ar, { forgot_pw:'نسيت كلمة السر؟', forgot_title:'إرسال طلب إعادة تعيين كلمة السر', forgot_note:'هيتفتح واتساب برسالة جاهزة للعيادة فيها رقم حسابك، دوس إرسال هناك.', forgot_send:'إرسال', forgot_msg:'برجاء إعادة تعيين كلمة السر' });
 Object.assign(I18N.ar, { forgot_phone:'رقم الموبايل المسجّل بيه الحساب', forgot_need:'اكتب رقم الموبايل (11 رقم)' });
 Object.assign(I18N.en, { an_title:'Publish an announcement', an_ph:'Write the announcement text here…', an_publish:'Publish', an_published:'Announcement published and notification sent', an_open:'Show announcements', an_popup:'Announcements', an_none:'No announcements', an_wa:'Ask on WhatsApp', an_wa_msg:'I would like to know about the offer: “%s”', an_del_q:'Delete this announcement?', an_deleted:'Announcement deleted', an_min:'Write the announcement (at least 3 characters)', an_recent:'Recent announcements' });
-Object.assign(I18N.en, { push_already:'Notifications are already enabled ✅', push_unsupported:'Notifications are not supported on this device (install the app first)', qa_pop:'Clients’ questions' });
+Object.assign(I18N.en, { push_already:'Notifications are already enabled ✅', push_unsupported:'Notifications are not supported on this device (install the app first)', qa_pop:'Clients’ questions', n_del:'Delete notification' });
 Object.assign(I18N.en, { pharma_tile:'Pharma company visits', pharma_name:'Name', pharma_company:'Company', pharma_job:'Job title', pharma_msg:'Message', pharma_ph:'Write your message (up to 50 words)', pharma_send:'Send', pharma_sent:'Visit request sent', e_pharma:'Enter your name, company and job title', e_pharma_words:'The message must be 50 words or fewer', n_pharma:'Pharma company visit' });
 Object.assign(I18N.en, { add_admin:'Add admin', ad_name:'Admin name', ad_phone:'Admin mobile (username)', ad_confirm_q:'Confirm adding this admin?', ad_added:'Admin added' });
 Object.assign(I18N.en, { chpw_tile:'Change password', pw_cur:'Current password', pw_new:'New password', pw_new2:'Confirm new password', pw_changed:'Password changed', e_pw_form:'Fill all fields (new password at least 8)', e_pw_match:'The new passwords do not match', rst_title:'Reset a user’s password', rst_phone:'User mobile', rst_confirm_q:'Confirm changing this user’s password?', rst_done:'Password changed for' });
@@ -1253,9 +1256,24 @@ let nOnList = false;
 function notifList(fresh) {
   nOnList = true; fresh = fresh || [];
   nView('<h2 style="margin-top:0">' + esc(t('notifs')) + '</h2>' + (notifs.length ?
-    '<div class="nlist">' + notifs.map((n, i) => '<button class="nitem' + (n.read ? '' : ' unread') + (fresh.indexOf(n.id) > -1 ? ' fresh' : '') + '" data-n="' + i + '"><b>' + esc(nTitle(n)) + '</b><small>' + esc((n.patientName ? n.patientName + ' · ' : '') + fmtTime(n.createdAt)) + '</small></button>').join('') + '</div>'
+    '<div class="nlist">' + notifs.map((n, i) => '<div class="nrow"><button class="nitem' + (n.read ? '' : ' unread') + (fresh.indexOf(n.id) > -1 ? ' fresh' : '') + '" data-n="' + i + '"><b>' + esc(nTitle(n)) + '</b><small>' + esc((n.patientName ? n.patientName + ' · ' : '') + fmtTime(n.createdAt)) + '</small></button><button type="button" class="ndel" data-d="' + i + '" aria-label="' + esc(t('n_del')) + '" title="' + esc(t('n_del')) + '">' + NDEL_ICON + '</button></div>').join('') + '</div>'
     : '<p>' + esc(t('n_none')) + '</p>') + '<button class="btn" style="margin-top:14px" onclick="closeNotifs()">' + esc(t('close')) + '</button>');
   document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => notifDetail(notifs[+b.dataset.n]));
+  document.querySelectorAll('[data-d]').forEach(b => b.onclick = e => { e.stopPropagation(); delNotif(notifs[+b.dataset.d]); });
+}
+const NDEL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>';
+/* Delete one notification: it disappears at once; if the server refuses, it comes back with an error message. */
+async function delNotif(n) {
+  if (!n) return;
+  const key = ntfKey(), idx = Math.max(0, notifs.findIndex(x => x.id === n.id));
+  const refresh = () => { LC.set(key, notifs); setBadge(notifs.filter(x => !x.read).length); if (nOnList) { notifList(); placeNotifs(); } };
+  notifs = notifs.filter(x => x.id !== n.id); refresh();
+  try { await api('deleteNotification', { id: n.id }, true, { silent: true }); }
+  catch (e) {
+    if (ntfKey() !== key) return;
+    if (!notifs.some(x => x.id === n.id)) notifs.splice(Math.min(idx, notifs.length), 0, n);
+    refresh(); toast(errText(e));
+  }
 }
 function notifDetail(n) {
   nOnList = false;
