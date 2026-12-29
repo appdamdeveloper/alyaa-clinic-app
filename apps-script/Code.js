@@ -7,7 +7,7 @@
 
 const SCHEMA = {
   Users: ['phone', 'name', 'age', 'address', 'role', 'passwordHash', 'salt', 'avatarUrl', 'pulses', 'points', 'doctorId', 'createdAt', 'username', 'pulsesValue'],   // username: optional sign-in name (doctors); a doctor without a mobile gets an internal 11-digit id starting with 9 as phone
-  Doctors: ['doctorId', 'phone', 'name', 'specialty', 'fee', 'days', 'hours', 'photoUrl', 'createdAt', 'feeConsult', 'feeFollow', 'pctFee', 'pctSession', 'pctLaser'],   // fee = سعر الكشف ; pctLaser = doctor's % of the value of laser pulses used from a client's package
+  Doctors: ['doctorId', 'phone', 'name', 'specialty', 'fee', 'days', 'hours', 'photoUrl', 'createdAt', 'feeConsult', 'feeFollow', 'pctFee', 'pctSession', 'pctLaser', 'room'],   // fee = سعر الكشف ; pctLaser = doctor's % of the value of laser pulses used from a client's package
   Reservations: ['id', 'doctorId', 'patientPhone', 'createdAt', 'status', 'visitType', 'sessions', 'day', 'laser'],   // visitType: exam|consult|follow|'' ; sessions: JSON [{id,name}] ; day: yyyy-MM-dd booked for ('' = old rows: the day it was made)
   Visits: ['id', 'patientPhone', 'doctorId', 'date', 'weight', 'bpSys', 'bpDia', 'sugar', 'diagnosis', 'prescriptionUrl', 'img1', 'img2', 'img3', 'doctorName', 'laserPulses', 'laserCovered'],   // laserCovered = pulses taken from the client's balance (the rest is paid at the desk)
   Inquiries: ['id', 'patientPhone', 'question', 'answer', 'status', 'createdAt', 'answeredAt', 'approved'],   // approved: 'false' = a client's answered question waits for the admin's approval before it shows on Home ; '' / 'true' = shown (old rows + admin-added ones)
@@ -2574,4 +2574,63 @@ HANDLERS.unregisterPush = function (req) {
   const u = auth_(req), me = stripZ_(u.phone);
   if (token) deleteRowsWhere_('Devices', function (row) { return String(row[0]) === token && stripZ_(row[1]) === me; });   // only THIS account on this phone
   return { ok: true };
+};
+
+/* ---------- Waiting-room screen (display.html) ---------- */
+HANDLERS.queueScreen = function (req) {
+  const key = PropertiesService.getScriptProperties().getProperty('SCREEN_KEY');
+  if (!key || String(req.key || '') !== key) throw new Error('كود الشاشة غير صحيح');
+  const today = todayKey_(), names = {}, by = {};
+  readAll_('Users').forEach(function (u) { names[stripZ_(u.phone)] = String(u.name || '').trim().split(/\s+/).slice(0, 2).join(' '); });
+  readAll_('Reservations')
+    .filter(function (r) { return String(r.status) === 'waiting' && resDay_(r) <= today; })
+    .sort(byDayThenTime_)
+    .forEach(function (r) { (by[r.doctorId] = by[r.doctorId] || []).push({ id: String(r.id), name: names[stripZ_(r.patientPhone)] || 'مريض' }); });
+  return readAll_('Doctors')
+    .filter(function (d) { return String(d.doctorId); })
+    .map(function (d) { return { doctor: String(d.name), room: String(d.room || ''), queue: (by[d.doctorId] || []).slice(0, 2) }; });
+};
+
+/** MP3 (base64) of one screen call. The sentence is built here, so the screen cannot request any other text. */
+HANDLERS.queueSpeech = function (req) {
+  const screens = HANDLERS.queueScreen(req);   // also checks the screen key
+  let text = 'تم تشغيل الصوت';
+  if (!req.test) {
+    const d = screens.filter(function (x) { return x.queue[0] && x.queue[0].id === String(req.id); })[0];
+    if (!d) return { audio: '' };              // no longer the current turn
+    text = 'المريض ' + d.queue[0].name + '، ' + (d.room ? 'عيادة رقم ' + d.room : d.doctor);
+  }
+  const cache = CacheService.getScriptCache();
+  const id = 'tts_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, text, Utilities.Charset.UTF_8));
+  let audio = cache.get(id);
+  if (!audio) {
+    const apiKey = PropertiesService.getScriptProperties().getProperty('TTS_KEY');
+    if (!apiKey) throw new Error('TTS_KEY مش متسجل');
+    const res = UrlFetchApp.fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key=' + apiKey, {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      payload: JSON.stringify({ input: { text: text }, voice: { languageCode: 'ar-XA', name: 'ar-XA-Wavenet-A' },
+        audioConfig: { audioEncoding: 'MP3', speakingRate: 0.85 } }) });
+    if (res.getResponseCode() !== 200) throw new Error('تعذر توليد الصوت (' + res.getResponseCode() + ')');
+    audio = JSON.parse(res.getContentText()).audioContent;
+    if (audio.length < 100000) cache.put(id, audio, 21600);
+  }
+  return { audio: audio };
+};
+
+/* ---------- Room numbers (portal: admin, assistant, doctor) ---------- */
+HANDLERS.getRooms = function (req) {
+  auth_(req, ['admin', 'assistant', 'doctor']);
+  sheet_('Doctors');   // adds the room column if it is missing
+  return readAll_('Doctors').filter(function (d) { return String(d.doctorId); })
+    .map(function (d) { return { doctorId: String(d.doctorId), name: String(d.name), room: String(d.room || '') }; });
+};
+
+HANDLERS.setRoom = function (req) {
+  auth_(req, ['admin', 'assistant', 'doctor']);
+  const room = String(req.room || '').trim();
+  if (room.length > 10) throw new Error('رقم العيادة طويل جداً');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try { setCellById_('Doctors', String(req.doctorId), 'room', room); } finally { lock.releaseLock(); }
+  return true;
 };
