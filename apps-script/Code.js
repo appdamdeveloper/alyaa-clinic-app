@@ -528,6 +528,13 @@ function resChoice_(r) {
 }
 
 /** Patient books for himself; assistant/admin book for a patient by phone. */
+/** Doctor working days are stored as "w:0,3" (0 = Sunday .. 6 = Saturday). Old free text = not restricted. */
+function worksOn_(doc, ymd) {
+  const m = /^w:([0-6](,[0-6])*)$/.exec(String((doc && doc.days) || ''));
+  return !m || m[1].split(',').indexOf(String(new Date(ymd + 'T12:00:00Z').getUTCDay())) > -1;
+}
+function checkDays_(days) { if (!/^w:[0-6](,[0-6])*$/.test(days)) throw new Error('اختار أيام العمل'); }
+
 HANDLERS.book = function (req) {
   const u = auth_(req, ['patient', 'assistant', 'admin']);
   const doctorId = String(req.doctorId || '');
@@ -537,6 +544,7 @@ HANDLERS.book = function (req) {
   if (!p || String(p.role) !== 'patient') throw new Error('المريض غير مسجل');
   const ch = bookingChoice_(req);
   const day = cleanDay_(req.day, BOOK_DAYS_AHEAD_, false), today = todayKey_(), isToday = day === today;
+  if (!worksOn_(doc, day)) throw new Error('الطبيب مش متاح في اليوم ده');
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   let position, resId;
@@ -1051,6 +1059,7 @@ HANDLERS.addDoctor = function (req) {
   if (!phone && !String(req.username || '').trim()) throw new Error('اكتب رقم الموبايل أو اسم المستخدم');
   if (password.length < 8) throw new Error('كلمة السر لازم تكون 8 حروف أو أرقام على الأقل');
   if (!specialty || !days || !hours) throw new Error('املأ كل الحقول');
+  checkDays_(days);
   if (name.length > 80 || specialty.length > 80 || days.length > 120 || hours.length > 120) throw new Error('أحد الحقول طويل جداً');
   const r = doctorRates_(req);
   const doctorId = newId_();
@@ -1266,6 +1275,7 @@ HANDLERS.updateDoctor = function (req) {
   const hours = String(req.hours || '').trim();
   if (name.length < 2) throw new Error('اسم الطبيب مطلوب');
   if (!specialty || !days || !hours) throw new Error('املأ كل الحقول');
+  checkDays_(days);
   if (name.length > 80 || specialty.length > 80 || days.length > 120 || hours.length > 120) throw new Error('أحد الحقول طويل جداً');
   const r = doctorRates_(req);
   const lock = LockService.getScriptLock();
@@ -2580,25 +2590,34 @@ HANDLERS.unregisterPush = function (req) {
 HANDLERS.queueScreen = function (req) {
   const key = PropertiesService.getScriptProperties().getProperty('SCREEN_KEY');
   if (!key || String(req.key || '') !== key) throw new Error('كود الشاشة غير صحيح');
-  const today = todayKey_(), names = {}, by = {};
+  const today = todayKey_(), names = {}, docs = {};
   readAll_('Users').forEach(function (u) { names[stripZ_(u.phone)] = String(u.name || '').trim().split(/\s+/).slice(0, 2).join(' '); });
-  readAll_('Reservations')
-    .filter(function (r) { return String(r.status) === 'waiting' && resDay_(r) <= today; })
-    .sort(byDayThenTime_)
-    .forEach(function (r) { (by[r.doctorId] = by[r.doctorId] || []).push({ id: String(r.id), name: names[stripZ_(r.patientPhone)] || 'مريض' }); });
-  return readAll_('Doctors')
-    .filter(function (d) { return String(d.doctorId); })
-    .map(function (d) { return { doctor: String(d.name), room: String(d.room || ''), queue: (by[d.doctorId] || []).slice(0, 2) }; });
+  readAll_('Doctors').forEach(function (d) { docs[String(d.doctorId)] = d; });
+  // number = place among all of today's bookings, so it does not change when others finish
+  const line = function (rows) {
+    return rows.map(function (r, i) { return { id: String(r.id), status: String(r.status), number: i + 1, name: names[stripZ_(r.patientPhone)] || 'مريض' }; })
+      .filter(function (x) { return x.status === 'waiting'; }).slice(0, 2);
+  };
+  const billed = billedDayByReservation_();
+  const exam = readAll_('Reservations').filter(function (r) {
+    const d = docs[String(r.doctorId)], day = resDay_(r);
+    if (!d || (day !== today && !worksOn_(d, today))) return false;
+    return day === today || (day < today && String(r.status) === 'waiting') || doneToday_(r, billed, today);
+  }).sort(byDayThenTime_);
+  const laser = readAll_('LaserBookings').filter(function (r) { return String(r.day) === today; })
+    .sort(function (a, b) { return String(a.time).localeCompare(String(b.time)) || String(a.createdAt).localeCompare(String(b.createdAt)); });
+  return { laser: line(laser), exam: line(exam) };
 };
 
 /** MP3 (base64) of one screen call. The sentence is built here, so the screen cannot request any other text. */
 HANDLERS.queueSpeech = function (req) {
-  const screens = HANDLERS.queueScreen(req);   // also checks the screen key
+  const screen = HANDLERS.queueScreen(req);   // also checks the screen key
   let text = 'أهلاً بيكم في عيادة دكتورة علياء';
   if (!req.test) {
-    const d = screens.filter(function (x) { return x.queue[0] && x.queue[0].id === String(req.id); })[0];
-    if (!d) return { audio: '' };              // no longer the current turn
-    text = d.queue[0].name + '، الدور على حضرتك، ' + (d.room ? 'في عيادة رقم ' + d.room : 'عند ' + d.doctor) + '.';
+    const kind = ['laser', 'exam'].filter(function (k) { return screen[k][0] && screen[k][0].id === String(req.id); })[0];
+    if (!kind) return { audio: '' };              // no longer the current turn
+    const x = screen[kind][0];
+    text = x.name + '، رقم ' + x.number + '، الدور على حضرتك في ' + (kind === 'laser' ? 'الليزر' : 'الكشف') + '.';
   }
   const cache = CacheService.getScriptCache();
   const id = 'tts2_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, text, Utilities.Charset.UTF_8));
