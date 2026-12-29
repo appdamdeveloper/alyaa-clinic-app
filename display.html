@@ -3,23 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شاشة الدور</title>
+<title>شاشة الدور - عيادة د. علياء</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
+:root{--gold:#d9a85b;--gold-lt:#f3d9a4;--ink:#2a1c0c;--text:#f6ecdc;--muted:#b9a58d;--card:rgba(255,255,255,.06);--line:rgba(217,168,91,.3)}
+*{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;display:flex;flex-direction:column;background:#241a22;color:#fff8ee;font-family:Tahoma,"Segoe UI",sans-serif;text-align:center}
-#list{flex:1;display:flex}
-section{flex:1;min-width:0;display:flex;flex-direction:column;padding:2vh .6vw;overflow-wrap:anywhere;border-inline-start:2px solid #d8b26a}
-section:first-child{border:0}
-h2{margin:0;font-size:min(3vw,calc(8vw / var(--n)));color:#d8b26a}
-.room{font-size:min(12vw,calc(28vw / var(--n)));font-weight:bold;line-height:1.3}
-.now{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:min(5vw,calc(14vw / var(--n)));font-weight:bold}
-.next{background:#33252f;padding:2vh .4vw;font-size:min(3vw,calc(9vw / var(--n)))}
-small{display:block;font-size:.5em;font-weight:normal;color:#d8b26a}
-button{font:inherit;font-size:28px;padding:16px 32px;margin:2vh auto}
-#msg{color:#ffb4a8;margin:4px}
+body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:#1d150f;background-image:linear-gradient(165deg,#0f0b08,#2a1f17 55%,#4a3828);color:var(--text);font-family:Tajawal,Tahoma,sans-serif;text-align:center}
+header{display:flex;align-items:center;gap:1.5vw;padding:1.6vh 2vw;border-bottom:1px solid var(--line)}
+header img{height:9vh;border-radius:50%}
+h1{flex:1;margin:0;text-align:start;font-size:min(3.6vw,6vh);font-weight:800;color:var(--gold-lt)}
+#clock{font-size:min(3.6vw,6vh);font-weight:500}
+#list{flex:1;min-height:0;display:flex;gap:1.2vw;padding:2.5vh 1.5vw}
+section{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px 999px 20px 20px / 18vh 18vh 20px 20px;padding:3vh .8vw 1.2vh;overflow-wrap:anywhere}
+.room{color:var(--gold-lt);font-weight:800;font-size:min(calc(26vw / var(--n)),16vh);line-height:1.1}
+.room small,.now small,.next small{display:block;font-size:max(2.2vh,.22em);font-weight:500}
+h2{margin:1vh 0 2vh;font-size:min(calc(8vw / var(--n)),5vh);font-weight:700}
+.now{flex:1;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:1vh .5vw;border-radius:18px;background:linear-gradient(135deg,#f3d9a4,#d9a85b 55%,#b9813a);color:var(--ink);font-weight:800;line-height:1.35;font-size:min(calc(13vw / var(--n)),9vh)}
+.now small{opacity:.8}
+.next{align-self:stretch;margin-top:1.2vh;padding:1.5vh .4vw;border-radius:14px;background:rgba(0,0,0,.28);font-weight:700;font-size:min(calc(9vw / var(--n)),5vh)}
+.next small{color:var(--muted)}
+button{align-self:center;margin:3vh auto 0;padding:2vh 5vw;border:0;border-radius:14px;background:var(--gold);color:var(--ink);font:800 min(3vw,5vh) Tajawal,Tahoma,sans-serif;cursor:pointer}
+button:focus-visible{outline:4px solid var(--text)}
+#msg{margin:1vh 0 0;color:#ff9d9d;font-size:2.6vh}
+#msg:empty{display:none}
 </style>
 </head>
 <body>
+<header>
+  <img src="icon-192.png" alt="" onerror="this.remove()">
+  <h1>عيادة د. علياء للتجميل</h1>
+  <div id="clock"></div>
+</header>
 <button id="start">تشغيل الشاشة والصوت</button>
 <p id="msg"></p>
 <div id="list"></div>
@@ -54,8 +69,8 @@ async function refresh() {
     $('msg').textContent = data.length ? '' : 'مفيش دكاترة متسجلين';
     $('list').style.setProperty('--n', data.length || 1);
     $('list').innerHTML = data.map(d => `<section>
-      <h2>${esc(d.doctor)}</h2>
       <div class="room"><small>عيادة</small>${d.room ? esc(d.room) : '-'}</div>
+      <h2>${esc(d.doctor)}</h2>
       <div class="now"><small>الدور الحالي</small>${d.queue[0] ? esc(d.queue[0].name) : '-'}</div>
       <div class="next"><small>التالي</small>${d.queue[1] ? esc(d.queue[1].name) : '-'}</div></section>`).join('');
     for (const d of data) {
@@ -91,6 +106,11 @@ $('start').onclick = () => {
     .catch(e => { $('msg').textContent = 'الصوت مش شغال: ' + e.message; })
     .finally(refresh);
 };
+
+// clinic time in the header
+const tick = () => { $('clock').textContent = new Date().toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }); };
+tick();
+setInterval(tick, 10000);
 </script>
 </body>
 </html>
