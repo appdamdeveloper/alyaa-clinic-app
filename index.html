@@ -882,7 +882,7 @@ const SERVER_ERR_EN = {
   'رقم الموبايل أو كلمة المرور غير صحيحة': 'Incorrect phone number or password',
   'رقم الموبايل ده مسجل بالفعل': 'This phone number is already registered',
   'غير مصرح لك بهذه العملية': 'You are not allowed to do this',
-  'الطبيب غير موجود': 'Doctor not found', 'المريض غير مسجل': 'Client is not registered',
+  'الطبيب غير موجود': 'Doctor not found', 'اختار أيام العمل': 'Choose the working days', 'الطبيب مش متاح في اليوم ده': 'The doctor is not available on that day', 'المريض غير مسجل': 'Client is not registered',
   'في حجز قائم بالفعل لنفس المريض مع الطبيب ده': 'This client already has an active booking with this doctor', 'اسم المريض مطلوب': 'Client name is required',
   'السن غير صحيح': 'Invalid age', 'العنوان مطلوب': 'Address is required', 'فيه حجوزات منتظرة للمريض ده': 'This client has waiting reservations', 'اكتب استفسارك': 'Write your question', 'الاستفسار طويل (الحد الأقصى 500 حرف)': 'Question is too long (max 500 characters)', 'رقم الموبايل لازم يكون 11 رقم': 'Phone number must be 11 digits', 'الاسم مطلوب (حرفين على الأقل)': 'Name is required (at least 2 characters)', 'نوع الطلب غير صحيح': 'Invalid request type', 'الكمية غير صحيحة': 'Invalid amount'
 };
@@ -1346,6 +1346,16 @@ const decimalOnly = el => el.addEventListener('input', () => { el.value = el.val
 const readRates = p => ({ fee: $(p + 'Fee').value, feeConsult: $(p + 'FeeC').value, feeFollow: $(p + 'FeeF').value, pctFee: $(p + 'PctF').value, pctSession: $(p + 'PctS').value, pctLaser: $(p + 'PctL').value });
 const ratesOk = r => +r.fee > 0 && +r.feeConsult > 0 && +r.feeFollow > 0 && r.pctFee !== '' && r.pctSession !== '' && r.pctLaser !== '' && +r.pctFee >= 0 && +r.pctFee <= 100 && +r.pctSession >= 0 && +r.pctSession <= 100 && +r.pctLaser >= 0 && +r.pctLaser <= 100;
 const bindRates = p => ['Fee', 'FeeC', 'FeeF', 'PctF', 'PctS', 'PctL'].forEach(k => decimalOnly($(p + k)));
+/* Doctor working days: "w:0,3" (0 = Sunday .. 6 = Saturday), shown Saturday first. */
+const WEEK = [6, 0, 1, 2, 3, 4, 5];
+const parseDays = s => /^w:[0-6](,[0-6])*$/.test(s || '') ? s.slice(2).split(',').map(Number) : null;
+const dowName = n => new Date(Date.UTC(2024, 0, 7 + n)).toLocaleDateString(locale(), { timeZone: 'UTC', weekday: 'long' });   // 7 Jan 2024 = Sunday
+const daysLabel = s => { const l = parseDays(s); return l ? WEEK.filter(n => l.includes(n)).map(dowName).join(lang === 'ar' ? '، ' : ', ') : (s || ''); };
+const daysPicker = (id, s) => { const l = parseDays(s) || []; return '<label>' + esc(t('d_days')) + '</label><div class="chips" id="' + id + '" style="flex-wrap:wrap">' +
+  WEEK.map(n => '<button type="button" class="chip' + (l.includes(n) ? ' on' : '') + '" data-dow="' + n + '" aria-pressed="' + l.includes(n) + '">' + esc(dowName(n)) + '</button>').join('') + '</div>'; };
+const bindDaysPicker = id => $(id).addEventListener('click', e => { const b = e.target.closest('[data-dow]'); if (b) b.setAttribute('aria-pressed', b.classList.toggle('on')); });
+const readDays = id => { const l = [...$(id).querySelectorAll('.on')].map(b => +b.dataset.dow).sort(); return l.length ? 'w:' + l.join(',') : ''; };
+
 function addDoctorForm(v) {
   v = v || {}; v.rated = true;
   const f = (id, lbl, val, extra) => '<label for="' + id + '">' + esc(t(lbl)) + '</label><input id="' + id + '" value="' + esc(val || '') + '" ' + (extra || '') + '>';
@@ -1353,13 +1363,13 @@ function addDoctorForm(v) {
     f('dName', 'd_name', v.name, 'autocomplete="off"') + f('dPhone', 'd_phone', v.phone, 'type="tel" inputmode="numeric" dir="ltr" placeholder="01XXXXXXXXX" data-phone maxlength="11"') +
     f('dUser', 'd_user', v.username, 'autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" dir="auto"') + '<p style="color:var(--muted);font-size:12px;margin:4px 0 0">' + esc(t('d_user_note')) + '</p>' +
     '<label for="dPass">' + esc(t('password')) + '</label><input id="dPass" type="password" autocomplete="new-password" value="' + esc(v.password || '') + '">' +
-    f('dSpec', 'd_spec', v.specialty) + f('dHours', 'd_hours', v.hours, 'placeholder="' + esc(t('d_hours_ph')) + '"') + f('dDays', 'd_days', v.days, 'placeholder="' + esc(t('d_days_ph')) + '"') +
+    f('dSpec', 'd_spec', v.specialty) + f('dHours', 'd_hours', v.hours, 'placeholder="' + esc(t('d_hours_ph')) + '"') + daysPicker('dDays', v.days) +
     rateFields('d', v) +
     '<p class="err" id="dErr" role="alert"></p><button class="btn" id="dSave">' + esc(t('d_save')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
   const digits = el => el.addEventListener('input', () => { el.value = el.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''); });
-  digits($('dPhone')); bindRates('d');
+  digits($('dPhone')); bindRates('d'); bindDaysPicker('dDays');
   $('dSave').onclick = () => {
-    const d = { name: $('dName').value.trim(), phone: $('dPhone').value, username: $('dUser').value.trim().replace(/\s+/g, ' '), password: $('dPass').value, specialty: $('dSpec').value.trim(), hours: $('dHours').value.trim(), days: $('dDays').value.trim() }; Object.assign(d, readRates('d'));
+    const d = { name: $('dName').value.trim(), phone: $('dPhone').value, username: $('dUser').value.trim().replace(/\s+/g, ' '), password: $('dPass').value, specialty: $('dSpec').value.trim(), hours: $('dHours').value.trim(), days: readDays('dDays') }; Object.assign(d, readRates('d'));
     if (!d.phone && d.username.length < 3) { $('dErr').textContent = t('e_doc_id'); return; }
     if (d.name.length < 2 || (d.phone && d.phone.length !== 11) || d.password.length < 8 || !d.specialty || !d.hours || !d.days) { $('dErr').textContent = t('e_doc_form'); return; }
     if (!ratesOk(d)) { $('dErr').textContent = t('e_doc_rates'); return; }
@@ -1368,7 +1378,7 @@ function addDoctorForm(v) {
 }
 function addDoctorConfirm(d) {
   openModal('<h2 style="margin-top:0">' + esc(t('d_confirm_q')) + '</h2>' +
-    [['d_name', d.name], ['d_phone', d.phone || '—'], ['d_user', d.username || '—'], ['d_spec', d.specialty], ['d_hours', d.hours], ['d_days', d.days], ['d_fee', d.fee], ['d_fee_consult', d.feeConsult], ['d_fee_follow', d.feeFollow], ['d_pct_fee', d.pctFee + '%'], ['d_pct_session', d.pctSession + '%']].map(r => '<div class="kv"><span>' + esc(t(r[0])) + '</span><span>' + esc(r[1]) + '</span></div>').join('') +
+    [['d_name', d.name], ['d_phone', d.phone || '—'], ['d_user', d.username || '—'], ['d_spec', d.specialty], ['d_hours', d.hours], ['d_days', daysLabel(d.days)], ['d_fee', d.fee], ['d_fee_consult', d.feeConsult], ['d_fee_follow', d.feeFollow], ['d_pct_fee', d.pctFee + '%'], ['d_pct_session', d.pctSession + '%']].map(r => '<div class="kv"><span>' + esc(t(r[0])) + '</span><span>' + esc(r[1]) + '</span></div>').join('') +
     '<p class="err" id="dErr" role="alert"></p><button class="btn" id="dYes">' + esc(t('d_confirm')) + '</button><button class="btn ghost" style="margin-top:10px" id="dBack">' + esc(t('q_back')) + '</button>');
   $('dBack').onclick = () => addDoctorForm(d);
   $('dYes').onclick = async () => {
@@ -1911,7 +1921,7 @@ function renderDocs(openId) {
       '<button class="doc-h" aria-expanded="' + (d.doctorId === openId) + '"><span class="doc-av"' + av + '>' + ph + '</span><span><div class="doc-name">' + esc(d.name) + '</div><div class="doc-sp">' + esc(d.specialty) + '</div></span>' + CHEV + '</button>' +
       '<div class="doc-b">' + (isAd ? '<div class="doc-av big can" data-photo="' + esc(d.doctorId) + '" role="button" tabindex="0" aria-label="' + esc(t('doc_photo')) + '"' + av + '>' + ph + '<span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></div>' : '<div class="doc-av big"' + av + '>' + ph + '</div>') +
       '<div class="kv"><span>' + esc(t('fee')) + '</span><span>' + esc(d.fee) + ' ' + esc(t('egp')) + '</span></div>' +
-      '<div class="kv"><span>' + esc(t('days')) + '</span><span>' + esc(d.days) + '</span></div>' +
+      '<div class="kv"><span>' + esc(t('days')) + '</span><span>' + esc(daysLabel(d.days)) + '</span></div>' +
       '<div class="kv"><span>' + esc(t('hours')) + '</span><span>' + esc(d.hours) + '</span></div>' +
       '<div class="kv"><span>' + esc(t('waiting')) + '</span><span>' + esc(d.waiting) + '</span></div>' +
       '<button class="btn" data-book="' + esc(d.doctorId) + '">' + esc(t('book')) + '</button>' +
@@ -2493,12 +2503,12 @@ async function editDoctorForm(d) {
   openModal('<h2 style="margin-top:0">' + esc(t('doc_edit')) + '</h2>' +
     f('eName', 'd_name', d.name, 'autocomplete="off"') + (d.phone ? '<p style="color:var(--muted);margin:4px 0 0">' + esc(t('d_phone')) + ': <span dir="ltr">' + esc(d.phone) + '</span></p>' : '') +
     f('eUser', 'd_user', d.username, 'autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" dir="auto"') +
-    f('eSpec', 'd_spec', d.specialty) + f('eHours', 'd_hours', d.hours) + f('eDays', 'd_days', d.days) +
+    f('eSpec', 'd_spec', d.specialty) + f('eHours', 'd_hours', d.hours) + daysPicker('eDays', d.days) +
     rateFields('e', d) +
     '<p class="err" id="eErr" role="alert"></p><button class="btn" id="eSave">' + esc(t('d_save')) + '</button><button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>');
-  bindRates('e');
+  bindRates('e'); bindDaysPicker('eDays');
   $('eSave').onclick = async () => {
-    const v = { id: d.doctorId, name: $('eName').value.trim(), username: $('eUser').value.trim().replace(/\s+/g, ' '), specialty: $('eSpec').value.trim(), hours: $('eHours').value.trim(), days: $('eDays').value.trim() }; Object.assign(v, readRates('e'));
+    const v = { id: d.doctorId, name: $('eName').value.trim(), username: $('eUser').value.trim().replace(/\s+/g, ' '), specialty: $('eSpec').value.trim(), hours: $('eHours').value.trim(), days: readDays('eDays') }; Object.assign(v, readRates('e'));
     if (v.name.length < 2 || !v.specialty || !v.hours || !v.days) { $('eErr').textContent = t('e_doc_edit'); return; }
     if (!d.phone && v.username.length < 3) { $('eErr').textContent = t('e_doc_id'); return; }
     if (!ratesOk(v)) { $('eErr').textContent = t('e_doc_rates'); return; }
@@ -2604,15 +2614,16 @@ function fetchBkSessions() {
   });
 }
 /* Booking choice popup: ONE of exam/consult/follow (tap again to un-select) + optional sessions (several). onConfirm({visitType, sessionIds}) may throw. */
-async function bookChoice(title, feeLine, onConfirm, onCancel) {
-  let vt = '', sessOn = false, sessions = bkSessCache, day = todayYmd(); const picked = new Set();
+async function bookChoice(title, feeLine, onConfirm, onCancel, docDays) {
+  const allowed = parseDays(docDays);
+  const dates = [...Array(8)].map((_, i) => ymdAdd(todayYmd(), i)).filter(k => !allowed || allowed.includes(new Date(k + 'T12:00:00Z').getUTCDay()));
+  let vt = '', sessOn = false, sessions = bkSessCache, day = dates[0]; const picked = new Set();
   openModal('<h2 style="margin-top:0">' + esc(title) + '</h2>' + (feeLine || '') +
     '<label>' + esc(t('bk_type')) + '</label><div class="chips" id="bkTypes">' + VISIT_TYPES.map(k => '<button type="button" class="chip" data-vt="' + k + '" aria-pressed="false">' + esc(t('vt_' + k)) + '</button>').join('') +
     '<button type="button" class="chip' + (sessions && !sessions.length ? ' hidden' : '') + '" id="bkSessChip" aria-pressed="false">' + esc(t('vt_session')) + '</button>' +
     '</div>' +
     '<div id="bkSess" class="bk-sess hidden"></div>' +
-    '<label>' + esc(t('bk_day')) + '</label><div class="chips" id="bkDays"><button type="button" class="chip" id="bkToday">' + esc(t('day_today')) + '</button>' +
-    '<button type="button" class="chip" id="bkOther">' + esc(t('bk_other_day')) + '</button></div>' +
+    '<label>' + esc(t('bk_day')) + '</label><div class="chips" id="bkDays" style="flex-wrap:wrap">' + dates.map(k => '<button type="button" class="chip" data-day="' + k + '">' + esc(dayLabel(k)) + '</button>').join('') + '</div>' +
     '<p class="err" id="bkErr" role="alert"></p><div class="row2"><button class="btn" id="bkYes" disabled>' + esc(t('confirm')) + '</button><button class="btn ghost" id="bkNo">' + esc(t('cancel')) + '</button></div>');
   const sync = () => {
     document.querySelectorAll('#bkTypes [data-vt]').forEach(b => { const on = b.dataset.vt === vt; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
@@ -2620,16 +2631,9 @@ async function bookChoice(title, feeLine, onConfirm, onCancel) {
     $('bkSess').classList.toggle('hidden', !sessOn);
     $('bkSess').innerHTML = sessions ? sessions.map(x => '<button type="button" class="bk-s' + (picked.has(x.id) ? ' on' : '') + '" data-sid="' + esc(x.id) + '" aria-pressed="' + picked.has(x.id) + '"><i>' + (picked.has(x.id) ? '✓' : '') + '</i><span>' + esc(x.name) + '</span></button>').join('') : ldHtml('bk_loading');
     $('bkYes').disabled = !(vt || picked.size);
-    const isT = day === todayYmd();
-    $('bkToday').classList.toggle('on', isT); $('bkToday').setAttribute('aria-pressed', isT);
-    $('bkOther').classList.toggle('on', !isT); $('bkOther').setAttribute('aria-pressed', !isT);
-    $('bkOther').innerHTML = isT ? CAL_ICO.replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px;margin-inline-end:6px"') + esc(t('bk_other_day')) : esc(dayLabel(day));
+    document.querySelectorAll('#bkDays [data-day]').forEach(x => { const on = x.dataset.day === day; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
   };
-  $('bkToday').onclick = () => { day = todayYmd(); sync(); };
-  $('bkOther').onclick = async () => {
-    const d = await pickDay({ min: todayYmd(), max: ymdAdd(todayYmd(), 7), value: day, title: t('bk_day') });
-    if (d && $('bkOther')) { day = d; sync(); }
-  };
+  $('bkDays').addEventListener('click', e => { const x = e.target.closest('[data-day]'); if (x) { day = x.dataset.day; sync(); } });
   $('bkTypes').addEventListener('click', e => {
     const b = e.target.closest('[data-vt]');
     if (b) { vt = vt === b.dataset.vt ? '' : b.dataset.vt; sync(); return; }
@@ -2661,13 +2665,13 @@ function bookDoctor(id) {
   const role = s.user.role;
   if (role === 'patient') {
     bookChoice(t('book_confirm').replace('%s', d.name), '<div class="kv"><span>' + esc(t('fee')) + '</span><span>' + esc(d.fee) + ' ' + esc(t('egp')) + '</span></div>',
-      async ch => showBooked(await api('book', { doctorId: id, visitType: ch.visitType, sessionIds: ch.sessionIds, day: ch.day }), false));
+      async ch => showBooked(await api('book', { doctorId: id, visitType: ch.visitType, sessionIds: ch.sessionIds, day: ch.day }), false), null, d.days);
   } else if (role === 'assistant' || role === 'admin') staffBook(d);
   else toast(t('doc_cannot_book'));
 }
 function staffBook(d) {
   const title = '<h2 style="margin-top:0">' + esc(t('book_with').replace('%s', d.name)) + '</h2>';
-  const doBook = async (phone) => { bookChoice(t('book_with').replace('%s', d.name), '', async ch => showBooked(await api('book', { doctorId: d.doctorId, patientPhone: phone, visitType: ch.visitType, sessionIds: ch.sessionIds, day: ch.day }), true)); };
+  const doBook = async (phone) => { bookChoice(t('book_with').replace('%s', d.name), '', async ch => showBooked(await api('book', { doctorId: d.doctorId, patientPhone: phone, visitType: ch.visitType, sessionIds: ch.sessionIds, day: ch.day }), true), null, d.days); };
   const step1 = () => {
     openModal(title + '<label for="spPhone">' + esc(t('patient_phone')) + '</label><input id="spPhone" data-phone maxlength="11" type="tel" inputmode="numeric" dir="ltr" placeholder="01XXXXXXXXX"><p class="err" id="spErr" role="alert"></p><button class="btn" id="spGo">' + esc(t('search')) + '</button>');
     bindDigits($('spPhone')); $('spPhone').focus();

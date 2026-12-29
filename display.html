@@ -16,12 +16,11 @@ h1{flex:1;margin:0;text-align:start;font-size:min(3.6vw,6vh);font-weight:800;col
 #clock{font-size:min(3.6vw,6vh);font-weight:500}
 #list{flex:1;min-height:0;display:flex;gap:1.2vw;padding:2.5vh 1.5vw}
 section{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px 999px 20px 20px / 18vh 18vh 20px 20px;padding:3vh .8vw 1.2vh;overflow-wrap:anywhere}
-.room{color:var(--gold-lt);font-weight:800;font-size:min(calc(26vw / var(--n)),16vh);line-height:1.1}
-.room small,.now small,.next small{display:block;font-size:max(2.2vh,.22em);font-weight:500}
-h2{margin:1vh 0 2vh;font-size:min(calc(8vw / var(--n)),5vh);font-weight:700}
-.now{flex:1;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:1vh .5vw;border-radius:18px;background:linear-gradient(135deg,#f3d9a4,#d9a85b 55%,#b9813a);color:var(--ink);font-weight:800;line-height:1.35;font-size:min(calc(13vw / var(--n)),9vh)}
-.now small{opacity:.8}
-.next{align-self:stretch;margin-top:1.2vh;padding:1.5vh .4vw;border-radius:14px;background:rgba(0,0,0,.28);font-weight:700;font-size:min(calc(9vw / var(--n)),5vh)}
+h2{margin:0 0 2vh;color:var(--gold-lt);font-size:min(6vw,10vh);font-weight:800}
+.now{flex:1;min-height:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:1vh 1vw;border-radius:18px;background:linear-gradient(135deg,#f3d9a4,#d9a85b 55%,#b9813a);color:var(--ink);font-weight:800;line-height:1.2;font-size:min(5.5vw,9vh)}
+.now b{font-size:min(14vw,24vh);line-height:1.1}
+.now small,.next small{display:block;font-size:2.6vh;font-weight:500}
+.next{align-self:stretch;margin-top:1.2vh;padding:1.5vh 1vw;border-radius:14px;background:rgba(0,0,0,.28);font-weight:700;font-size:min(2.6vw,4.5vh)}
 .next small{color:var(--muted)}
 button{align-self:center;margin:3vh auto 0;padding:2vh 5vw;border:0;border-radius:14px;background:var(--gold);color:var(--ink);font:800 min(3vw,5vh) Tajawal,Tahoma,sans-serif;cursor:pointer}
 button:focus-visible{outline:4px solid var(--text)}
@@ -66,19 +65,17 @@ async function speak(extra) {
 async function refresh() {
   try {
     const data = await post('queueScreen');
-    $('msg').textContent = data.length ? '' : 'مفيش دكاترة متسجلين';
-    $('list').style.setProperty('--n', data.length || 1);
-    $('list').innerHTML = data.map(d => `<section>
-      <div class="room"><small>عيادة</small>${d.room ? esc(d.room) : '-'}</div>
-      <h2>${esc(d.doctor)}</h2>
-      <div class="now"><small>الدور الحالي</small>${d.queue[0] ? esc(d.queue[0].name) : '-'}</div>
-      <div class="next"><small>التالي</small>${d.queue[1] ? esc(d.queue[1].name) : '-'}</div></section>`).join('');
-    for (const d of data) {
-      if (!d.queue[0]) continue;
-      const id = d.queue[0].id;
-      if (called.has(id)) continue;
-      await speak({ id });
-      called.add(id);
+    $('msg').textContent = '';
+    const parts = [['laser', 'الليزر'], ['exam', 'الكشف']];
+    $('list').innerHTML = parts.map(([k, title]) => { const [now, next] = data[k]; return `<section>
+      <h2>${title}</h2>
+      <div class="now"><small>الدور الحالي</small>${now ? `<b>${now.number}</b><span>${esc(now.name)}</span>` : '-'}</div>
+      <div class="next"><small>التالي</small>${next ? `${next.number} - ${esc(next.name)}` : '-'}</div></section>`; }).join('');
+    for (const [k] of parts) {
+      const now = data[k][0];
+      if (!now || called.has(now.id)) continue;
+      await speak({ id: now.id });
+      called.add(now.id);
     }
   } catch (e) {
     $('msg').textContent = 'تعذر التحديث: ' + e.message;
