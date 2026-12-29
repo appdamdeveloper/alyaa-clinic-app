@@ -3672,6 +3672,42 @@ $('anList').addEventListener('click', e => {
   $('xYes').onclick = async () => { $('xYes').disabled = true; try { await api('deleteAnnouncement', { id }); closeModal(); toast(t('an_deleted')); loadAdminAnn(); } catch (er) { $('xErr').textContent = errText(er); $('xYes').disabled = false; } };
 });
 const _rpAnn = renderPortal; renderPortal = function () { _rpAnn(); const s = Session.get(); if (s && s.user.role === 'admin') loadAdminAnn(); };
+
+/* ---------- Room numbers for the waiting-room screen ---------- */
+async function openRooms() {
+  const ar = lang !== 'en', title = '<h2 style="margin-top:0">' + (ar ? 'أرقام العيادات' : 'Room numbers') + '</h2>';
+  const close = '<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">' + esc(t('close')) + '</button>';
+  let list;
+  try { list = await api('getRooms'); } catch (e) { toast(errText(e)); return; }
+  openModal(title + list.map(d => '<label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0"><span>' + esc(d.name) +
+    '</span><input data-room="' + esc(d.doctorId) + '" data-old="' + esc(d.room) + '" value="' + esc(d.room) + '" maxlength="10" inputmode="numeric" style="width:90px;text-align:center"></label>').join('') +
+    '<p class="err" id="rmErr" role="alert"></p><button class="btn" id="rmSave">' + (ar ? 'حفظ' : 'Save') + '</button>' + close);
+  $('rmSave').onclick = async () => {
+    const btn = $('rmSave'); btn.disabled = true;
+    try {
+      for (const x of document.querySelectorAll('[data-room]')) {      // send only what this user changed
+        const room = x.value.trim();
+        if (room === x.dataset.old) continue;
+        await api('setRoom', { doctorId: x.dataset.room, room });
+        x.dataset.old = room;
+      }
+      closeModal(); toast(ar ? 'تم الحفظ' : 'Saved');
+    } catch (e) { $('rmErr').textContent = errText(e); btn.disabled = false; }
+  };
+}
+const _rpRooms = renderPortal;
+renderPortal = function () {
+  _rpRooms();
+  ['pAdmin', 'pAsst', 'pDoc'].forEach(id => {
+    let b = $(id).querySelector('.roomsBtn');
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.className = 'btn roomsBtn'; b.style.margin = '10px 0';
+      b.onclick = openRooms;
+      $(id).querySelector('.card').after(b);
+    }
+    b.textContent = lang === 'en' ? 'Room numbers' : 'أرقام العيادات';
+  });
+};
 </script>
 </body>
 </html>

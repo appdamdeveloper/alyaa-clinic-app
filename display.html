@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شاشة الدور</title>
+<style>
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:#241a22;color:#fff8ee;font-family:Tahoma,"Segoe UI",sans-serif;text-align:center}
+#list{flex:1;display:flex}
+section{flex:1;min-width:0;display:flex;flex-direction:column;padding:2vh .6vw;overflow-wrap:anywhere;border-inline-start:2px solid #d8b26a}
+section:first-child{border:0}
+h2{margin:0;font-size:min(3vw,calc(8vw / var(--n)));color:#d8b26a}
+.room{font-size:min(12vw,calc(28vw / var(--n)));font-weight:bold;line-height:1.3}
+.now{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:min(5vw,calc(14vw / var(--n)));font-weight:bold}
+.next{background:#33252f;padding:2vh .4vw;font-size:min(3vw,calc(9vw / var(--n)))}
+small{display:block;font-size:.5em;font-weight:normal;color:#d8b26a}
+button{font:inherit;font-size:28px;padding:16px 32px;margin:2vh auto}
+#msg{color:#ffb4a8;margin:4px}
+</style>
+</head>
+<body>
+<button id="start">تشغيل الشاشة والصوت</button>
+<p id="msg"></p>
+<div id="list"></div>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbwu5qUyqctu8zZLE9Tmi4nsQj3HaQ7wX_VEsn7TdFYluYSxNWGjGsQ26bATcyNgWNp8jw/exec';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+const called = new Set();
+let key = '';
+
+const player = new Audio();
+
+async function post(action, extra) {
+  const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ action, key }, extra)) });
+  const out = await res.json();
+  if (!out.ok) throw new Error(out.error);
+  return out.data;
+}
+
+async function speak(extra) {
+  const { audio } = await post('queueSpeech', extra);
+  if (!audio) return;
+  player.src = 'data:audio/mpeg;base64,' + audio;
+  await player.play();
+  await new Promise(done => { player.onended = player.onerror = done; setTimeout(done, 15000); });
+}
+
+async function refresh() {
+  try {
+    const data = await post('queueScreen');
+    $('msg').textContent = data.length ? '' : 'مفيش دكاترة متسجلين';
+    $('list').style.setProperty('--n', data.length || 1);
+    $('list').innerHTML = data.map(d => `<section>
+      <h2>${esc(d.doctor)}</h2>
+      <div class="room"><small>عيادة</small>${d.room ? esc(d.room) : '-'}</div>
+      <div class="now"><small>الدور الحالي</small>${d.queue[0] ? esc(d.queue[0].name) : '-'}</div>
+      <div class="next"><small>التالي</small>${d.queue[1] ? esc(d.queue[1].name) : '-'}</div></section>`).join('');
+    for (const d of data) {
+      if (!d.queue[0]) continue;
+      const id = d.queue[0].id;
+      if (called.has(id)) continue;
+      await speak({ id });
+      called.add(id);
+    }
+  } catch (e) {
+    $('msg').textContent = 'تعذر التحديث: ' + e.message;
+  }
+  setTimeout(refresh, 5000);
+}
+
+// any later click (or remote OK) on the page enters full screen
+document.addEventListener('click', e => {
+  const el = document.documentElement;
+  if (e.target.id !== 'start' && !document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+});
+
+$('start').onclick = () => {
+  // silent clip inside the click, so the browser allows sound later
+  player.src = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
+  player.play().catch(() => {});
+  try { key = localStorage.getItem('screenKey') || ''; } catch (e) {}
+  const typed = window.prompt('كود الشاشة', key);
+  if (!typed) return;
+  key = typed.trim();
+  try { localStorage.setItem('screenKey', key); } catch (e) {}
+  $('start').remove();
+  speak({ test: true })
+    .catch(e => { $('msg').textContent = 'الصوت مش شغال: ' + e.message; })
+    .finally(refresh);
+};
+</script>
+</body>
+</html>
