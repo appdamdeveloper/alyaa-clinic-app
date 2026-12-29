@@ -2594,22 +2594,22 @@ HANDLERS.queueScreen = function (req) {
 /** MP3 (base64) of one screen call. The sentence is built here, so the screen cannot request any other text. */
 HANDLERS.queueSpeech = function (req) {
   const screens = HANDLERS.queueScreen(req);   // also checks the screen key
-  let text = 'تم تشغيل الصوت';
+  let text = 'أهلاً بيكم في عيادة دكتورة علياء';
   if (!req.test) {
     const d = screens.filter(function (x) { return x.queue[0] && x.queue[0].id === String(req.id); })[0];
     if (!d) return { audio: '' };              // no longer the current turn
-    text = 'المريض ' + d.queue[0].name + '، ' + (d.room ? 'عيادة رقم ' + d.room : d.doctor);
+    text = d.queue[0].name + '، الدور على حضرتك، ' + (d.room ? 'في عيادة رقم ' + d.room : 'عند ' + d.doctor) + '.';
   }
   const cache = CacheService.getScriptCache();
-  const id = 'tts_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, text, Utilities.Charset.UTF_8));
+  const id = 'tts2_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, text, Utilities.Charset.UTF_8));
   let audio = cache.get(id);
   if (!audio) {
     const apiKey = PropertiesService.getScriptProperties().getProperty('TTS_KEY');
     if (!apiKey) throw new Error('TTS_KEY مش متسجل');
     const res = UrlFetchApp.fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key=' + apiKey, {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      payload: JSON.stringify({ input: { text: text }, voice: { languageCode: 'ar-XA', name: 'ar-XA-Wavenet-A' },
-        audioConfig: { audioEncoding: 'MP3', speakingRate: 0.85 } }) });
+      payload: JSON.stringify({ input: { text: text }, voice: { languageCode: 'ar-XA', name: 'ar-XA-Chirp3-HD-Aoede' },
+        audioConfig: { audioEncoding: 'MP3', speakingRate: 0.9 } }) });
     if (res.getResponseCode() !== 200) throw new Error('تعذر توليد الصوت (' + res.getResponseCode() + ')');
     audio = JSON.parse(res.getContentText()).audioContent;
     if (audio.length < 100000) cache.put(id, audio, 21600);
